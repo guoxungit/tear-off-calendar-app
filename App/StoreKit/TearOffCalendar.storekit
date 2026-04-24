@@ -1,0 +1,46 @@
+{
+  "identifier" : "B112A0A8-6C44-4E24-B0EF-B0E6B0678EB3",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "12.00",
+      "familyShareable" : false,
+      "internalID" : "A80D5D95-C045-4A27-9E5C-0A00E128D703",
+      "localizations" : [
+        {
+          "description" : "浅紫纸感主题，来自高保真稿的第一套视觉。",
+          "displayName" : "夏日浮光",
+          "locale" : "zh_CN"
+        }
+      ],
+      "productID" : "com.guozhaoqi.tearoffcalendar.book.summer",
+      "referenceName" : "夏日浮光",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "18.00",
+      "familyShareable" : false,
+      "internalID" : "42CF9676-D789-4A2B-BF2A-A6550561E2E9",
+      "localizations" : [
+        {
+          "description" : "黑白线稿主题，保留手绘和漫画页质感。",
+          "displayName" : "漫画手札",
+          "locale" : "zh_CN"
+        }
+      ],
+      "productID" : "com.guozhaoqi.tearoffcalendar.book.comic",
+      "referenceName" : "漫画手札",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "locale" : "zh_CN",
+    "storefront" : "CHN",
+    "timeRate" : 0
+  },
+  "subscriptionGroups" : [],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

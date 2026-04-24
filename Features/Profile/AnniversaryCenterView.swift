@@ -3,8 +3,14 @@ import SwiftUI
 
 struct AnniversaryCenterView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    @EnvironmentObject private var preferencesStore: AppPreferencesStore
 
     @Query(sort: \Anniversary.targetDate) private var anniversaries: [Anniversary]
+
+    @State private var editorDraft = AnniversaryDraft()
+    @State private var editingAnniversary: Anniversary?
+    @State private var isShowingEditor = false
 
     private let calendar = Calendar.appGregorian
 
@@ -32,6 +38,15 @@ struct AnniversaryCenterView: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("新增") {
+                        editorDraft = AnniversaryDraft()
+                        editingAnniversary = nil
+                        isShowingEditor = true
+                    }
+                    .font(.subheadline.weight(.semibold))
+                }
+
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("关闭") {
                         dismiss()
@@ -39,12 +54,15 @@ struct AnniversaryCenterView: View {
                     .font(.subheadline.weight(.semibold))
                 }
             }
+            .sheet(isPresented: $isShowingEditor) {
+                anniversaryEditorSheet
+            }
         }
     }
 
     private var emptyState: some View {
         AppSurfaceCard {
-            Text("后续可以在这里新增、置顶和整理纪念日。当前先把浏览入口接通。")
+            Text("把重要日期先收进来，今天页会自动显示最近的主倒数日。")
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
         }
@@ -73,9 +91,64 @@ struct AnniversaryCenterView: View {
 
                 Spacer(minLength: 12)
 
-                Text(delta >= 0 ? "还有 \(delta) 天" : "已过去 \(abs(delta)) 天")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.Colors.secondaryText)
+                VStack(alignment: .trailing, spacing: 8) {
+                    Text(delta >= 0 ? "还有 \(delta) 天" : "已过去 \(abs(delta)) 天")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.Colors.secondaryText)
+
+                    Menu {
+                        Button("编辑") {
+                            editorDraft = AnniversaryDraft(from: anniversary)
+                            editingAnniversary = anniversary
+                            isShowingEditor = true
+                        }
+
+                        Button("删除", role: .destructive) {
+                            modelContext.delete(anniversary)
+                            try? modelContext.save()
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .font(.system(size: 18, weight: .medium))
+                            .foregroundStyle(AppTheme.Colors.secondaryText)
+                    }
+                }
+            }
+        }
+    }
+
+    private var anniversaryEditorSheet: some View {
+        NavigationStack {
+            AppScaffold {
+                VStack(spacing: 14) {
+                    TextField("纪念日标题", text: $editorDraft.title)
+                        .textFieldStyle(.roundedBorder)
+
+                    DatePicker("日期", selection: $editorDraft.targetDate, displayedComponents: .date)
+                        .datePickerStyle(.graphical)
+
+                    Toggle("设为主倒数日", isOn: $editorDraft.isPinned)
+                        .tint(AppTheme.Colors.primary)
+
+                    TextField("备注（可选）", text: $editorDraft.note, axis: .vertical)
+                        .textFieldStyle(.roundedBorder)
+                }
+            }
+            .navigationTitle(editingAnniversary == nil ? "新增纪念日" : "编辑纪念日")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("取消") {
+                        isShowingEditor = false
+                    }
+                }
+
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("保存") {
+                        saveDraft()
+                    }
+                    .disabled(editorDraft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
             }
         }
     }
@@ -86,5 +159,46 @@ struct AnniversaryCenterView: View {
             from: calendar.startOfDay(for: .now),
             to: calendar.startOfDay(for: targetDate)
         ).day ?? 0
+    }
+
+    private func saveDraft() {
+        if editorDraft.isPinned {
+            anniversaries.filter { $0.id != editingAnniversary?.id }.forEach { $0.isPinned = false }
+        }
+
+        if let editingAnniversary {
+            editingAnniversary.title = editorDraft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            editingAnniversary.targetDate = editorDraft.targetDate
+            editingAnniversary.note = editorDraft.note.isEmpty ? nil : editorDraft.note
+            editingAnniversary.isPinned = editorDraft.isPinned
+        } else {
+            let anniversary = Anniversary(
+                title: editorDraft.title.trimmingCharacters(in: .whitespacesAndNewlines),
+                targetDate: editorDraft.targetDate,
+                note: editorDraft.note.isEmpty ? nil : editorDraft.note,
+                isPinned: editorDraft.isPinned
+            )
+            modelContext.insert(anniversary)
+            preferencesStore.recordEvent(name: "anniversary_added", detail: anniversary.title)
+        }
+
+        try? modelContext.save()
+        isShowingEditor = false
+    }
+}
+
+private struct AnniversaryDraft {
+    var title: String = ""
+    var targetDate: Date = .now
+    var note: String = ""
+    var isPinned: Bool = false
+
+    init() {}
+
+    init(from anniversary: Anniversary) {
+        self.title = anniversary.title
+        self.targetDate = anniversary.targetDate
+        self.note = anniversary.note ?? ""
+        self.isPinned = anniversary.isPinned
     }
 }

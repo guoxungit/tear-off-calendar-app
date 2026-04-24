@@ -8,6 +8,9 @@ struct DefaultBookSeed {
     let isUnlocked: Bool
     let isPurchased: Bool
     let accentHex: String
+    let themeKey: String
+    let productID: String?
+    let priceLabel: String?
     let sortOrder: Int
 
     func makeModel() -> CalendarBook {
@@ -26,6 +29,7 @@ struct DefaultBookSeed {
 
 extension DefaultBookSeed {
     static let freeBookSlug = "classic-paper"
+    static let rewardBookSlug = "seasonal-reward"
 
     static let defaults: [DefaultBookSeed] = [
         DefaultBookSeed(
@@ -36,37 +40,57 @@ extension DefaultBookSeed {
             isUnlocked: true,
             isPurchased: true,
             accentHex: "#2A5DF4",
+            themeKey: "classic-paper",
+            productID: nil,
+            priceLabel: nil,
             sortOrder: 0
         ),
         DefaultBookSeed(
-            slug: "ink-garden",
-            title: "墨园",
-            subtitle: "偏东方气质的付费主题本。",
+            slug: "summer-garden",
+            title: "夏日浮光",
+            subtitle: "浅紫纸感主题，来自高保真稿的第一套视觉。",
             kind: .premium,
             isUnlocked: false,
             isPurchased: false,
-            accentHex: "#547F6A",
+            accentHex: "#7E69E7",
+            themeKey: "summer-garden",
+            productID: "com.guozhaoqi.tearoffcalendar.book.summer",
+            priceLabel: "¥12",
             sortOrder: 1
         ),
         DefaultBookSeed(
-            slug: "sunset-letterpress",
-            title: "暮色活字",
-            subtitle: "偏复古印刷感的付费主题本。",
+            slug: "comic-notebook",
+            title: "漫画手札",
+            subtitle: "黑白线稿主题，保留手绘和漫画页质感。",
             kind: .premium,
             isUnlocked: false,
             isPurchased: false,
-            accentHex: "#C9893A",
+            accentHex: "#1A1A1A",
+            themeKey: "comic-notebook",
+            productID: "com.guozhaoqi.tearoffcalendar.book.comic",
+            priceLabel: "¥18",
             sortOrder: 2
         ),
         DefaultBookSeed(
-            slug: "seasonal-reward",
+            slug: rewardBookSlug,
             title: "四时限定",
             subtitle: "活动兑换本，占位用于后续兑换链路。",
             kind: .eventReward,
             isUnlocked: false,
             isPurchased: false,
             accentHex: "#2E74C9",
+            themeKey: "seasonal-reward",
+            productID: nil,
+            priceLabel: nil,
             sortOrder: 3
         )
     ]
+
+    static func seed(for slug: String?) -> DefaultBookSeed? {
+        guard let slug else {
+            return nil
+        }
+
+        return defaults.first(where: { $0.slug == slug })
+    }
 }

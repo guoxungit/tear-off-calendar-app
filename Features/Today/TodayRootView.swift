@@ -6,6 +6,8 @@ import UIKit
 struct TodayRootView: View {
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var dependencies: AppDependencies
+    @EnvironmentObject private var router: AppRouter
+    @EnvironmentObject private var preferencesStore: AppPreferencesStore
 
     @Query private var states: [UserCalendarState]
     @Query(sort: \CalendarBook.sortOrder) private var books: [CalendarBook]
@@ -42,6 +44,14 @@ struct TodayRootView: View {
         dependencies.dayContentService.makeContent(for: paperDate)
     }
 
+    private var currentBook: CalendarBook? {
+        dependencies.bookLibraryService.currentBook(state: states.first, books: books)
+    }
+
+    private var currentTheme: BookVisualTheme {
+        BookVisualTheme.make(for: currentBook)
+    }
+
     private var featuredAnniversary: FeaturedAnniversary? {
         dependencies.featuredAnniversaryService.selectFeaturedAnniversary(
             from: anniversaries,
@@ -62,6 +72,7 @@ struct TodayRootView: View {
             todayHeader
             paperCard
             feedbackBanner
+            onboardingPromptCard
             flowFooter
         }
     }
@@ -74,7 +85,7 @@ struct TodayRootView: View {
                     .foregroundStyle(AppTheme.Colors.ink)
 
                 Circle()
-                    .fill(AppTheme.Colors.primary)
+                    .fill(currentTheme.accent)
                     .frame(width: 4, height: 4)
             }
 
@@ -88,6 +99,12 @@ struct TodayRootView: View {
     private var headerStatusBlock: some View {
         VStack(alignment: .trailing, spacing: 5) {
             AppBadge(statusTitle, tone: statusTone, icon: statusIcon)
+
+            if let bookTitle = currentBook?.title {
+                Text(bookTitle)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(currentTheme.accent)
+            }
 
             if tearFlowSnapshot.pendingCount > 1 {
                 Text("\(tearFlowSnapshot.pendingCount) 页待补撕")
@@ -132,20 +149,20 @@ struct TodayRootView: View {
                 VStack(spacing: 11) {
                     Text(dayContent.yearText)
                         .font(.caption.weight(.medium))
-                        .foregroundStyle(AppTheme.Colors.primary)
+                        .foregroundStyle(currentTheme.accent)
 
                     Text(dayContent.monthText)
                         .font(AppTheme.Typography.display(19, weight: .medium))
-                        .foregroundStyle(AppTheme.Colors.ink)
+                        .foregroundStyle(currentTheme.ink)
 
                     Text(dayContent.dayNumberText)
                         .font(AppTheme.Typography.display(112, weight: .semibold))
-                        .foregroundStyle(AppTheme.Colors.primary)
+                        .foregroundStyle(currentTheme.accent)
                         .minimumScaleFactor(0.8)
 
                     Text(dayContent.weekdayText)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppTheme.Colors.primary)
+                        .foregroundStyle(currentTheme.accent)
 
                     VStack(spacing: 5) {
                         Text(dayContent.lunarText.replacingOccurrences(of: "农历 ", with: ""))
@@ -161,12 +178,12 @@ struct TodayRootView: View {
                             .fill(AppTheme.Colors.outline.opacity(0.8))
                             .frame(height: 1)
                         HStack(spacing: 5) {
-                            Image(systemName: "drop.fill")
+                            Image(systemName: currentTheme.ornament)
                                 .font(.system(size: 10))
                             Text(dayContent.specialMoment.title)
                                 .font(.footnote.weight(.semibold))
                         }
-                        .foregroundStyle(AppTheme.Colors.primary)
+                        .foregroundStyle(currentTheme.accent)
                         Rectangle()
                             .fill(AppTheme.Colors.outline.opacity(0.8))
                             .frame(height: 1)
@@ -186,12 +203,38 @@ struct TodayRootView: View {
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(AppTheme.Colors.paper)
+                    .overlay(alignment: .top) {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(currentTheme.headerGradient)
+                            .frame(height: 92)
+                    }
                     .overlay(PaperGrain(opacity: 0.32))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .stroke(AppTheme.Colors.outline.opacity(0.65), lineWidth: 1)
             )
+            .overlay(alignment: .topLeading) {
+                HStack(spacing: 8) {
+                    Image(systemName: currentTheme.ornament)
+                    Text("从这里开始撕")
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(currentTheme.accent)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(AppTheme.Colors.card.opacity(0.92), in: Capsule())
+                .padding(.top, 14)
+                .padding(.leading, 26)
+                .opacity(preferencesStore.onboardingStage == .tearGuide && (states.first?.completedPageCount ?? 0) == 0 ? 1 : 0)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                Image(systemName: currentTheme.ornament)
+                    .font(.system(size: 42, weight: .light))
+                    .foregroundStyle(currentTheme.quoteAccent.opacity(0.55))
+                    .padding(.trailing, 26)
+                    .padding(.bottom, 28)
+            }
             .shadow(color: AppTheme.Colors.shadow.opacity(0.36), radius: 24, x: 0, y: 18)
             .padding(.horizontal, 14)
             .padding(.top, 2)
@@ -241,7 +284,7 @@ struct TodayRootView: View {
         HStack(spacing: 9) {
             Image(systemName: icon)
                 .font(.system(size: 19, weight: .semibold))
-                .foregroundStyle(title == "宜" ? AppTheme.Colors.primary : AppTheme.Colors.ink)
+                .foregroundStyle(title == "宜" ? currentTheme.accent : currentTheme.ink)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
@@ -261,7 +304,7 @@ struct TodayRootView: View {
         HStack(alignment: .top, spacing: 10) {
             Text("“")
                 .font(AppTheme.Typography.display(28, weight: .bold))
-                .foregroundStyle(AppTheme.Colors.tertiaryText.opacity(0.45))
+                .foregroundStyle(currentTheme.quoteAccent.opacity(0.6))
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(dayContent.quote.text)
@@ -293,7 +336,7 @@ struct TodayRootView: View {
 
                     Text(featuredAnniversary?.title ?? "还没有纪念日")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppTheme.Colors.primary)
+                        .foregroundStyle(currentTheme.accent)
 
                     Text(featuredAnniversary?.dateText ?? "添加后会显示最近的主倒数日")
                         .font(.caption2)
@@ -304,8 +347,86 @@ struct TodayRootView: View {
 
                 Text(featuredAnniversary?.headline ?? "去添加")
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(AppTheme.Colors.ink)
+                    .foregroundStyle(currentTheme.ink)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var onboardingPromptCard: some View {
+        switch preferencesStore.onboardingStage {
+        case .anniversaryPrompt:
+            AppSurfaceCard(background: AppTheme.Colors.card, padding: 16) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("首次撕页完成")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(currentTheme.ink)
+
+                    Text("下一步把一个重要纪念日加进来，今天页就能自动显示主倒数日。")
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.Colors.secondaryText)
+
+                    HStack {
+                        Button("稍后") {
+                            preferencesStore.completeAnniversaryPrompt()
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.Colors.secondaryText)
+
+                        Spacer()
+
+                        Button("去添加") {
+                            preferencesStore.completeAnniversaryPrompt()
+                            router.showAnniversaryCenter()
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.Colors.card)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(AppTheme.Colors.ink, in: Capsule())
+                    }
+                }
+            }
+        case .reminderPrompt:
+            AppSurfaceCard(background: AppTheme.Colors.card, padding: 16) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("再补一个提醒")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(currentTheme.ink)
+
+                    Text("给每天固定一个提醒时间，避免忘掉今天这一页。")
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.Colors.secondaryText)
+
+                    HStack {
+                        Button("稍后") {
+                            preferencesStore.completeReminderPrompt()
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.Colors.secondaryText)
+
+                        Spacer()
+
+                        Button("开启提醒") {
+                            Task {
+                                await preferencesStore.updateReminder(
+                                    enabled: true,
+                                    hour: preferencesStore.reminderHour,
+                                    minute: preferencesStore.reminderMinute
+                                )
+                                preferencesStore.completeReminderPrompt()
+                            }
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.Colors.card)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(AppTheme.Colors.ink, in: Capsule())
+                    }
+                }
+            }
+        default:
+            EmptyView()
         }
     }
 
@@ -540,7 +661,7 @@ struct TodayRootView: View {
         case .completedToday:
             .success
         case .pendingToday:
-            .brand
+            currentTheme.badgeTone
         case .catchUp:
             .warning
         case .idle, .unavailable:
@@ -568,7 +689,7 @@ struct TodayRootView: View {
         case .completedToday:
             AppTheme.Colors.success
         case .pendingToday:
-            AppTheme.Colors.primary
+            currentTheme.accent
         case .catchUp:
             AppTheme.Colors.warning
         case .idle, .unavailable:
@@ -642,6 +763,15 @@ struct TodayRootView: View {
 
             modelContext.insert(record)
             try modelContext.save()
+
+            if let state = states.first, state.completedPageCount == 1 {
+                preferencesStore.recordEvent(name: "first_tear", detail: AppDateFormatting.monthDay.string(from: completion.pageDate))
+                preferencesStore.advanceAfterFirstTear()
+            }
+
+            if completion.isCompletingToday {
+                preferencesStore.recordEvent(name: "today_completed", detail: AppDateFormatting.monthDay.string(from: completion.pageDate))
+            }
 
             playTearFeedback(isCompletingToday: completion.isCompletingToday)
             showCompletionFeedback(for: completion)

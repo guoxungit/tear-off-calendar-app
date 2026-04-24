@@ -3,12 +3,22 @@ import SwiftUI
 
 struct ProgressCenterView: View {
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var dependencies: AppDependencies
+    @EnvironmentObject private var preferencesStore: AppPreferencesStore
 
     @Query private var states: [UserCalendarState]
     @Query(sort: \TearPageRecord.tornAt, order: .reverse) private var tearRecords: [TearPageRecord]
+    @Query(sort: \CalendarBook.sortOrder) private var books: [CalendarBook]
 
     private var state: UserCalendarState? {
         states.first
+    }
+
+    private var rewardStatus: BookRewardStatus {
+        dependencies.bookLibraryService.rewardStatus(
+            state: state,
+            rewardBook: books.first(where: { $0.slug == DefaultBookSeed.rewardBookSlug })
+        )
     }
 
     var body: some View {
@@ -16,13 +26,14 @@ struct ProgressCenterView: View {
             AppScaffold {
                 AppSectionHeader(
                     "完成页数",
-                    subtitle: "这里先收拢 MVP 阶段最核心的完成统计。"
+                    subtitle: "这里收拢累计完成、活动本进度和关键埋点记录。"
                 ) {
                     AppBadge("\(state?.completedPageCount ?? 0) 页", tone: .success, icon: "checkmark.seal.fill")
                 }
 
                 statsGrid
                 recentProgressCard
+                eventsCard
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -39,7 +50,7 @@ struct ProgressCenterView: View {
     private var statsGrid: some View {
         HStack(spacing: 12) {
             progressCard(title: "累计完成", value: "\(state?.completedPageCount ?? 0)", subtitle: "已撕页数")
-            progressCard(title: "活动本", value: "\(state?.activityBookProgress ?? 0)", subtitle: "当前进度")
+            progressCard(title: "活动本", value: "\(rewardStatus.progress)", subtitle: rewardStatus.isRedeemed ? "已兑换" : "当前进度")
         }
     }
 
@@ -66,6 +77,38 @@ struct ProgressCenterView: View {
                     Text("完成第一次撕页后，这里会显示最近一页。")
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.Colors.secondaryText)
+                }
+            }
+        }
+    }
+
+    private var eventsCard: some View {
+        AppSurfaceCard(background: AppTheme.Colors.card) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("关键埋点")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.Colors.secondaryText)
+
+                if preferencesStore.eventLog.isEmpty {
+                    Text("还没有关键事件记录。完成首次撕页、添加纪念日或购买主题后，这里会开始累积。")
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.Colors.secondaryText)
+                } else {
+                    ForEach(preferencesStore.eventLog.prefix(6)) { event in
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(event.name)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(AppTheme.Colors.ink)
+
+                            Text(event.detail ?? AppDateFormatting.yearMonthDay.string(from: event.timestamp))
+                                .font(.footnote)
+                                .foregroundStyle(AppTheme.Colors.secondaryText)
+                        }
+
+                        if event.id != preferencesStore.eventLog.prefix(6).last?.id {
+                            Divider()
+                        }
+                    }
                 }
             }
         }

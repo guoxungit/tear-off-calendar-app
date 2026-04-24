@@ -46,7 +46,7 @@ final class CalendarFoundationTests: XCTestCase {
         let service = CalendarStateQueryService(calendar: .appGregorian)
         let books = DefaultBookSeed.defaults.map { $0.makeModel() }
         let state = UserCalendarState(
-            selectedBookSlug: "ink-garden",
+            selectedBookSlug: "summer-garden",
             trackingStartDate: fixedDate(year: 2026, month: 4, day: 20),
             lastTearOffDate: now,
             completedPageCount: 12,
@@ -60,7 +60,7 @@ final class CalendarFoundationTests: XCTestCase {
             books: books
         )
 
-        XCTAssertEqual(snapshot.currentBookTitle, "墨园")
+        XCTAssertEqual(snapshot.currentBookTitle, "夏日浮光")
         XCTAssertEqual(snapshot.lastTearOffDate, now)
         XCTAssertEqual(snapshot.pendingTearCount, 0)
         XCTAssertTrue(snapshot.isTodayCompleted)

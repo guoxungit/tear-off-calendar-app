@@ -11,6 +11,10 @@ final class AppRouter: ObservableObject {
     func showProgressCenter() {
         presentedSheet = .progressCenter
     }
+
+    func showReminderCenter() {
+        presentedSheet = .reminderCenter
+    }
 }
 
 enum AppTab: Hashable {
@@ -23,6 +27,7 @@ enum AppTab: Hashable {
 enum AppSheetDestination: Identifiable, Equatable {
     case anniversaryCenter
     case progressCenter
+    case reminderCenter
 
     var id: String {
         switch self {
@@ -30,6 +35,8 @@ enum AppSheetDestination: Identifiable, Equatable {
             return "anniversary-center"
         case .progressCenter:
             return "progress-center"
+        case .reminderCenter:
+            return "reminder-center"
         }
     }
 }

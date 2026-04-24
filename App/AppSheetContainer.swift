@@ -9,6 +9,8 @@ struct AppSheetContainer: View {
             AnniversaryCenterView()
         case .progressCenter:
             ProgressCenterView()
+        case .reminderCenter:
+            ReminderSettingsView()
         }
     }
 }
