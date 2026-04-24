@@ -6,6 +6,7 @@ import UIKit
 struct TodayRootView: View {
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var dependencies: AppDependencies
+    @EnvironmentObject private var router: AppRouter
 
     @Query private var states: [UserCalendarState]
     @Query(sort: \CalendarBook.sortOrder) private var books: [CalendarBook]
@@ -313,7 +314,7 @@ struct TodayRootView: View {
     private var flowFooter: some View {
         switch tearFlowSnapshot.status {
         case .completedToday:
-            EmptyView()
+            completedArchiveAction
         case .pendingToday, .catchUp:
             pendingFooter
         case .idle, .unavailable:
@@ -334,6 +335,15 @@ struct TodayRootView: View {
                     .foregroundStyle(AppTheme.Colors.ink)
 
                 Spacer()
+
+                if tearFlowSnapshot.status == .completedToday {
+                    Button("查看归档") {
+                        router.showArchiveDetail(for: snapshot.currentDate)
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.Colors.primary)
+                    .buttonStyle(.plain)
+                }
             }
             .padding(14)
             .background(AppTheme.Colors.success.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -352,6 +362,32 @@ struct TodayRootView: View {
             .padding(14)
             .background(AppTheme.Colors.warning.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
+    }
+
+    private var completedArchiveAction: some View {
+        Button {
+            router.showArchiveDetail(for: snapshot.currentDate)
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "tray.full")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(AppTheme.Colors.primary)
+
+                Text("查看今天的归档")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.Colors.ink)
+
+                Spacer()
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(AppTheme.Colors.secondaryText)
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 14)
+            .background(AppTheme.Colors.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 
     private var anniversaryBlock: some View {

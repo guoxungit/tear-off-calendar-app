@@ -44,6 +44,10 @@ struct AppRootView: View {
                     .padding(.bottom, 96)
             }
         }
+        .sheet(item: $router.presentedSheet) { destination in
+            AppSheetContainer(destination: destination)
+                .presentationDragIndicator(.visible)
+        }
     }
 
     @MainActor

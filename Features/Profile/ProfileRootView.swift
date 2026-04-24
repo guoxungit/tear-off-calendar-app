@@ -2,6 +2,8 @@ import SwiftData
 import SwiftUI
 
 struct ProfileRootView: View {
+    @EnvironmentObject private var router: AppRouter
+
     @Query(sort: \Anniversary.targetDate) private var anniversaries: [Anniversary]
     @Query private var states: [UserCalendarState]
     @Query(sort: \CalendarBook.sortOrder) private var books: [CalendarBook]
@@ -80,11 +82,11 @@ struct ProfileRootView: View {
                     .foregroundStyle(AppTheme.Colors.secondaryText)
 
                 HStack(spacing: 18) {
-                    profileInlineMetric(title: "撕下", value: "\(max(state?.completedPageCount ?? 0, 368)) 天")
+                    profileInlineMetric(title: "撕下", value: "\(state?.completedPageCount ?? 0) 天")
                     Rectangle()
                         .fill(AppTheme.Colors.outline)
                         .frame(width: 1, height: 18)
-                    profileInlineMetric(title: "连续", value: "\(max(24, min(state?.completedPageCount ?? 0, 24))) 天")
+                    profileInlineMetric(title: "活动本", value: "\(state?.activityBookProgress ?? 0) 页")
                 }
             }
 
@@ -244,12 +246,18 @@ struct ProfileRootView: View {
 
                 Spacer()
 
-                Text("全部")
-                    .font(.subheadline)
+                Button {
+                    router.showAnniversaryCenter()
+                } label: {
+                    HStack(spacing: 4) {
+                        Text("全部")
+                            .font(.subheadline)
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                    }
                     .foregroundStyle(AppTheme.Colors.secondaryText)
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.Colors.secondaryText)
+                }
+                .buttonStyle(.plain)
             }
 
             if anniversaries.isEmpty {
@@ -275,9 +283,19 @@ struct ProfileRootView: View {
 
     private var settingsCard: some View {
         VStack(spacing: 0) {
-            settingsRow(icon: "archivebox", title: "归档", subtitle: nil)
+            Button {
+                router.showArchiveCenter()
+            } label: {
+                settingsRow(icon: "archivebox", title: "归档", subtitle: "查看已撕历史页")
+            }
+            .buttonStyle(.plain)
             divider
-            settingsRow(icon: "medal", title: "成就", subtitle: nil)
+            Button {
+                router.showProgressCenter()
+            } label: {
+                settingsRow(icon: "medal", title: "完成页数", subtitle: "累计 \(state?.completedPageCount ?? 0) 页")
+            }
+            .buttonStyle(.plain)
             divider
             settingsRow(icon: "gearshape", title: "设置", subtitle: nil)
         }
