@@ -18,7 +18,6 @@ struct CalendarRootView: View {
     }
 
     @EnvironmentObject private var dependencies: AppDependencies
-    @EnvironmentObject private var router: AppRouter
 
     @Query private var states: [UserCalendarState]
     @Query(sort: \CalendarBook.sortOrder) private var books: [CalendarBook]
@@ -79,21 +78,6 @@ struct CalendarRootView: View {
         browseService.monthGrid(for: displayedMonthAnchor)
     }
 
-    private var recentArchiveDates: [Date] {
-        if tearRecords.isEmpty == false {
-            return Array(tearRecords.map(\.date).suffix(3).reversed())
-        }
-
-        guard let lastTearOffDate = snapshot.lastTearOffDate else {
-            return []
-        }
-
-        let availableCount = min(3, snapshot.completedPageCount)
-        return (0..<availableCount).compactMap { offset in
-            calendar.date(byAdding: .day, value: -offset, to: lastTearOffDate)
-        }
-    }
-
     var body: some View {
         AppScaffold {
             calendarHeader
@@ -105,8 +89,6 @@ struct CalendarRootView: View {
             } else {
                 yearBoard
             }
-
-            archiveCard
         }
         .task {
             displayedMonthDate = browseService.startOfMonth(for: currentDate)
@@ -213,13 +195,7 @@ struct CalendarRootView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 12) {
                 ForEach(Array(monthGrid.enumerated()), id: \.offset) { _, date in
                     if let date {
-                        Button {
-                            router.showArchiveDetail(for: date)
-                        } label: {
-                            dayCell(for: date)
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(status(for: date) == .future)
+                        dayCell(for: date)
                     } else {
                         Color.clear
                             .frame(height: 54)
@@ -369,57 +345,6 @@ struct CalendarRootView: View {
         )
         .shadow(color: AppTheme.Colors.shadow.opacity(0.25), radius: 18, x: 0, y: 12)
         .padding(.top, 8)
-    }
-
-    private var archiveCard: some View {
-        AppSurfaceCard {
-            VStack(alignment: .leading, spacing: 16) {
-                AppSectionHeader(
-                    "最近归档",
-                    subtitle: "翻过的每一天都会收进归档，方便回看当天纸页。"
-                ) {
-                    Button {
-                        router.showArchiveCenter()
-                    } label: {
-                        AppBadge("全部归档", tone: .muted, icon: "tray.full")
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                if recentArchiveDates.isEmpty {
-                    Text("你的第一张归档会从今天开始。完成撕页后，这里将显示最近翻过的历史页。")
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.Colors.secondaryText)
-                } else {
-                    VStack(spacing: 10) {
-                        ForEach(recentArchiveDates, id: \.self) { date in
-                            Button {
-                                router.showArchiveDetail(for: date)
-                            } label: {
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(AppDateFormatting.monthDay.string(from: date))
-                                            .font(AppTheme.Typography.ui(18, weight: .semibold))
-                                            .foregroundStyle(AppTheme.Colors.ink)
-
-                                        Text("归档里会保留当天的信息、状态与一句话。")
-                                            .font(.footnote)
-                                            .foregroundStyle(AppTheme.Colors.secondaryText)
-                                    }
-
-                                    Spacer()
-
-                                    AppBadge("查看纸页", tone: .muted, icon: "chevron.right")
-                                }
-                                .padding(14)
-                                .background(AppTheme.Colors.paper, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.compactRadius, style: .continuous))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-            }
-        }
     }
 
     private var dividerLine: some View {

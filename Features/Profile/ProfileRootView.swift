@@ -284,9 +284,9 @@ struct ProfileRootView: View {
     private var settingsCard: some View {
         VStack(spacing: 0) {
             Button {
-                router.showArchiveCenter()
+                router.showAnniversaryCenter()
             } label: {
-                settingsRow(icon: "archivebox", title: "归档", subtitle: "查看已撕历史页")
+                settingsRow(icon: "calendar", title: "纪念日", subtitle: "\(anniversaries.count) 个日期")
             }
             .buttonStyle(.plain)
             divider
