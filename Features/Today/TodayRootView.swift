@@ -1,13 +1,22 @@
+import AudioToolbox
 import SwiftData
 import SwiftUI
+import UIKit
 
 struct TodayRootView: View {
+    @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var dependencies: AppDependencies
 
     @Query private var states: [UserCalendarState]
     @Query(sort: \CalendarBook.sortOrder) private var books: [CalendarBook]
+    @Query(sort: \TearPageRecord.date, order: .forward) private var tearRecords: [TearPageRecord]
     @Query(sort: \Anniversary.targetDate) private var anniversaries: [Anniversary]
     @Query private var favorites: [FavoriteDay]
+
+    @State private var dragTranslation: CGSize = .zero
+    @State private var isTearAnimating = false
+    @State private var completionMessage: String?
+    @State private var actionErrorMessage: String?
 
     private let calendar = Calendar.appGregorian
 
@@ -19,29 +28,46 @@ struct TodayRootView: View {
         )
     }
 
-    private var dayContent: DayContent {
-        dependencies.dayContentService.makeContent(for: snapshot.currentDate)
+    private var tearFlowSnapshot: TearFlowSnapshot {
+        dependencies.tearFlowService.makeSnapshot(
+            currentDate: snapshot.currentDate,
+            state: states.first
+        )
     }
 
-    private var firstPendingDate: Date? {
-        guard snapshot.pendingTearCount > 0 else {
-            return nil
-        }
+    private var paperDate: Date {
+        tearFlowSnapshot.currentPageDate ?? snapshot.currentDate
+    }
 
-        return calendar.date(byAdding: .day, value: -(snapshot.pendingTearCount - 1), to: snapshot.currentDate)
+    private var dayContent: DayContent {
+        dependencies.dayContentService.makeContent(for: paperDate)
     }
 
     private var featuredAnniversary: FeaturedAnniversary? {
         dependencies.featuredAnniversaryService.selectFeaturedAnniversary(
             from: anniversaries,
-            on: snapshot.currentDate
+            on: paperDate
         )
+    }
+
+    private var existingTearRecordKeys: Set<String> {
+        Set(tearRecords.map(\.dayKey))
+    }
+
+    private var tearProgress: Double {
+        min(1, (abs(dragTranslation.width) + abs(dragTranslation.height)) / 150)
     }
 
     var body: some View {
         AppScaffold {
             todayHeader
+            tearStatusBanner
             paperCard
+            feedbackBanner
+            flowFooter
+            if tearFlowSnapshot.status == .completedToday {
+                nextStepsCard
+            }
         }
     }
 
@@ -59,13 +85,13 @@ struct TodayRootView: View {
 
             Spacer()
 
-            if snapshot.pendingTearCount > 1 {
+            if tearFlowSnapshot.pendingCount > 1 {
                 VStack(spacing: 3) {
                     HStack(spacing: 5) {
                         Image(systemName: "calendar.badge.clock")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(AppTheme.Colors.primary)
-                        Text("\(snapshot.pendingTearCount)")
+                        Text("\(tearFlowSnapshot.pendingCount)")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(AppTheme.Colors.ink)
                     }
@@ -84,6 +110,34 @@ struct TodayRootView: View {
             }
         }
         .padding(.top, 2)
+    }
+
+    private var tearStatusBanner: some View {
+        HStack(spacing: 12) {
+            AppBadge(statusTitle, tone: statusTone, icon: statusIcon)
+
+            Text(statusSubtitle)
+                .font(.footnote)
+                .foregroundStyle(AppTheme.Colors.secondaryText)
+                .lineLimit(2)
+
+            Spacer(minLength: 8)
+
+            if let currentPageDate = tearFlowSnapshot.currentPageDate {
+                Text(AppDateFormatting.monthDay.string(from: currentPageDate))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.Colors.ink)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .background(AppTheme.Colors.card, in: Capsule())
+            }
+        }
+        .padding(14)
+        .background(AppTheme.Colors.card.opacity(0.78), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(AppTheme.Colors.outline.opacity(0.56), lineWidth: 1)
+        )
     }
 
     private var paperCard: some View {
@@ -154,10 +208,27 @@ struct TodayRootView: View {
             .shadow(color: AppTheme.Colors.shadow.opacity(0.36), radius: 24, x: 0, y: 18)
             .padding(.horizontal, 14)
             .padding(.top, 18)
+            .offset(
+                x: isTearAnimating ? -340 : dragTranslation.width * 0.05,
+                y: isTearAnimating ? 26 : dragTranslation.height * 0.03
+            )
+            .rotationEffect(.degrees(isTearAnimating ? -7 : -tearProgress * 1.8), anchor: .topTrailing)
+            .opacity(isTearAnimating ? 0.08 : 1)
+            .animation(.spring(response: 0.34, dampingFraction: 0.78), value: dragTranslation)
+            .animation(.easeInOut(duration: 0.26), value: isTearAnimating)
 
             foldedCorner
                 .padding(.trailing, 34)
                 .padding(.top, 14)
+                .offset(
+                    x: min(8, max(-112, dragTranslation.width)),
+                    y: max(0, min(122, dragTranslation.height))
+                )
+                .rotationEffect(.degrees(-18 * tearProgress), anchor: .topTrailing)
+                .scaleEffect(1 + tearProgress * 0.08, anchor: .topTrailing)
+                .opacity(tearFlowSnapshot.canTear ? 1 : 0.45)
+                .gesture(tearGesture)
+                .accessibilityLabel("拖拽撕下这一页")
         }
     }
 
@@ -251,6 +322,51 @@ struct TodayRootView: View {
         }
     }
 
+    @ViewBuilder
+    private var flowFooter: some View {
+        switch tearFlowSnapshot.status {
+        case .completedToday:
+            completedFooter
+        case .pendingToday, .catchUp:
+            pendingFooter
+        case .idle, .unavailable:
+            unavailableFooter
+        }
+    }
+
+    @ViewBuilder
+    private var feedbackBanner: some View {
+        if let completionMessage {
+            HStack(spacing: 10) {
+                Image(systemName: tearFlowSnapshot.status == .completedToday ? "checkmark.seal.fill" : "arrow.turn.down.right")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(AppTheme.Colors.success)
+
+                Text(completionMessage)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.Colors.ink)
+
+                Spacer()
+            }
+            .padding(14)
+            .background(AppTheme.Colors.success.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        } else if let actionErrorMessage {
+            HStack(spacing: 10) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(AppTheme.Colors.warning)
+
+                Text(actionErrorMessage)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.Colors.ink)
+
+                Spacer()
+            }
+            .padding(14)
+            .background(AppTheme.Colors.warning.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+    }
+
     private var anniversaryBlock: some View {
         Group {
             if let featuredAnniversary {
@@ -337,27 +453,34 @@ struct TodayRootView: View {
     private var pendingFooter: some View {
         HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("从右上角亲手撕开")
+                Text(pendingFooterTitle)
                     .font(AppTheme.Typography.ui(17, weight: .semibold))
                     .foregroundStyle(AppTheme.Colors.ink)
 
-                Text("拖拽卷起的纸角，超过阈值后触发撕裂动画、轻震动和纸张音效。")
+                Text(pendingFooterSubtitle)
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
             }
 
             Spacer(minLength: 8)
 
-            HStack(spacing: 8) {
-                Image(systemName: "hand.draw.fill")
-                    .font(.system(size: 14, weight: .semibold))
-                Text("开始")
-                    .font(.caption.weight(.bold))
+            Button {
+                performTearCompletion()
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "hand.draw.fill")
+                        .font(.system(size: 14, weight: .semibold))
+                    Text("撕下")
+                        .font(.caption.weight(.bold))
+                }
+                .foregroundStyle(AppTheme.Colors.card)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(AppTheme.Colors.ink, in: Capsule())
             }
-            .foregroundStyle(AppTheme.Colors.card)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .background(AppTheme.Colors.ink, in: Capsule())
+            .buttonStyle(.plain)
+            .disabled(tearFlowSnapshot.canTear == false)
+            .opacity(tearFlowSnapshot.canTear ? 1 : 0.45)
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 18)
@@ -388,6 +511,27 @@ struct TodayRootView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .background(AppTheme.Colors.ink, in: Capsule())
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 18)
+        .background(AppTheme.Colors.card)
+    }
+
+    private var unavailableFooter: some View {
+        HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("正在准备第一张纸页")
+                    .font(AppTheme.Typography.ui(17, weight: .semibold))
+                    .foregroundStyle(AppTheme.Colors.ink)
+
+                Text("本地状态初始化后，会从今天开始生成第一张可撕日历。")
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.Colors.secondaryText)
+            }
+
+            Spacer(minLength: 8)
+
+            AppBadge("待初始化", tone: .muted, icon: "hourglass")
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 18)
@@ -491,4 +635,174 @@ struct TodayRootView: View {
         }
     }
 
+    private var statusTitle: String {
+        switch tearFlowSnapshot.status {
+        case .completedToday:
+            "今日完成"
+        case .pendingToday:
+            "今日未撕"
+        case .catchUp:
+            "补撕中"
+        case .idle:
+            "暂无可撕"
+        case .unavailable:
+            "初始化中"
+        }
+    }
+
+    private var statusSubtitle: String {
+        switch tearFlowSnapshot.status {
+        case .completedToday:
+            "今天这一页已经翻过，归档里会保留记录。"
+        case .pendingToday:
+            "拖拽右上角纸角，亲手完成今天这一页。"
+        case .catchUp:
+            "先从最早漏掉的这一天开始，连续补撕到今天。"
+        case .idle:
+            "当前日期还没有进入可撕范围。"
+        case .unavailable:
+            "正在读取本地日历状态。"
+        }
+    }
+
+    private var statusTone: AppBadge.Tone {
+        switch tearFlowSnapshot.status {
+        case .completedToday:
+            .success
+        case .pendingToday:
+            .brand
+        case .catchUp:
+            .warning
+        case .idle, .unavailable:
+            .muted
+        }
+    }
+
+    private var statusIcon: String {
+        switch tearFlowSnapshot.status {
+        case .completedToday:
+            "checkmark.seal.fill"
+        case .pendingToday:
+            "hand.draw.fill"
+        case .catchUp:
+            "calendar.badge.clock"
+        case .idle:
+            "pause.circle"
+        case .unavailable:
+            "hourglass"
+        }
+    }
+
+    private var pendingFooterTitle: String {
+        if tearFlowSnapshot.status == .catchUp {
+            return "补撕 \(dayContent.monthDayText)"
+        }
+
+        return "从右上角亲手撕开"
+    }
+
+    private var pendingFooterSubtitle: String {
+        if tearFlowSnapshot.status == .catchUp {
+            return "撕完这一页后会自动露出下一张，直到真正回到今天。"
+        }
+
+        return "拖拽卷起的纸角，超过阈值后触发撕裂动画、轻震动和纸张音效。"
+    }
+
+    private var tearGesture: some Gesture {
+        DragGesture(minimumDistance: 8)
+            .onChanged { value in
+                guard tearFlowSnapshot.canTear, isTearAnimating == false else {
+                    return
+                }
+
+                dragTranslation = value.translation
+            }
+            .onEnded { value in
+                guard tearFlowSnapshot.canTear else {
+                    resetDrag()
+                    return
+                }
+
+                if isPastTearThreshold(value.translation) {
+                    performTearCompletion()
+                } else {
+                    resetDrag()
+                }
+            }
+    }
+
+    private func isPastTearThreshold(_ translation: CGSize) -> Bool {
+        translation.width < -68
+            || translation.height > 82
+            || (abs(translation.width) + abs(translation.height)) > 130
+    }
+
+    private func performTearCompletion() {
+        guard isTearAnimating == false else {
+            return
+        }
+
+        do {
+            let completion = try dependencies.tearFlowService.completeNextPage(
+                state: states.first,
+                currentDate: snapshot.currentDate,
+                existingDayKeys: existingTearRecordKeys,
+                tornAt: dependencies.dateProvider.now()
+            )
+            let record = TearPageRecord(
+                date: completion.pageDate,
+                tornAt: completion.tornAt,
+                source: completion.source,
+                calendar: calendar
+            )
+
+            modelContext.insert(record)
+            try modelContext.save()
+
+            playTearFeedback(isCompletingToday: completion.isCompletingToday)
+            showCompletionFeedback(for: completion)
+        } catch {
+            resetDrag()
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
+                completionMessage = nil
+                actionErrorMessage = "这一页暂时不能撕，请稍后再试。"
+            }
+        }
+    }
+
+    private func showCompletionFeedback(for completion: TearCompletion) {
+        let message: String
+        if completion.isCompletingToday {
+            message = "今天已亲手翻过"
+        } else {
+            message = "已补撕 \(AppDateFormatting.monthDay.string(from: completion.pageDate))，还剩 \(completion.remainingPendingCount) 页"
+        }
+
+        withAnimation(.easeInOut(duration: 0.22)) {
+            completionMessage = message
+            actionErrorMessage = nil
+            isTearAnimating = true
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.34) {
+            withAnimation(.spring(response: 0.34, dampingFraction: 0.80)) {
+                isTearAnimating = false
+                dragTranslation = .zero
+            }
+        }
+    }
+
+    private func resetDrag() {
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.78)) {
+            dragTranslation = .zero
+        }
+    }
+
+    private func playTearFeedback(isCompletingToday: Bool) {
+        let generator = UIImpactFeedbackGenerator(style: isCompletingToday ? .medium : .light)
+        generator.prepare()
+        generator.impactOccurred()
+        AudioServicesPlaySystemSound(1104)
+    }
 }
