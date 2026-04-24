@@ -22,7 +22,6 @@ struct CalendarRootView: View {
     @Query private var states: [UserCalendarState]
     @Query(sort: \CalendarBook.sortOrder) private var books: [CalendarBook]
     @Query(sort: \TearPageRecord.date, order: .forward) private var tearRecords: [TearPageRecord]
-    @Query private var favorites: [FavoriteDay]
 
     @State private var displayMode: DisplayMode = .month
 
@@ -47,10 +46,6 @@ struct CalendarRootView: View {
 
     private var completedDayKeys: Set<String> {
         Set(tearRecords.map(\.dayKey))
-    }
-
-    private var favoriteDayKeys: Set<String> {
-        Set(favorites.map(\.dayKey))
     }
 
     private var monthGrid: [Date?] {
@@ -349,7 +344,7 @@ struct CalendarRootView: View {
             VStack(alignment: .leading, spacing: 16) {
                 AppSectionHeader(
                     "最近归档",
-                    subtitle: "翻过的每一天都会收进归档，收藏过的日子会留下一颗小记号。"
+                    subtitle: "翻过的每一天都会收进归档，方便回看当天纸页。"
                 ) {
                     AppBadge("归档入口", tone: .muted, icon: "tray.full")
                 }
@@ -374,11 +369,7 @@ struct CalendarRootView: View {
 
                                 Spacer()
 
-                                if favoriteDayKeys.contains(CalendarDay.dayKey(for: date, calendar: calendar)) {
-                                    AppBadge("已收藏", tone: .success, icon: "heart.fill")
-                                } else {
-                                    AppBadge("查看纸页", tone: .muted, icon: "chevron.right")
-                                }
+                                AppBadge("查看纸页", tone: .muted, icon: "chevron.right")
                             }
                             .padding(14)
                             .background(AppTheme.Colors.paper, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.compactRadius, style: .continuous))
@@ -409,30 +400,20 @@ struct CalendarRootView: View {
 
     private func dayCell(for date: Date) -> some View {
         let status = status(for: date)
-        let isFavorite = favoriteDayKeys.contains(CalendarDay.dayKey(for: date, calendar: calendar))
         let isCurrentDay = calendar.isDate(date, inSameDayAs: snapshot.currentDate)
 
         return VStack(spacing: 4) {
-            ZStack(alignment: .topTrailing) {
-                Text("\(calendar.component(.day, from: date))")
-                    .font(AppTheme.Typography.display(17, weight: isCurrentDay ? .semibold : .regular))
-                    .foregroundStyle(textColor(for: status))
-                    .frame(width: 36, height: 30)
-                    .background {
-                        if status == .today {
-                            Circle()
-                                .stroke(AppTheme.Colors.primary, lineWidth: 1.8)
-                                .frame(width: 34, height: 34)
-                        }
+            Text("\(calendar.component(.day, from: date))")
+                .font(AppTheme.Typography.display(17, weight: isCurrentDay ? .semibold : .regular))
+                .foregroundStyle(textColor(for: status))
+                .frame(width: 36, height: 30)
+                .background {
+                    if status == .today {
+                        Circle()
+                            .stroke(AppTheme.Colors.primary, lineWidth: 1.8)
+                            .frame(width: 34, height: 34)
                     }
-
-                if isFavorite {
-                    Circle()
-                        .fill(AppTheme.Colors.primary)
-                        .frame(width: 5, height: 5)
-                        .offset(x: 2, y: 28)
                 }
-            }
 
             if status == .torn || status == .pending {
                 TornCorner(size: 10, color: status == .pending ? AppTheme.Colors.outline : AppTheme.Colors.paperShadow.opacity(0.76))
@@ -558,10 +539,6 @@ struct CalendarRootView: View {
     }
 
     private func archiveSubtitle(for date: Date) -> String {
-        if favoriteDayKeys.contains(CalendarDay.dayKey(for: date, calendar: calendar)) {
-            return "这一天已被收藏，适合保留纸页与纪念。"
-        }
-
         return "归档里会保留当天的信息、状态与一句话。"
     }
 }

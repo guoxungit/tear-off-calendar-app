@@ -11,8 +11,7 @@ struct TearOffCalendarApp: App {
             CalendarBook.self,
             UserCalendarState.self,
             TearPageRecord.self,
-            Anniversary.self,
-            FavoriteDay.self
+            Anniversary.self
         ])
 
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
@@ -33,4 +32,3 @@ struct TearOffCalendarApp: App {
         .modelContainer(sharedModelContainer)
     }
 }
-

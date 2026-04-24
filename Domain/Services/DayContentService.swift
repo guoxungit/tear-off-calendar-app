@@ -181,7 +181,7 @@ struct DayContentService {
         (good: "留白 整理\n早睡 记录", avoid: "拖延 熬夜\n心不在焉"),
         (good: "会友 回信\n散步 归档", avoid: "争执 冲动\n略过小事"),
         (good: "读书 修整\n清扫 计划", avoid: "急躁 冒进\n重复消耗"),
-        (good: "表达 收藏\n下厨 复盘", avoid: "冷处理\n无意识滑动"),
+        (good: "表达 整理\n下厨 复盘", avoid: "冷处理\n无意识滑动"),
         (good: "启程 采购\n沟通 定稿", avoid: "迟到 忘事\n匆忙结尾"),
         (good: "静养 写字\n补撕 看展", avoid: "过量安排\n把喜欢搁置")
     ]

@@ -11,7 +11,6 @@ struct TodayRootView: View {
     @Query(sort: \CalendarBook.sortOrder) private var books: [CalendarBook]
     @Query(sort: \TearPageRecord.date, order: .forward) private var tearRecords: [TearPageRecord]
     @Query(sort: \Anniversary.targetDate) private var anniversaries: [Anniversary]
-    @Query private var favorites: [FavoriteDay]
 
     @State private var dragTranslation: CGSize = .zero
     @State private var isTearAnimating = false
@@ -61,13 +60,9 @@ struct TodayRootView: View {
     var body: some View {
         AppScaffold {
             todayHeader
-            tearStatusBanner
             paperCard
             feedbackBanner
             flowFooter
-            if tearFlowSnapshot.status == .completedToday {
-                nextStepsCard
-            }
         }
     }
 
@@ -85,59 +80,50 @@ struct TodayRootView: View {
 
             Spacer()
 
-            if tearFlowSnapshot.pendingCount > 1 {
-                VStack(spacing: 3) {
-                    HStack(spacing: 5) {
-                        Image(systemName: "calendar.badge.clock")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(AppTheme.Colors.primary)
-                        Text("\(tearFlowSnapshot.pendingCount)")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AppTheme.Colors.ink)
-                    }
-
-                    Text("页待补撕")
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.Colors.secondaryText)
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(AppTheme.Colors.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(AppTheme.Colors.outline.opacity(0.65), lineWidth: 1)
-                )
-            }
+            headerStatusBlock
         }
-        .padding(.top, 2)
+        .padding(.top, -6)
     }
 
-    private var tearStatusBanner: some View {
-        HStack(spacing: 12) {
+    private var headerStatusBlock: some View {
+        VStack(alignment: .trailing, spacing: 5) {
             AppBadge(statusTitle, tone: statusTone, icon: statusIcon)
 
+            if tearFlowSnapshot.pendingCount > 1 {
+                Text("\(tearFlowSnapshot.pendingCount) 页待补撕")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(AppTheme.Colors.secondaryText)
+            } else if let currentPageDate = tearFlowSnapshot.currentPageDate {
+                Text(AppDateFormatting.monthDay.string(from: currentPageDate))
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(AppTheme.Colors.secondaryText)
+            } else {
+                Text(statusSubtitle)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(AppTheme.Colors.secondaryText)
+                    .lineLimit(1)
+            }
+        }
+        .frame(maxWidth: 128, alignment: .trailing)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var paperStatusStrip: some View {
+        HStack(spacing: 8) {
+            Image(systemName: statusIcon)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(statusToneColor)
+
             Text(statusSubtitle)
-                .font(.footnote)
+                .font(.caption)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
                 .lineLimit(2)
 
-            Spacer(minLength: 8)
-
-            if let currentPageDate = tearFlowSnapshot.currentPageDate {
-                Text(AppDateFormatting.monthDay.string(from: currentPageDate))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.Colors.ink)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
-                    .background(AppTheme.Colors.card, in: Capsule())
-            }
+            Spacer(minLength: 0)
         }
-        .padding(14)
-        .background(AppTheme.Colors.card.opacity(0.78), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(AppTheme.Colors.outline.opacity(0.56), lineWidth: 1)
-        )
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(AppTheme.Colors.card.opacity(0.68), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
     private var paperCard: some View {
@@ -190,6 +176,7 @@ struct TodayRootView: View {
                     almanacPanel
                     quotePanel
                     eventPanel
+                    paperStatusStrip
                 }
                 .padding(.horizontal, 26)
                 .padding(.top, 38)
@@ -207,7 +194,7 @@ struct TodayRootView: View {
             )
             .shadow(color: AppTheme.Colors.shadow.opacity(0.36), radius: 24, x: 0, y: 18)
             .padding(.horizontal, 14)
-            .padding(.top, 18)
+            .padding(.top, 2)
             .offset(
                 x: isTearAnimating ? -340 : dragTranslation.width * 0.05,
                 y: isTearAnimating ? 26 : dragTranslation.height * 0.03
@@ -326,7 +313,7 @@ struct TodayRootView: View {
     private var flowFooter: some View {
         switch tearFlowSnapshot.status {
         case .completedToday:
-            completedFooter
+            EmptyView()
         case .pendingToday, .catchUp:
             pendingFooter
         case .idle, .unavailable:
@@ -414,42 +401,6 @@ struct TodayRootView: View {
         }
     }
 
-    private var nextStepsCard: some View {
-        AppSurfaceCard(background: AppTheme.Colors.card) {
-            VStack(alignment: .leading, spacing: 16) {
-                AppSectionHeader(
-                    "今日之后",
-                    subtitle: snapshot.isTodayCompleted
-                        ? "今天这一页已经翻过，接下来可以把它收藏起来，或者回看最近的归档。"
-                        : "完成今天这一页后，这里会接住收藏、归档和活动本进度。"
-                ) {
-                    AppBadge(snapshot.isTodayCompleted ? "已解锁" : "待解锁", tone: snapshot.isTodayCompleted ? .success : .muted)
-                }
-
-                VStack(spacing: 10) {
-                    followUpRow(
-                        icon: snapshot.isTodayCompleted ? "heart.fill" : "heart",
-                        title: "收藏今天",
-                        subtitle: snapshot.isTodayCompleted ? "把今天放进收藏夹，留住当下的手感。" : "完成撕页后，可把今天加入收藏。",
-                        tone: .warning
-                    )
-                    followUpRow(
-                        icon: "tray.full",
-                        title: "查看归档",
-                        subtitle: "最近翻过的纸页都会在归档里排好，方便回看。",
-                        tone: .info
-                    )
-                    followUpRow(
-                        icon: "gift",
-                        title: "活动本进度",
-                        subtitle: "累计完成 \(snapshot.activityBookProgress) 页，满 90 页可兑换「四时限定」。",
-                        tone: .success
-                    )
-                }
-            }
-        }
-    }
-
     private var pendingFooter: some View {
         HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
@@ -481,36 +432,6 @@ struct TodayRootView: View {
             .buttonStyle(.plain)
             .disabled(tearFlowSnapshot.canTear == false)
             .opacity(tearFlowSnapshot.canTear ? 1 : 0.45)
-        }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 18)
-        .background(AppTheme.Colors.card)
-    }
-
-    private var completedFooter: some View {
-        HStack(alignment: .center, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("今天已亲手翻过")
-                    .font(AppTheme.Typography.ui(17, weight: .semibold))
-                    .foregroundStyle(AppTheme.Colors.ink)
-
-                Text("接下来可以收藏今天、查看归档，或者继续看看活动本兑换进度。")
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.Colors.secondaryText)
-            }
-
-            Spacer(minLength: 8)
-
-            HStack(spacing: 8) {
-                Image(systemName: "heart.fill")
-                    .font(.system(size: 13, weight: .semibold))
-                Text("收藏")
-                    .font(.caption.weight(.bold))
-            }
-            .foregroundStyle(AppTheme.Colors.card)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .background(AppTheme.Colors.ink, in: Capsule())
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 18)
@@ -584,57 +505,6 @@ struct TodayRootView: View {
         }
     }
 
-    private func metricTile(title: String, value: String, footnote: String, tone: AppBadge.Tone) -> some View {
-        AppSurfaceCard(background: AppTheme.Colors.card, padding: 16) {
-            VStack(alignment: .leading, spacing: 10) {
-                AppBadge(title, tone: tone)
-
-                Text(value)
-                    .font(AppTheme.Typography.ui(28, weight: .bold))
-                    .foregroundStyle(AppTheme.Colors.ink)
-
-                Text(footnote)
-                    .font(.footnote)
-                    .foregroundStyle(AppTheme.Colors.secondaryText)
-                    .lineLimit(2)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    private func followUpRow(icon: String, title: String, subtitle: String, tone: AppBadge.Tone) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(AppTheme.Colors.primary)
-                .frame(width: 34, height: 34)
-                .background(AppTheme.Colors.primary.opacity(0.12), in: Circle())
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.Colors.ink)
-
-                Text(subtitle)
-                    .font(.footnote)
-                    .foregroundStyle(AppTheme.Colors.secondaryText)
-            }
-
-            Spacer(minLength: 8)
-
-            AppBadge(title, tone: tone)
-        }
-        .padding(14)
-        .background(AppTheme.Colors.paper, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.compactRadius, style: .continuous))
-        .overlay(alignment: .trailing) {
-            Capsule(style: .continuous)
-                .fill(AppTheme.Colors.primary.opacity(0.12))
-                .frame(width: 4)
-                .padding(.vertical, 14)
-                .padding(.trailing, 10)
-        }
-    }
-
     private var statusTitle: String {
         switch tearFlowSnapshot.status {
         case .completedToday:
@@ -690,6 +560,19 @@ struct TodayRootView: View {
             "pause.circle"
         case .unavailable:
             "hourglass"
+        }
+    }
+
+    private var statusToneColor: Color {
+        switch tearFlowSnapshot.status {
+        case .completedToday:
+            AppTheme.Colors.success
+        case .pendingToday:
+            AppTheme.Colors.primary
+        case .catchUp:
+            AppTheme.Colors.warning
+        case .idle, .unavailable:
+            AppTheme.Colors.tertiaryText
         }
     }
 
@@ -774,7 +657,7 @@ struct TodayRootView: View {
     private func showCompletionFeedback(for completion: TearCompletion) {
         let message: String
         if completion.isCompletingToday {
-            message = "今天已亲手翻过"
+            message = "今日完成"
         } else {
             message = "已补撕 \(AppDateFormatting.monthDay.string(from: completion.pageDate))，还剩 \(completion.remainingPendingCount) 页"
         }

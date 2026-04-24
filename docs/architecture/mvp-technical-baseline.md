@@ -21,7 +21,7 @@
 - `Features/Today/`: 今日页与撕页主流程
 - `Features/Calendar/`: 月视图、年视图、归档浏览
 - `Features/Books/`: 日历本商城、当前使用中、活动本入口
-- `Features/Profile/`: 纪念日、收藏日、完成页数、设置
+- `Features/Profile/`: 纪念日、完成页数、设置
 - `Domain/Models/`: 核心实体与值类型
 - `Domain/Services/`: 日期、状态查询、业务服务
 - `Data/Seed/`: 默认数据、静态种子
@@ -37,8 +37,6 @@ MVP 使用单用户、本地优先的数据模型。核心持久化实体先冻�
 - `CalendarBook`: 免费本、付费本、活动本的目录与解锁状态
 - `TearPageRecord`: 每个已撕日期的唯一记录，作为后续补撕和归档的基础
 - `Anniversary`: 纪念日列表
-- `FavoriteDay`: 收藏日期列表
-
 派生状态如“未撕页数量”“今日是否已完成”“当前日历本”统一通过查询服务计算，不把冗余状态散落到 View 层。
 
 ## MVP 不做项
@@ -56,4 +54,3 @@ MVP 使用单用户、本地优先的数据模型。核心持久化实体先冻�
 - 通过 `AppRouter` 承载跨 Tab 导航和深链跳转
 - 通过 `CalendarBook.kind` 与进度字段区分免费本、付费本、活动本
 - `TearPageRecord` 为后续补撕链路、归档页、奖励统计提供唯一事实来源
-

@@ -105,8 +105,7 @@ final class CalendarFoundationTests: XCTestCase {
             CalendarBook.self,
             UserCalendarState.self,
             TearPageRecord.self,
-            Anniversary.self,
-            FavoriteDay.self
+            Anniversary.self
         ])
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
         return try ModelContainer(for: schema, configurations: [configuration])

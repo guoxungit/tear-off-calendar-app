@@ -81,7 +81,7 @@
 
 #### Task 3: 建立领域模型与本地持久化
 
-**Description:** 定义 MVP 的核心实体，包括撕页状态、日历本、纪念日、收藏日、完成页数和活动本进度，并建立本地存储读写。
+**Description:** 定义 MVP 的核心实体，包括撕页状态、日历本、纪念日、完成页数和活动本进度，并建立本地存储读写。
 
 **Acceptance criteria:**
 - [x] 至少覆盖 PRD 第 13 节的关键字段
@@ -96,7 +96,7 @@
 
 **Estimated scope:** M
 
-**Completion record (2026-04-23):** 已建立 `CalendarBook / UserCalendarState / TearPageRecord / Anniversary / FavoriteDay` 模型、默认种子和查询服务，并补充基础单测。
+**Completion record (2026-04-23):** 已建立 `CalendarBook / UserCalendarState / TearPageRecord / Anniversary` 模型、默认种子和查询服务，并补充基础单测。旧范围中的额外日期标记模型已在 2026-04-24 移除。
 
 ### Checkpoint: Foundation
 
@@ -243,13 +243,13 @@
 
 **Verification:**
 - [x] 模拟漏撕 3 天，完整补撕到今天
-- [x] 完成后首页显示 `今天已亲手翻过`
+- [x] 完成后首页显示 `今日完成`
 
 **Dependencies:** Task 8, Task 9
 
 **Estimated scope:** M
 
-**Completion record (2026-04-24):** 补撕链路已按状态机顺序推进：历史页完成后展示轻量补撕反馈并露出下一页，真正撕到今天后进入完成态并显示 `今天已亲手翻过`。
+**Completion record (2026-04-24):** 补撕链路已按状态机顺序推进：历史页完成后展示轻量补撕反馈并露出下一页，真正撕到今天后进入完成态并以顶部徽标显示 `今日完成`。
 
 ### Checkpoint: Core Flow
 
@@ -278,18 +278,18 @@
 
 **Estimated scope:** M
 
-#### Task 12: 实现归档页、收藏日与我的页骨架
+#### Task 12: 实现归档页与我的页骨架
 
-**Description:** 打通历史页查看、收藏今天、已撕归档入口和“我的”页的核心信息入口。
+**Description:** 打通历史页查看、已撕归档入口和“我的”页的核心信息入口。
 
 **Acceptance criteria:**
 - [ ] 点击历史日期可查看归档页
-- [ ] 今日完成后可收藏当天
-- [ ] `我的` 页可进入纪念日、收藏日、已撕归档、完成页数
+- [ ] 今日完成后可查看当天归档
+- [ ] `我的` 页可进入纪念日、已撕归档、完成页数
 
 **Verification:**
 - [ ] 历史日期进入归档内容正确
-- [ ] 收藏后可在对应入口看到数据
+- [ ] 归档入口可看到已撕历史数据
 
 **Dependencies:** Task 10, Task 11
 

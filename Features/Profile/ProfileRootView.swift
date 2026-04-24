@@ -3,7 +3,6 @@ import SwiftUI
 
 struct ProfileRootView: View {
     @Query(sort: \Anniversary.targetDate) private var anniversaries: [Anniversary]
-    @Query(sort: \FavoriteDay.createdAt, order: .reverse) private var favorites: [FavoriteDay]
     @Query private var states: [UserCalendarState]
     @Query(sort: \CalendarBook.sortOrder) private var books: [CalendarBook]
     @Query(sort: \TearPageRecord.tornAt, order: .reverse) private var tearRecords: [TearPageRecord]
@@ -28,7 +27,6 @@ struct ProfileRootView: View {
             headerCard
             rewardProgressCard
             anniversariesCard
-            favoritesCard
             settingsCard
         }
     }
@@ -272,36 +270,6 @@ struct ProfileRootView: View {
                     .background(AppTheme.Colors.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 14).stroke(AppTheme.Colors.outline.opacity(0.65), lineWidth: 1))
             }
-        }
-    }
-
-    private var favoritesCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("我的收藏日")
-                .font(AppTheme.Typography.ui(20, weight: .semibold))
-                .foregroundStyle(AppTheme.Colors.ink)
-
-            HStack(spacing: 8) {
-                MiniTornPage(month: "一月", day: "01", title: "元旦")
-                MiniTornPage(month: "四月", day: "23", title: "世界读书日")
-                MiniTornPage(month: "五月", day: "20", title: "小满")
-                MiniTornPage(month: "十月", day: "01", title: "国庆节")
-
-                VStack(spacing: 7) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 22, weight: .light))
-                    Text("添加")
-                        .font(.caption)
-                }
-                .foregroundStyle(AppTheme.Colors.secondaryText)
-                .frame(width: 58, height: 80)
-                .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .stroke(AppTheme.Colors.tertiaryText.opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                )
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
