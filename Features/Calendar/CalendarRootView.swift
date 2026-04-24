@@ -37,6 +37,14 @@ struct CalendarRootView: View {
         )
     }
 
+    private var dayContent: DayContent {
+        dependencies.dayContentService.makeContent(for: snapshot.currentDate)
+    }
+
+    private var currentMonthSummary: (completed: Int, total: Int, progress: Double, progressText: String) {
+        monthSummary(for: calendar.component(.month, from: snapshot.currentDate))
+    }
+
     private var completedDayKeys: Set<String> {
         Set(tearRecords.map(\.dayKey))
     }
@@ -125,7 +133,7 @@ struct CalendarRootView: View {
 
                 Spacer()
 
-                Text("2026年4月")
+                Text(dayContent.monthYearText)
                     .font(AppTheme.Typography.display(18, weight: .medium))
                     .foregroundStyle(AppTheme.Colors.ink)
 
@@ -169,24 +177,24 @@ struct CalendarRootView: View {
                             .fill(AppTheme.Colors.primary)
                             .frame(width: 6, height: 6)
 
-                        Text("谷雨")
+                        Text(dayContent.specialMoment.title)
                             .font(AppTheme.Typography.ui(16, weight: .semibold))
                             .foregroundStyle(AppTheme.Colors.ink)
                     }
 
-                    Text("二十四节气")
+                    Text(dayContent.specialMoment.kind.displayName)
                         .font(.caption2)
                         .foregroundStyle(AppTheme.Colors.tertiaryText)
                 }
 
                 Spacer()
 
-                Text("4月20日")
+                Text(dayContent.monthDayText)
                     .font(.subheadline)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
             }
 
-            Text("雨生百谷，万物更新。")
+            Text(dayContent.specialMoment.detail)
                 .font(.footnote)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
 
@@ -195,7 +203,7 @@ struct CalendarRootView: View {
                 .frame(height: 1)
 
             HStack(spacing: 0) {
-                statBlock(value: "8", label: "本月已撕")
+                statBlock(value: "\(currentMonthSummary.completed)", label: "本月已撕")
                 dividerLine
                 statBlock(value: "\(max(0, min(99, Int(Double(snapshot.completedPageCount) / 90.0 * 100))))%", label: "保存进度")
                 dividerLine

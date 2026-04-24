@@ -19,8 +19,8 @@ struct TodayRootView: View {
         )
     }
 
-    private var displayContent: TodayDisplayContent {
-        TodayDisplayContent.make(for: snapshot.currentDate)
+    private var dayContent: DayContent {
+        dependencies.dayContentService.makeContent(for: snapshot.currentDate)
     }
 
     private var firstPendingDate: Date? {
@@ -31,12 +31,11 @@ struct TodayRootView: View {
         return calendar.date(byAdding: .day, value: -(snapshot.pendingTearCount - 1), to: snapshot.currentDate)
     }
 
-    private var featuredAnniversary: Anniversary? {
-        let today = calendar.startOfDay(for: snapshot.currentDate)
-
-        return anniversaries.min { lhs, rhs in
-            anniversaryScore(for: lhs, today: today) < anniversaryScore(for: rhs, today: today)
-        }
+    private var featuredAnniversary: FeaturedAnniversary? {
+        dependencies.featuredAnniversaryService.selectFeaturedAnniversary(
+            from: anniversaries,
+            on: snapshot.currentDate
+        )
     }
 
     var body: some View {
@@ -91,26 +90,28 @@ struct TodayRootView: View {
         ZStack(alignment: .topTrailing) {
             VStack(spacing: 0) {
                 VStack(spacing: 11) {
-                    Text("二零二六年")
+                    Text(dayContent.yearText)
                         .font(.caption.weight(.medium))
                         .foregroundStyle(AppTheme.Colors.primary)
 
-                    Text("四月")
+                    Text(dayContent.monthText)
                         .font(AppTheme.Typography.display(19, weight: .medium))
                         .foregroundStyle(AppTheme.Colors.ink)
 
-                    Text(displayContent.dayNumber)
+                    Text(dayContent.dayNumberText)
                         .font(AppTheme.Typography.display(112, weight: .semibold))
                         .foregroundStyle(AppTheme.Colors.primary)
                         .minimumScaleFactor(0.8)
 
-                    Text("星期五")
+                    Text(dayContent.weekdayText)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppTheme.Colors.primary)
 
                     VStack(spacing: 5) {
-                        Text(displayContent.lunarText.replacingOccurrences(of: "农历 ", with: ""))
-                        Text("清明后第9天")
+                        Text(dayContent.lunarText.replacingOccurrences(of: "农历 ", with: ""))
+                        Text(dayContent.specialMoment.detail)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.center)
                     }
                     .font(.footnote)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
@@ -122,7 +123,7 @@ struct TodayRootView: View {
                         HStack(spacing: 5) {
                             Image(systemName: "drop.fill")
                                 .font(.system(size: 10))
-                            Text("谷雨")
+                            Text(dayContent.specialMoment.title)
                                 .font(.footnote.weight(.semibold))
                         }
                         .foregroundStyle(AppTheme.Colors.primary)
@@ -162,13 +163,13 @@ struct TodayRootView: View {
 
     private var almanacPanel: some View {
         HStack(spacing: 0) {
-            almanacColumn(icon: "checkmark.circle.fill", title: "宜", text: "出行 祭祀\n沐浴 理发")
+            almanacColumn(icon: "checkmark.circle.fill", title: "宜", text: dayContent.almanac.good)
 
             Rectangle()
                 .fill(AppTheme.Colors.outline.opacity(0.75))
                 .frame(width: 1)
 
-            almanacColumn(icon: "xmark.circle.fill", title: "忌", text: "开市 入宅\n动土 安葬")
+            almanacColumn(icon: "xmark.circle.fill", title: "忌", text: dayContent.almanac.avoid)
         }
         .frame(height: 58)
         .background(AppTheme.Colors.card.opacity(0.66), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -205,14 +206,16 @@ struct TodayRootView: View {
                 .foregroundStyle(AppTheme.Colors.tertiaryText.opacity(0.45))
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("生活明朗，万物可爱，人间值得。")
+                Text(dayContent.quote.text)
                     .font(.footnote)
                     .foregroundStyle(AppTheme.Colors.secondaryText)
 
-                Text("—— 汪曾祺")
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.Colors.secondaryText)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                if let author = dayContent.quote.author {
+                    Text("—— \(author)")
+                        .font(.caption2)
+                        .foregroundStyle(AppTheme.Colors.secondaryText)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
             }
         }
         .padding(.top, 4)
@@ -230,18 +233,18 @@ struct TodayRootView: View {
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(AppTheme.Colors.secondaryText)
 
-                    Text(featuredAnniversary?.title ?? "母亲节")
+                    Text(featuredAnniversary?.title ?? "还没有纪念日")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppTheme.Colors.primary)
 
-                    Text("2026年5月10日 星期日")
+                    Text(featuredAnniversary?.dateText ?? "添加后会显示最近的主倒数日")
                         .font(.caption2)
                         .foregroundStyle(AppTheme.Colors.secondaryText)
                 }
 
                 Spacer()
 
-                Text(featuredAnniversary.map { anniversaryCountText(for: $0).headline } ?? "还有 13 天")
+                Text(featuredAnniversary?.headline ?? "去添加")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(AppTheme.Colors.ink)
             }
@@ -251,8 +254,6 @@ struct TodayRootView: View {
     private var anniversaryBlock: some View {
         Group {
             if let featuredAnniversary {
-                let countdown = anniversaryCountText(for: featuredAnniversary)
-
                 VStack(alignment: .leading, spacing: 10) {
                     Text("主倒数日")
                         .font(.caption.weight(.semibold))
@@ -265,14 +266,14 @@ struct TodayRootView: View {
                                 .font(AppTheme.Typography.ui(22, weight: .bold))
                                 .foregroundStyle(AppTheme.Colors.ink)
 
-                            Text(countdown.supporting)
+                            Text(featuredAnniversary.supporting)
                                 .font(.subheadline)
                                 .foregroundStyle(AppTheme.Colors.secondaryText)
                         }
 
                         Spacer()
 
-                        Text(countdown.headline)
+                        Text(featuredAnniversary.headline)
                             .font(AppTheme.Typography.ui(18, weight: .bold))
                             .foregroundStyle(AppTheme.Colors.primaryDeep)
                             .padding(.horizontal, 14)
@@ -490,156 +491,4 @@ struct TodayRootView: View {
         }
     }
 
-    private func anniversaryScore(for anniversary: Anniversary, today: Date) -> Int {
-        let distance = abs(calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: anniversary.targetDate)).day ?? 0)
-        return distance - (anniversary.isPinned ? 3_000 : 0)
-    }
-
-    private func anniversaryCountText(for anniversary: Anniversary) -> AnniversaryText {
-        let targetDate = calendar.startOfDay(for: anniversary.targetDate)
-        let delta = calendar.dateComponents([.day], from: calendar.startOfDay(for: snapshot.currentDate), to: targetDate).day ?? 0
-
-        if delta >= 0 {
-            return AnniversaryText(
-                headline: "还有 \(delta) 天",
-                supporting: "目标日是 \(AppDateFormatting.yearMonthDay.string(from: targetDate))"
-            )
-        }
-
-        return AnniversaryText(
-            headline: "已过 \(abs(delta)) 天",
-            supporting: "最近一次是 \(AppDateFormatting.yearMonthDay.string(from: targetDate))"
-        )
-    }
-}
-
-private struct AnniversaryText {
-    let headline: String
-    let supporting: String
-}
-
-private struct TodayDisplayContent {
-    let dayNumber: String
-    let weekday: String
-    let monthYear: String
-    let lunarText: String
-    let festivalText: String
-    let goodThing: String
-    let avoidThing: String
-    let quote: String
-
-    private static let lunarMonthNames = [
-        "正月", "二月", "三月", "四月", "五月", "六月",
-        "七月", "八月", "九月", "十月", "冬月", "腊月"
-    ]
-
-    private static let lunarDayNames = [
-        "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
-        "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
-        "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十"
-    ]
-
-    private static let quotes = [
-        "把今天慢慢翻过去，明天才会长出新的一页。",
-        "日历不是催促，而是提醒你认真经过。",
-        "把普通的一天过出手感，生活就会有纸的温度。",
-        "愿你撕开的不只是日期，还有一点点迟疑。",
-        "再平常的日子，被认真对待以后都会发光。",
-        "把今天收好，明天会更轻一点。",
-        "生活不是赶路，是一页一页地翻到自己喜欢的样子。"
-    ]
-
-    private static let seasonalCopy = [
-        1: "岁首宜立心愿，也宜把步子放稳。",
-        2: "春意开始松动，适合给生活一点期待。",
-        3: "春深一寸，纸页也该翻得更轻一点。",
-        4: "暮春留白，适合把心事写得更轻。",
-        5: "风已暖，今天适合认真喜欢眼前的事。",
-        6: "梅雨将至，把日子过得干净一点。",
-        7: "盛夏需要仪式感，也需要一点静气。",
-        8: "暑气渐退，适合把心慢慢收回来。",
-        9: "入秋以后，日子会变得更有层次。",
-        10: "秋光最适合归档，也最适合重新开始。",
-        11: "天色更早合上，也更适合写下纪念。",
-        12: "年末的每一页，都值得亲手保存。"
-    ]
-
-    private static let almanacPairs = [
-        ("留白", "把今天拖成明天"),
-        ("整理桌面", "无意识滑动"),
-        ("记下心情", "略过身边的小事"),
-        ("认真吃饭", "把时间过得太快"),
-        ("打开窗户", "心不在焉"),
-        ("给人回应", "把喜欢搁置"),
-        ("轻轻补撕", "匆忙结尾")
-    ]
-
-    static func make(for date: Date) -> TodayDisplayContent {
-        let gregorian = Calendar.appGregorian
-        let chinese = Calendar(identifier: .chinese)
-        let components = gregorian.dateComponents([.year, .month, .day], from: date)
-        let weekdayText = AppDateFormatting.weekday.string(from: date)
-        let monthText = AppDateFormatting.monthYear.string(from: date)
-        let dayNumber = String(components.day ?? 0)
-        let lunar = lunarText(for: date, calendar: chinese)
-        let festivalText = festival(for: date, gregorian: gregorian, chinese: chinese)
-        let weekdayIndex = max(0, min(almanacPairs.count - 1, (gregorian.component(.weekday, from: date) + 5) % 7))
-        let quoteIndex = max(0, (gregorian.ordinality(of: .day, in: .year, for: date) ?? 1) % quotes.count)
-
-        return TodayDisplayContent(
-            dayNumber: dayNumber,
-            weekday: weekdayText,
-            monthYear: monthText,
-            lunarText: lunar,
-            festivalText: festivalText,
-            goodThing: almanacPairs[weekdayIndex].0,
-            avoidThing: almanacPairs[weekdayIndex].1,
-            quote: quotes[quoteIndex]
-        )
-    }
-
-    private static func lunarText(for date: Date, calendar: Calendar) -> String {
-        let components = calendar.dateComponents([.month, .day, .isLeapMonth], from: date)
-        let monthIndex = max(1, min(12, components.month ?? 1)) - 1
-        let dayIndex = max(1, min(30, components.day ?? 1)) - 1
-        let monthName = lunarMonthNames[monthIndex]
-        let leapPrefix = (components.isLeapMonth ?? false) ? "闰" : ""
-
-        return "农历 \(leapPrefix)\(monthName)\(lunarDayNames[dayIndex])"
-    }
-
-    private static func festival(
-        for date: Date,
-        gregorian: Calendar,
-        chinese: Calendar
-    ) -> String {
-        let solar = gregorian.dateComponents([.month, .day], from: date)
-        let lunar = chinese.dateComponents([.month, .day], from: date)
-
-        let solarKey = String(format: "%02d-%02d", solar.month ?? 0, solar.day ?? 0)
-        let lunarKey = String(format: "%02d-%02d", lunar.month ?? 0, lunar.day ?? 0)
-
-        let solarFestivals = [
-            "01-01": "元旦",
-            "02-14": "情人节",
-            "05-01": "劳动节",
-            "10-01": "国庆节"
-        ]
-        let lunarFestivals = [
-            "01-01": "春节",
-            "01-15": "元宵",
-            "05-05": "端午",
-            "07-07": "七夕",
-            "08-15": "中秋",
-            "09-09": "重阳",
-            "12-08": "腊八"
-        ]
-
-        if let festival = solarFestivals[solarKey] ?? lunarFestivals[lunarKey] {
-            return "节日 · \(festival)"
-        }
-
-        let month = solar.month ?? 1
-        return "节气位 · \(seasonalCopy[month] ?? "今天适合把生活过得有一点仪式感。")"
-    }
 }

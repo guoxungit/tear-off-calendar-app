@@ -1,0 +1,110 @@
+import XCTest
+
+@testable import TearOffCalendar
+
+final class ContentEngineTests: XCTestCase {
+    private let calendar = Calendar.appGregorian
+
+    func testDayContentFormatsBaseGregorianFields() {
+        let service = DayContentService(calendar: calendar)
+        let content = service.makeContent(for: fixedDate(year: 2026, month: 4, day: 24))
+
+        XCTAssertEqual(content.dayNumberText, "24")
+        XCTAssertEqual(content.weekdayText, "星期五")
+        XCTAssertEqual(content.monthText, "四月")
+        XCTAssertEqual(content.yearText, "二零二六年")
+        XCTAssertEqual(content.monthYearText, "2026年4月")
+    }
+
+    func testDayContentProvidesFestivalAndSimplifiedAlmanac() {
+        let service = DayContentService(calendar: calendar)
+        let content = service.makeContent(for: fixedDate(year: 2026, month: 10, day: 1))
+
+        XCTAssertTrue(content.lunarText.hasPrefix("农历 "))
+        XCTAssertEqual(content.specialMoment.kind, .festival)
+        XCTAssertEqual(content.specialMoment.title, "国庆节")
+        XCTAssertFalse(content.almanac.good.isEmpty)
+        XCTAssertFalse(content.almanac.avoid.isEmpty)
+    }
+
+    func testDayContentProvidesSolarTermWhenDateMatchesTermSeed() {
+        let service = DayContentService(calendar: calendar)
+        let content = service.makeContent(for: fixedDate(year: 2026, month: 4, day: 20))
+
+        XCTAssertEqual(content.specialMoment.kind, .solarTerm)
+        XCTAssertEqual(content.specialMoment.title, "谷雨")
+        XCTAssertEqual(content.specialMoment.kind.displayName, "二十四节气")
+    }
+
+    func testDayContentFallsBackToSeasonalMomentWhenNoFestivalOrSolarTerm() {
+        let service = DayContentService(calendar: calendar)
+        let content = service.makeContent(for: fixedDate(year: 2026, month: 4, day: 24))
+
+        XCTAssertEqual(content.specialMoment.kind, .seasonal)
+        XCTAssertEqual(content.specialMoment.title, "暮春")
+        XCTAssertFalse(content.specialMoment.detail.isEmpty)
+    }
+
+    func testDayContentReturnsStableDailyQuoteForSameDay() {
+        let service = DayContentService(calendar: calendar)
+        let date = fixedDate(year: 2026, month: 4, day: 24)
+
+        let first = service.makeContent(for: date).quote
+        let second = service.makeContent(for: date).quote
+
+        XCTAssertEqual(first, second)
+        XCTAssertFalse(first.text.isEmpty)
+    }
+
+    func testFeaturedAnniversaryPrefersPinnedUpcomingDate() {
+        let service = FeaturedAnniversaryService(calendar: calendar)
+        let currentDate = fixedDate(year: 2026, month: 4, day: 24)
+        let anniversaries = [
+            Anniversary(title: "周末出游", targetDate: fixedDate(year: 2026, month: 4, day: 26), isPinned: false),
+            Anniversary(title: "妈妈生日", targetDate: fixedDate(year: 2026, month: 5, day: 10), isPinned: true),
+            Anniversary(title: "旅行", targetDate: fixedDate(year: 2026, month: 6, day: 1), isPinned: false)
+        ]
+
+        let featured = service.selectFeaturedAnniversary(from: anniversaries, on: currentDate)
+
+        XCTAssertEqual(featured?.title, "妈妈生日")
+        XCTAssertEqual(featured?.headline, "还有 16 天")
+    }
+
+    func testFeaturedAnniversaryRecalculatesWhenCurrentDateChanges() {
+        let service = FeaturedAnniversaryService(calendar: calendar)
+        let anniversaries = [
+            Anniversary(title: "妈妈生日", targetDate: fixedDate(year: 2026, month: 5, day: 10), isPinned: true)
+        ]
+
+        let today = service.selectFeaturedAnniversary(
+            from: anniversaries,
+            on: fixedDate(year: 2026, month: 5, day: 10)
+        )
+        let past = service.selectFeaturedAnniversary(
+            from: anniversaries,
+            on: fixedDate(year: 2026, month: 5, day: 12)
+        )
+
+        XCTAssertEqual(today?.headline, "就是今天")
+        XCTAssertEqual(past?.headline, "已过 2 天")
+    }
+
+    func testFeaturedAnniversaryReturnsNilForEmptyInput() {
+        let service = FeaturedAnniversaryService(calendar: calendar)
+        let featured = service.selectFeaturedAnniversary(from: [], on: fixedDate(year: 2026, month: 4, day: 24))
+
+        XCTAssertNil(featured)
+    }
+
+    private func fixedDate(year: Int, month: Int, day: Int) -> Date {
+        var components = DateComponents()
+        components.calendar = calendar
+        components.timeZone = calendar.timeZone
+        components.year = year
+        components.month = month
+        components.day = day
+        components.hour = 12
+        return components.date.map { calendar.startOfDay(for: $0) } ?? .distantPast
+    }
+}
