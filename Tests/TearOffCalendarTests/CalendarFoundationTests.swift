@@ -1,0 +1,138 @@
+import SwiftData
+import XCTest
+
+@testable import TearOffCalendar
+
+@MainActor
+final class CalendarFoundationTests: XCTestCase {
+    func testBootstrapSeedsDefaultBooksAndState() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let bootstrapper = CalendarBootstrapper(calendar: .appGregorian)
+        let now = fixedDate(year: 2026, month: 4, day: 23)
+
+        try bootstrapper.bootstrapIfNeeded(modelContext: context, now: now)
+
+        let books = try context.fetch(FetchDescriptor<CalendarBook>(sortBy: [SortDescriptor(\.sortOrder)]))
+        let state = try fetchSingletonState(in: context)
+
+        XCTAssertEqual(books.count, 4)
+        XCTAssertEqual(books.first?.slug, DefaultBookSeed.freeBookSlug)
+        XCTAssertEqual(state.selectedBookSlug, DefaultBookSeed.freeBookSlug)
+        XCTAssertEqual(state.trackingStartDate, now)
+        XCTAssertNil(state.lastTearOffDate)
+        XCTAssertEqual(state.completedPageCount, 0)
+        XCTAssertEqual(state.activityBookProgress, 0)
+    }
+
+    func testBootstrapIsIdempotent() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let bootstrapper = CalendarBootstrapper(calendar: .appGregorian)
+        let now = fixedDate(year: 2026, month: 4, day: 23)
+
+        try bootstrapper.bootstrapIfNeeded(modelContext: context, now: now)
+        try bootstrapper.bootstrapIfNeeded(modelContext: context, now: now)
+
+        let books = try context.fetch(FetchDescriptor<CalendarBook>())
+        let states = try context.fetch(FetchDescriptor<UserCalendarState>())
+
+        XCTAssertEqual(books.count, 4)
+        XCTAssertEqual(states.count, 1)
+    }
+
+    func testSnapshotReportsCurrentBookAndTodayCompletion() {
+        let now = fixedDate(year: 2026, month: 4, day: 23)
+        let service = CalendarStateQueryService(calendar: .appGregorian)
+        let books = DefaultBookSeed.defaults.map { $0.makeModel() }
+        let state = UserCalendarState(
+            selectedBookSlug: "ink-garden",
+            trackingStartDate: fixedDate(year: 2026, month: 4, day: 20),
+            lastTearOffDate: now,
+            completedPageCount: 12,
+            activityBookProgress: 12,
+            calendar: .appGregorian
+        )
+
+        let snapshot = service.makeSnapshot(
+            currentDate: now,
+            state: state,
+            books: books
+        )
+
+        XCTAssertEqual(snapshot.currentBookTitle, "墨园")
+        XCTAssertEqual(snapshot.lastTearOffDate, now)
+        XCTAssertEqual(snapshot.pendingTearCount, 0)
+        XCTAssertTrue(snapshot.isTodayCompleted)
+        XCTAssertEqual(snapshot.completedPageCount, 12)
+        XCTAssertEqual(snapshot.activityBookProgress, 12)
+    }
+
+    func testPendingTearCountMatchesCatchUpScenarios() {
+        let service = CalendarStateQueryService(calendar: .appGregorian)
+        let today = fixedDate(year: 2026, month: 4, day: 23)
+
+        XCTAssertEqual(
+            service.pendingTearCount(
+                trackingStartDate: today,
+                lastTearOffDate: nil,
+                currentDate: today
+            ),
+            1
+        )
+
+        XCTAssertEqual(
+            service.pendingTearCount(
+                trackingStartDate: fixedDate(year: 2026, month: 4, day: 20),
+                lastTearOffDate: fixedDate(year: 2026, month: 4, day: 22),
+                currentDate: today
+            ),
+            1
+        )
+
+        XCTAssertEqual(
+            service.pendingTearCount(
+                trackingStartDate: fixedDate(year: 2026, month: 4, day: 18),
+                lastTearOffDate: fixedDate(year: 2026, month: 4, day: 20),
+                currentDate: today
+            ),
+            3
+        )
+    }
+
+    private func makeInMemoryContainer() throws -> ModelContainer {
+        let schema = Schema([
+            CalendarBook.self,
+            UserCalendarState.self,
+            TearPageRecord.self,
+            Anniversary.self,
+            FavoriteDay.self
+        ])
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        return try ModelContainer(for: schema, configurations: [configuration])
+    }
+
+    private func fetchSingletonState(in context: ModelContext) throws -> UserCalendarState {
+        guard let state = try context.fetch(FetchDescriptor<UserCalendarState>()).first else {
+            XCTFail("Expected seeded user state")
+            throw TestFailure.missingState
+        }
+
+        return state
+    }
+
+    private func fixedDate(year: Int, month: Int, day: Int) -> Date {
+        var components = DateComponents()
+        components.calendar = .appGregorian
+        components.timeZone = Calendar.appGregorian.timeZone
+        components.year = year
+        components.month = month
+        components.day = day
+        components.hour = 12
+        return components.date.map { Calendar.appGregorian.startOfDay(for: $0) } ?? .distantPast
+    }
+}
+
+private enum TestFailure: Error {
+    case missingState
+}

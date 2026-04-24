@@ -1,0 +1,11 @@
+.DS_Store
+DerivedData/
+build/
+.build/
+Package.resolved
+xcuserdata/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcresult
+

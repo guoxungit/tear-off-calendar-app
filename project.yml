@@ -1,0 +1,47 @@
+name: TearOffCalendar
+options:
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: 6.0
+    IPHONEOS_DEPLOYMENT_TARGET: 17.0
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+configs:
+  Debug: debug
+  Release: release
+targets:
+  TearOffCalendar:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: App
+      - path: Features
+      - path: Domain
+      - path: Data
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.guozhaoqi.tearoffcalendar
+        PRODUCT_NAME: TearOffCalendar
+        INFOPLIST_FILE: App/Info.plist
+        TARGETED_DEVICE_FAMILY: 1
+        SUPPORTS_MACCATALYST: NO
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
+        GENERATE_INFOPLIST_FILE: NO
+    scheme:
+      testTargets:
+        - TearOffCalendarTests
+  TearOffCalendarTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Tests/TearOffCalendarTests
+    dependencies:
+      - target: TearOffCalendar
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.guozhaoqi.tearoffcalendarTests
+        GENERATE_INFOPLIST_FILE: YES
