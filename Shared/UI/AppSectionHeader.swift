@@ -17,15 +17,15 @@ struct AppSectionHeader<Trailing: View>: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(AppTheme.Typography.ui(22, weight: .bold))
-                    .foregroundStyle(AppTheme.Colors.ink)
+                    .font(AppTheme.Typography.pageTitle)
+                    .foregroundStyle(AppTheme.Colors.textPrimary)
 
                 if let subtitle {
                     Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.Colors.secondaryText)
+                        .font(AppTheme.Typography.pageSubtitle)
+                        .foregroundStyle(AppTheme.Colors.textTertiary)
                 }
             }
 

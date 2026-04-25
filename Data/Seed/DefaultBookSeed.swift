@@ -34,12 +34,12 @@ extension DefaultBookSeed {
     static let defaults: [DefaultBookSeed] = [
         DefaultBookSeed(
             slug: freeBookSlug,
-            title: "素纸",
-            subtitle: "默认免费本，保留纸感与留白。",
+            title: "初始化主题",
+            subtitle: "浅紫纸感主题，作为首次进入的默认日历本。",
             kind: .free,
             isUnlocked: true,
             isPurchased: true,
-            accentHex: "#2A5DF4",
+            accentHex: "#7E69E7",
             themeKey: "classic-paper",
             productID: nil,
             priceLabel: nil,
@@ -47,8 +47,8 @@ extension DefaultBookSeed {
         ),
         DefaultBookSeed(
             slug: "summer-garden",
-            title: "夏日浮光",
-            subtitle: "浅紫纸感主题，来自高保真稿的第一套视觉。",
+            title: "夏日主题",
+            subtitle: "清透蓝紫的轻盈版本，适合夏日和晴空氛围。",
             kind: .premium,
             isUnlocked: false,
             isPurchased: false,
@@ -60,7 +60,7 @@ extension DefaultBookSeed {
         ),
         DefaultBookSeed(
             slug: "comic-notebook",
-            title: "漫画手札",
+            title: "漫画主题",
             subtitle: "黑白线稿主题，保留手绘和漫画页质感。",
             kind: .premium,
             isUnlocked: false,

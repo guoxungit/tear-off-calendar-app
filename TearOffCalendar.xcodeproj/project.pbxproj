@@ -19,6 +19,7 @@
 		493CBBF5962D68A425B9EF1A /* FeaturedAnniversaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E416DCF5521715603F76EA5F /* FeaturedAnniversaryService.swift */; };
 		4C72A469CCFE4D0F76BC2CB5 /* AppSheetContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD4949D91C1FA064C863B05D /* AppSheetContainer.swift */; };
 		57D48A9E50E08227B98EA01F /* ProgressCenterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ED80895FADD810F4F709395 /* ProgressCenterView.swift */; };
+		5A73E3B81A2C4F4DBA91F221 /* SettingsRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A73E3B71A2C4F4DBA91F221 /* SettingsRootView.swift */; };
 		5F155F0E6DE8FE1609747AC6 /* TearPageRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 736C593FE40239752C358E61 /* TearPageRecord.swift */; };
 		61E3D40ED043654080CA5E71 /* AppScaffold.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62C93A7585660068C13FC611 /* AppScaffold.swift */; };
 		67BB36995E64C2EAC0987C18 /* PurchaseStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D61AF153C4737AA02D948A /* PurchaseStore.swift */; };
@@ -92,6 +93,7 @@
 		62C93A7585660068C13FC611 /* AppScaffold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppScaffold.swift; sourceTree = "<group>"; };
 		6CC0F6F5005BFB087BF81447 /* Color+Hex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Color+Hex.swift"; sourceTree = "<group>"; };
 		6ED80895FADD810F4F709395 /* ProgressCenterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressCenterView.swift; sourceTree = "<group>"; };
+		5A73E3B71A2C4F4DBA91F221 /* SettingsRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsRootView.swift; sourceTree = "<group>"; };
 		6FC67935487E1A8130D17DD2 /* DefaultBookSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefaultBookSeed.swift; sourceTree = "<group>"; };
 		736C593FE40239752C358E61 /* TearPageRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TearPageRecord.swift; sourceTree = "<group>"; };
 		77D61AF153C4737AA02D948A /* PurchaseStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseStore.swift; sourceTree = "<group>"; };
@@ -211,6 +213,7 @@
 				4D84927866C4075B093D7AD8 /* ProfileRootView.swift */,
 				6ED80895FADD810F4F709395 /* ProgressCenterView.swift */,
 				D558E186E908FD25F023DBE4 /* ReminderSettingsView.swift */,
+				5A73E3B71A2C4F4DBA91F221 /* SettingsRootView.swift */,
 			);
 			path = Profile;
 			sourceTree = "<group>";
@@ -460,6 +463,7 @@
 				57D48A9E50E08227B98EA01F /* ProgressCenterView.swift in Sources */,
 				67BB36995E64C2EAC0987C18 /* PurchaseStore.swift in Sources */,
 				8A9FDA8CF9F5718865070682 /* ReminderSettingsView.swift in Sources */,
+				5A73E3B81A2C4F4DBA91F221 /* SettingsRootView.swift in Sources */,
 				AAED43552F12F56D52F478D6 /* TearFlowService.swift in Sources */,
 				BA2293F9704C4676BE91C7DF /* TearFlowSnapshot.swift in Sources */,
 				7D96AC092E78F025CC1F5686 /* TearOffCalendarApp.swift in Sources */,

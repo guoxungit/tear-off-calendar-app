@@ -33,7 +33,7 @@ struct AppRootView: View {
                 .ignoresSafeArea(edges: .bottom)
         }
         .tint(AppTheme.Colors.primary)
-        .background(AppTheme.Colors.surface.ignoresSafeArea())
+        .background(AppTheme.Colors.background.ignoresSafeArea())
         .task {
             await bootstrapIfNeeded()
             await dependencies.purchaseStore.prepare()
@@ -42,12 +42,12 @@ struct AppRootView: View {
         .overlay(alignment: .bottom) {
             if let bootstrapError {
                 Text(bootstrapError)
-                    .font(.footnote)
+                    .font(AppTheme.Typography.caption)
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
-                    .background(AppTheme.Colors.error, in: Capsule())
-                    .padding(.bottom, 96)
+                    .background(AppTheme.Colors.danger, in: Capsule())
+                    .padding(.bottom, 104)
             }
         }
         .overlay {
@@ -88,69 +88,85 @@ struct AppRootView: View {
 
     private func welcomeOverlay(state: UserCalendarState) -> some View {
         let defaultBook = books.first(where: { $0.slug == DefaultBookSeed.freeBookSlug }) ?? books.first
-        let theme = BookVisualTheme.make(for: defaultBook)
 
         return ZStack {
-            Color.black.opacity(0.22)
+            Color.black.opacity(0.18)
                 .ignoresSafeArea()
 
             VStack(alignment: .leading, spacing: 18) {
-                AppBadge("首次打开", tone: .info, icon: "sparkles")
+                AppBadge("首次打开", tone: .info)
 
                 Text("先选一本默认日历本，再从今天开始撕下第一张。")
-                    .font(AppTheme.Typography.display(26, weight: .semibold))
-                    .foregroundStyle(AppTheme.Colors.ink)
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundStyle(AppTheme.Colors.textPrimary)
 
-                Text("MVP 先默认使用免费本，后续你可以在「日历本」页切换到夏日浮光、漫画手札或活动奖励本。")
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.Colors.secondaryText)
+                Text("MVP 先默认使用免费本，后续你可以在「日历本」页切换其他主题。")
+                    .font(AppTheme.Typography.body)
+                    .foregroundStyle(AppTheme.Colors.textSecondary)
 
-                HStack(spacing: 14) {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(theme.headerGradient)
-                        .frame(width: 96, height: 128)
-                        .overlay(
-                            Text(defaultBook?.title ?? "素纸")
-                                .font(AppTheme.Typography.display(18, weight: .bold))
-                                .foregroundStyle(theme.accent)
+                HStack(spacing: 16) {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    AppTheme.Colors.surfaceSoft,
+                                    AppTheme.Colors.primaryLight.opacity(0.42)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
                         )
+                        .frame(width: 96, height: 120)
+                        .overlay(alignment: .bottomTrailing) {
+                            TornCorner(size: 28, color: AppTheme.Colors.surfaceSoft)
+                        }
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(defaultBook?.title ?? "素纸")
-                            .font(AppTheme.Typography.ui(22, weight: .semibold))
-                            .foregroundStyle(AppTheme.Colors.ink)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(defaultBook?.title ?? "极简白")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(AppTheme.Colors.textPrimary)
 
                         Text(defaultBook?.subtitle ?? "默认免费本")
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.Colors.secondaryText)
-
-                        AppBadge("免费本", tone: .brand)
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(AppTheme.Colors.textTertiary)
                     }
                 }
 
                 Button {
+                    let previousBookSlug = state.selectedBookSlug
+                    let previousUpdatedAt = state.updatedAt
+
                     state.selectedBookSlug = DefaultBookSeed.freeBookSlug
                     state.updatedAt = dependencies.dateProvider.now()
-                    try? modelContext.save()
-                    preferencesStore.completeWelcome()
-                    router.selectedTab = .today
+
+                    do {
+                        try modelContext.save()
+                        bootstrapError = nil
+                        preferencesStore.completeWelcome()
+                        router.selectedTab = .today
+                    } catch {
+                        modelContext.rollback()
+                        state.selectedBookSlug = previousBookSlug
+                        state.updatedAt = previousUpdatedAt
+                        bootstrapError = "默认日历本保存失败: \(error.localizedDescription)"
+                    }
                 } label: {
                     Text("从今天开始")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppTheme.Colors.card)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(AppTheme.Colors.ink, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .frame(height: 52)
+                        .background(AppTheme.Colors.primary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
                 .buttonStyle(.plain)
             }
-            .padding(22)
-            .background(AppTheme.Colors.card, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .padding(24)
+            .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .stroke(AppTheme.Colors.outline.opacity(0.7), lineWidth: 1)
+                    .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
             )
-            .shadow(color: AppTheme.Colors.shadow.opacity(0.3), radius: 22, x: 0, y: 14)
+            .shadow(color: AppTheme.Colors.shadow.opacity(0.9), radius: 32, x: 0, y: 18)
             .padding(.horizontal, 24)
         }
     }

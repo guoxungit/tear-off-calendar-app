@@ -4,6 +4,7 @@ import SwiftUI
 struct AnniversaryCenterView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @EnvironmentObject private var dependencies: AppDependencies
     @EnvironmentObject private var preferencesStore: AppPreferencesStore
 
     @Query(sort: \Anniversary.targetDate) private var anniversaries: [Anniversary]
@@ -11,8 +12,13 @@ struct AnniversaryCenterView: View {
     @State private var editorDraft = AnniversaryDraft()
     @State private var editingAnniversary: Anniversary?
     @State private var isShowingEditor = false
+    @State private var actionErrorMessage: String?
 
     private let calendar = Calendar.appGregorian
+
+    private var currentDate: Date {
+        calendar.startOfDay(for: dependencies.dateProvider.now())
+    }
 
     var body: some View {
         NavigationStack {
@@ -24,6 +30,10 @@ struct AnniversaryCenterView: View {
                         : "先保留最重要的几件事，日历会替你持续提醒。"
                 ) {
                     AppBadge("\(anniversaries.count) 个", tone: .muted, icon: "calendar")
+                }
+
+                if let actionErrorMessage {
+                    errorBanner(actionErrorMessage)
                 }
 
                 if anniversaries.isEmpty {
@@ -40,7 +50,7 @@ struct AnniversaryCenterView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("新增") {
-                        editorDraft = AnniversaryDraft()
+                        editorDraft = AnniversaryDraft(targetDate: dependencies.dateProvider.now())
                         editingAnniversary = nil
                         isShowingEditor = true
                     }
@@ -104,8 +114,7 @@ struct AnniversaryCenterView: View {
                         }
 
                         Button("删除", role: .destructive) {
-                            modelContext.delete(anniversary)
-                            try? modelContext.save()
+                            deleteAnniversary(anniversary)
                         }
                     } label: {
                         Image(systemName: "ellipsis.circle")
@@ -156,44 +165,88 @@ struct AnniversaryCenterView: View {
     private func dayDelta(to targetDate: Date) -> Int {
         calendar.dateComponents(
             [.day],
-            from: calendar.startOfDay(for: .now),
+            from: currentDate,
             to: calendar.startOfDay(for: targetDate)
         ).day ?? 0
     }
 
+    private func deleteAnniversary(_ anniversary: Anniversary) {
+        modelContext.delete(anniversary)
+
+        do {
+            try modelContext.save()
+            actionErrorMessage = nil
+        } catch {
+            modelContext.rollback()
+            actionErrorMessage = "删除纪念日失败: \(error.localizedDescription)"
+        }
+    }
+
     private func saveDraft() {
+        let trimmedTitle = editorDraft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let note = editorDraft.note.isEmpty ? nil : editorDraft.note
+        let addedEventTitle: String?
+
         if editorDraft.isPinned {
             anniversaries.filter { $0.id != editingAnniversary?.id }.forEach { $0.isPinned = false }
         }
 
         if let editingAnniversary {
-            editingAnniversary.title = editorDraft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            editingAnniversary.title = trimmedTitle
             editingAnniversary.targetDate = editorDraft.targetDate
-            editingAnniversary.note = editorDraft.note.isEmpty ? nil : editorDraft.note
+            editingAnniversary.note = note
             editingAnniversary.isPinned = editorDraft.isPinned
+            addedEventTitle = nil
         } else {
             let anniversary = Anniversary(
-                title: editorDraft.title.trimmingCharacters(in: .whitespacesAndNewlines),
+                title: trimmedTitle,
                 targetDate: editorDraft.targetDate,
-                note: editorDraft.note.isEmpty ? nil : editorDraft.note,
+                note: note,
                 isPinned: editorDraft.isPinned
             )
             modelContext.insert(anniversary)
-            preferencesStore.recordEvent(name: "anniversary_added", detail: anniversary.title)
+            addedEventTitle = anniversary.title
         }
 
-        try? modelContext.save()
-        isShowingEditor = false
+        do {
+            try modelContext.save()
+            if let addedEventTitle {
+                preferencesStore.recordEvent(name: "anniversary_added", detail: addedEventTitle)
+            }
+            actionErrorMessage = nil
+            isShowingEditor = false
+        } catch {
+            modelContext.rollback()
+            actionErrorMessage = "保存纪念日失败: \(error.localizedDescription)"
+        }
+    }
+
+    private func errorBanner(_ message: String) -> some View {
+        Text(message)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(AppTheme.Colors.ink)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(AppTheme.Colors.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(alignment: .leading) {
+                Rectangle()
+                    .fill(AppTheme.Colors.error)
+                    .frame(width: 4)
+                    .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+            }
     }
 }
 
 private struct AnniversaryDraft {
     var title: String = ""
-    var targetDate: Date = .now
+    var targetDate: Date
     var note: String = ""
     var isPinned: Bool = false
 
-    init() {}
+    init(targetDate: Date = .now) {
+        self.targetDate = targetDate
+    }
 
     init(from anniversary: Anniversary) {
         self.title = anniversary.title

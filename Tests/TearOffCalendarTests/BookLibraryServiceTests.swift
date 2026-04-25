@@ -43,6 +43,24 @@ final class BookLibraryServiceTests: XCTestCase {
         XCTAssertFalse(rewardBook.isPurchased)
     }
 
+    func testUsageStatusTitleReturnsRewardStateForUnlockedEventBook() {
+        let service = BookLibraryService()
+        let rewardBook = DefaultBookSeed.defaults[3].makeModel()
+        rewardBook.isUnlocked = true
+        rewardBook.isPurchased = false
+
+        XCTAssertEqual(service.usageStatusTitle(for: rewardBook), "活动本已解锁")
+    }
+
+    func testUsageStatusTitleReturnsPurchasedStateForUnlockedPremiumBook() {
+        let service = BookLibraryService()
+        let premiumBook = DefaultBookSeed.defaults[1].makeModel()
+        premiumBook.isUnlocked = true
+        premiumBook.isPurchased = true
+
+        XCTAssertEqual(service.usageStatusTitle(for: premiumBook), "已解锁")
+    }
+
     private func fixedDate(year: Int, month: Int, day: Int) -> Date {
         var components = DateComponents()
         components.calendar = .appGregorian

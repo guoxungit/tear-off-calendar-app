@@ -1,11 +1,6 @@
 import SwiftData
 import SwiftUI
 
-private enum BooksSegment: String, CaseIterable {
-    case library = "我的日历本"
-    case store = "商店"
-}
-
 struct BooksRootView: View {
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var dependencies: AppDependencies
@@ -15,7 +10,6 @@ struct BooksRootView: View {
     @Query(sort: \CalendarBook.sortOrder) private var books: [CalendarBook]
     @Query private var states: [UserCalendarState]
 
-    @State private var selectedSegment: BooksSegment = .library
     @State private var feedbackMessage: String?
     @State private var errorMessage: String?
     @State private var isProcessing = false
@@ -28,8 +22,8 @@ struct BooksRootView: View {
         dependencies.bookLibraryService.currentBook(state: state, books: books)
     }
 
-    private var unlockedBooks: [CalendarBook] {
-        books.filter(\.isUnlocked)
+    private var freeBooks: [CalendarBook] {
+        books.filter { $0.kind == .free }
     }
 
     private var premiumBooks: [CalendarBook] {
@@ -46,360 +40,261 @@ struct BooksRootView: View {
 
     var body: some View {
         AppScaffold {
-            HStack {
-                Text("日历本")
-                    .font(AppTheme.Typography.display(28, weight: .semibold))
-                    .foregroundStyle(AppTheme.Colors.ink)
-
-                Spacer()
-
-                Button("恢复购买") {
-                    Task {
-                        await restorePurchases()
-                    }
-                }
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.Colors.primary)
-            }
-
-            segmentedControl
-
-            if let currentBook {
-                currentBookCard(currentBook)
-            }
+            header
 
             if let feedbackMessage {
-                stateBanner(feedbackMessage, isWarning: false, systemImage: "checkmark.seal.fill")
+                feedbackBanner(feedbackMessage, color: AppTheme.Colors.primary)
             } else if let errorMessage {
-                stateBanner(errorMessage, isWarning: true, systemImage: "exclamationmark.triangle.fill")
+                feedbackBanner(errorMessage, color: AppTheme.Colors.danger)
             } else if let storeError = purchaseStore.lastErrorMessage {
-                stateBanner(storeError, isWarning: true, systemImage: "cart.badge.exclamationmark")
+                feedbackBanner(storeError, color: AppTheme.Colors.danger)
             }
 
-            switch selectedSegment {
-            case .library:
-                librarySection
-            case .store:
-                storeSection
+            if let currentBook {
+                sectionLabel("当前使用中")
+                currentBookRow(currentBook, emphasized: true)
             }
 
-            rewardSection
+            sectionLabel("基础日历本")
+            VStack(spacing: 12) {
+                ForEach(freeBooks) { book in
+                    selectableBookRow(book)
+                }
+            }
+
+            sectionLabel("主题日历本")
+            VStack(spacing: 12) {
+                ForEach(premiumBooks) { book in
+                    premiumBookRow(book)
+                }
+            }
+
+            sectionLabel("活动兑换")
+            rewardCard
         }
         .task {
             await purchaseStore.prepare()
         }
     }
 
-    private var segmentedControl: some View {
-        HStack(spacing: 0) {
-            ForEach(BooksSegment.allCases, id: \.self) { segment in
-                Button {
-                    selectedSegment = segment
-                } label: {
-                    Text(segment.rawValue)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(selectedSegment == segment ? AppTheme.Colors.card : AppTheme.Colors.secondaryText)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 38)
-                        .background(
-                            Capsule(style: .continuous)
-                                .fill(selectedSegment == segment ? AppTheme.Colors.ink : .clear)
-                        )
+    private var header: some View {
+        HStack(alignment: .center) {
+            Text("日历本")
+                .font(AppTheme.Typography.pageTitle)
+                .foregroundStyle(AppTheme.Colors.textPrimary)
+
+            Spacer(minLength: 12)
+
+            Button("恢复购买") {
+                Task {
+                    await restorePurchases()
                 }
-                .buttonStyle(.plain)
             }
+            .font(AppTheme.Typography.sectionTitle)
+            .foregroundStyle(AppTheme.Colors.textSecondary)
+            .buttonStyle(.plain)
         }
-        .padding(4)
-        .background(AppTheme.Colors.surfaceTint.opacity(0.46), in: Capsule())
+    }
+
+    private func currentBookRow(_ book: CalendarBook, emphasized: Bool) -> some View {
+        bookRow(
+            book: book,
+            subtitle: book.subtitle,
+            trailing: AnyView(AppBadge("使用中", tone: .brand)),
+            action: {}
+        )
         .overlay(
-            Capsule()
-                .stroke(AppTheme.Colors.outline.opacity(0.75), lineWidth: 1)
+            RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous)
+                .stroke(emphasized ? AppTheme.Colors.borderSoft : .clear, lineWidth: 1)
         )
     }
 
-    private func currentBookCard(_ book: CalendarBook) -> some View {
-        let theme = BookVisualTheme.make(for: book)
-
-        return AppSurfaceCard(background: AppTheme.Colors.card, padding: 18) {
-            HStack(spacing: 16) {
-                coverView(for: book, size: CGSize(width: 104, height: 138))
-
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Text("当前使用")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.Colors.secondaryText)
-
-                        Spacer()
-
-                        AppBadge(book.kindDisplayName, tone: theme.badgeTone)
-                    }
-
-                    Text(book.title)
-                        .font(AppTheme.Typography.display(24, weight: .semibold))
-                        .foregroundStyle(theme.ink)
-
-                    Text(book.subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.Colors.secondaryText)
-
-                    HStack(spacing: 12) {
-                        statPill("累计 \(state?.completedPageCount ?? 0) 页")
-                        statPill(book.isPurchased ? "已解锁" : "免费使用中")
-                    }
-                }
-            }
-        }
-    }
-
-    private var librarySection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sectionHeader("我的日历本", subtitle: "只显示已经解锁的主题，点击即可切换到今天页生效。")
-
-            ForEach(unlockedBooks) { book in
-                libraryBookCard(book)
-            }
-        }
-    }
-
-    private var storeSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sectionHeader("付费主题", subtitle: "付费本和活动本完全分轨，活动本不通过购买获得。")
-
-            ForEach(premiumBooks) { book in
-                premiumBookCard(book)
-            }
-        }
-    }
-
-    private var rewardSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sectionHeader("活动奖励本", subtitle: "累计完成页数达到 90 页后可直接兑换。")
-
-            if let rewardBook {
-                AppSurfaceCard(background: AppTheme.Colors.card, padding: 18) {
-                    VStack(alignment: .leading, spacing: 16) {
-                        HStack(spacing: 16) {
-                            coverView(for: rewardBook, size: CGSize(width: 92, height: 120))
-
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack {
-                                    Text(rewardBook.title)
-                                        .font(AppTheme.Typography.ui(22, weight: .semibold))
-                                        .foregroundStyle(AppTheme.Colors.ink)
-                                    Spacer()
-                                    AppBadge("活动本", tone: .info, icon: "gift")
-                                }
-
-                                Text("已完成 \(state?.completedPageCount ?? 0) 页，当前兑换进度 \(rewardStatus.progress)/\(rewardStatus.total)。")
-                                    .font(.subheadline)
-                                    .foregroundStyle(AppTheme.Colors.secondaryText)
-
-                                Text(rewardStatus.isRedeemed ? "已兑换，可在「我的日历本」中切换使用。" : "未兑换前不会出现在可切换列表。")
-                                    .font(.footnote)
-                                    .foregroundStyle(AppTheme.Colors.secondaryText)
-                            }
-                        }
-
-                        ProgressView(value: Double(rewardStatus.progress), total: Double(rewardStatus.total))
-                            .tint(BookVisualTheme.make(for: rewardBook).accent)
-
-                        HStack {
-                            Text(rewardStatus.isRedeemed ? "已兑换" : rewardStatus.canRedeem ? "可以兑换" : "还差 \(rewardStatus.remaining) 页")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(AppTheme.Colors.ink)
-
-                            Spacer()
-
-                            Button {
-                                redeemRewardBook(rewardBook)
-                            } label: {
-                                Text(rewardStatus.isRedeemed ? "已领取" : "兑换活动本")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(rewardStatus.canRedeem ? AppTheme.Colors.card : AppTheme.Colors.secondaryText)
-                                    .padding(.horizontal, 16)
-                                    .padding(.vertical, 10)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                            .fill(rewardStatus.canRedeem ? AppTheme.Colors.ink : AppTheme.Colors.paper)
-                                    )
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(rewardStatus.canRedeem == false || rewardStatus.isRedeemed)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private func libraryBookCard(_ book: CalendarBook) -> some View {
+    private func selectableBookRow(_ book: CalendarBook) -> some View {
         let isCurrent = book.slug == currentBook?.slug
-        let theme = BookVisualTheme.make(for: book)
 
-        return Button {
-            guard let state else { return }
+        return bookRow(
+            book: book,
+            subtitle: book.subtitle,
+            trailing: AnyView(AppBadge(isCurrent ? "使用中" : "免费", tone: isCurrent ? .brand : .muted)),
+            action: {
+                guard let state else { return }
 
-            do {
-                try dependencies.bookLibraryService.selectBook(book, state: state, now: dependencies.dateProvider.now())
-                try modelContext.save()
-                feedbackMessage = "已切换到「\(book.title)」"
-                errorMessage = nil
-            } catch {
-                errorMessage = error.localizedDescription
-                feedbackMessage = nil
-            }
-        } label: {
-            AppSurfaceCard(background: AppTheme.Colors.card, padding: 18) {
-                HStack(spacing: 16) {
-                    coverView(for: book, size: CGSize(width: 86, height: 112))
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text(book.title)
-                                .font(AppTheme.Typography.ui(21, weight: .semibold))
-                                .foregroundStyle(theme.ink)
-                            Spacer()
-                            AppBadge(isCurrent ? "使用中" : "已解锁", tone: isCurrent ? theme.badgeTone : .success)
-                        }
-
-                        Text(book.subtitle)
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.Colors.secondaryText)
-
-                        Text(isCurrent ? "今天页已应用这套样式。" : "点击切换后，今天页会立即同步样式。")
-                            .font(.footnote)
-                            .foregroundStyle(AppTheme.Colors.secondaryText)
-                    }
+                do {
+                    try dependencies.bookLibraryService.selectBook(book, state: state, now: dependencies.dateProvider.now())
+                    try modelContext.save()
+                    feedbackMessage = "已切换到「\(book.title)」"
+                    errorMessage = nil
+                } catch {
+                    errorMessage = error.localizedDescription
+                    feedbackMessage = nil
                 }
             }
-        }
-        .buttonStyle(.plain)
+        )
     }
 
-    private func premiumBookCard(_ book: CalendarBook) -> some View {
+    private func premiumBookRow(_ book: CalendarBook) -> some View {
         let isOwned = book.isUnlocked
 
-        return AppSurfaceCard(background: AppTheme.Colors.card, padding: 18) {
-            HStack(spacing: 16) {
-                coverView(for: book, size: CGSize(width: 86, height: 112))
+        return bookRow(
+            book: book,
+            subtitle: book.subtitle,
+            trailing: AnyView(
+                Text(isOwned ? "已拥有" : (DefaultBookSeed.seed(for: book.slug)?.priceLabel ?? "待配置"))
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(AppTheme.Colors.textSecondary)
+            ),
+            action: {
+                if isOwned {
+                    guard let state else { return }
 
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text(book.title)
-                            .font(AppTheme.Typography.ui(21, weight: .semibold))
-                            .foregroundStyle(AppTheme.Colors.ink)
-                        Spacer()
-                        AppBadge(isOwned ? "已拥有" : "付费本", tone: isOwned ? .success : .warning)
+                    do {
+                        try dependencies.bookLibraryService.selectBook(book, state: state, now: dependencies.dateProvider.now())
+                        try modelContext.save()
+                        feedbackMessage = "已切换到「\(book.title)」"
+                        errorMessage = nil
+                    } catch {
+                        errorMessage = error.localizedDescription
+                        feedbackMessage = nil
                     }
-
-                    Text(book.subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.Colors.secondaryText)
-
-                    Text(DefaultBookSeed.seed(for: book.slug)?.priceLabel ?? "待配置")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppTheme.Colors.ink)
-
-                    HStack(spacing: 10) {
-                        Button {
-                            if isOwned {
-                                selectedSegment = .library
-                            } else {
-                                Task {
-                                    await purchase(book)
-                                }
-                            }
-                        } label: {
-                            Text(isOwned ? "去切换" : "立即购买")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(AppTheme.Colors.card)
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 10)
-                                .background(AppTheme.Colors.ink, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(isProcessing)
-
-                        Text(isOwned ? "购买后可重复进入和使用。" : "使用 StoreKit Configuration 可本地验证购买流程。")
-                            .font(.footnote)
-                            .foregroundStyle(AppTheme.Colors.secondaryText)
+                } else {
+                    Task {
+                        await purchase(book)
                     }
                 }
             }
-        }
+        )
     }
 
-    private func coverView(for book: CalendarBook, size: CGSize) -> some View {
-        let theme = BookVisualTheme.make(for: book)
+    private func bookRow(
+        book: CalendarBook,
+        subtitle: String,
+        trailing: AnyView,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                coverView(for: book)
 
-        return RoundedRectangle(cornerRadius: 18, style: .continuous)
-            .fill(theme.headerGradient)
-            .frame(width: size.width, height: size.height)
-            .overlay(alignment: .topTrailing) {
-                Image(systemName: theme.ornament)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(theme.secondaryAccent.opacity(0.9))
-                    .padding(12)
-            }
-            .overlay(alignment: .bottomLeading) {
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(book.title)
-                        .font(AppTheme.Typography.display(16, weight: .bold))
-                        .foregroundStyle(theme.ink)
-                        .lineLimit(2)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(AppTheme.Colors.textPrimary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
 
-                    Text(book.kindDisplayName)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.Colors.secondaryText)
+                    Text(subtitle)
+                        .font(.system(size: 12, weight: .regular))
+                        .foregroundStyle(AppTheme.Colors.textTertiary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .lineLimit(2)
                 }
-                .padding(12)
+
+                trailing
             }
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+            .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous)
+                    .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+            )
+            .shadow(color: AppTheme.Colors.shadow.opacity(0.55), radius: 24, x: 0, y: 10)
+        }
+        .buttonStyle(.plain)
+        .disabled(isProcessing)
+    }
+
+    private func coverView(for book: CalendarBook) -> some View {
+        let accent = Color(appHex: book.accentHex) ?? AppTheme.Colors.primary
+
+        return RoundedRectangle(cornerRadius: AppTheme.Metrics.iconRadius, style: .continuous)
+            .fill(
+                LinearGradient(
+                    colors: [
+                        AppTheme.Colors.surfaceSoft,
+                        accent.opacity(0.24)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .frame(width: 44, height: 44)
+            .overlay(alignment: .topTrailing) {
+                TornCorner(size: 16, color: AppTheme.Colors.surface)
+            }
+            .overlay {
+                Text(String(book.title.prefix(1)))
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(AppTheme.Colors.textSecondary)
+            }
+    }
+
+    private var rewardCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("累计完成 \(rewardStatus.progress) / \(rewardStatus.total) 页，达到后可兑换限定活动本。")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(AppTheme.Colors.textSecondary)
+
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule(style: .continuous)
+                        .fill(AppTheme.Colors.surfaceMuted)
+
+                    Capsule(style: .continuous)
+                        .fill(AppTheme.Colors.primary)
+                        .frame(width: proxy.size.width * CGFloat(Double(rewardStatus.progress) / Double(max(1, rewardStatus.total))))
+                }
+            }
+            .frame(height: 5)
+
+            HStack {
+                Text(rewardStatus.isRedeemed ? "已兑换" : rewardStatus.canRedeem ? "可以兑换" : "还差 \(rewardStatus.remaining) 页")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(AppTheme.Colors.textSecondary)
+
+                Spacer()
+
+                Button {
+                    guard let rewardBook else { return }
+                    redeemRewardBook(rewardBook)
+                } label: {
+                    Text(rewardStatus.isRedeemed ? "已领取" : "去兑换")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(AppTheme.Colors.primary)
+                        .padding(.horizontal, 14)
+                        .frame(height: 32)
+                        .background(AppTheme.Colors.primarySoft, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .disabled(rewardStatus.canRedeem == false || rewardStatus.isRedeemed)
+            }
+        }
+        .padding(18)
+        .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous)
+                .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+        )
+        .shadow(color: AppTheme.Colors.shadow.opacity(0.55), radius: 24, x: 0, y: 10)
+    }
+
+    private func sectionLabel(_ title: String) -> some View {
+        Text(title)
+            .font(AppTheme.Typography.sectionTitle)
+            .foregroundStyle(AppTheme.Colors.textTertiary)
+    }
+
+    private func feedbackBanner(_ text: String, color: Color) -> some View {
+        Text(text)
+            .font(AppTheme.Typography.caption)
+            .foregroundStyle(color)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(AppTheme.Colors.outline.opacity(0.7), lineWidth: 1)
+                    .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
             )
-            .shadow(color: AppTheme.Colors.shadow.opacity(0.25), radius: 14, x: 0, y: 10)
-    }
-
-    private func sectionHeader(_ title: String, subtitle: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(AppTheme.Typography.ui(19, weight: .semibold))
-                .foregroundStyle(AppTheme.Colors.ink)
-
-            Text(subtitle)
-                .font(.footnote)
-                .foregroundStyle(AppTheme.Colors.secondaryText)
-        }
-    }
-
-    private func stateBanner(_ text: String, isWarning: Bool, systemImage: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: systemImage)
-                .font(.system(size: 15, weight: .semibold))
-            Text(text)
-                .font(.subheadline.weight(.semibold))
-            Spacer()
-        }
-        .foregroundStyle(AppTheme.Colors.ink)
-        .padding(14)
-        .background(AppTheme.Colors.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(alignment: .leading) {
-            Rectangle()
-                .fill(isWarning ? AppTheme.Colors.warning : AppTheme.Colors.success)
-                .frame(width: 4)
-                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
-        }
-    }
-
-    private func statPill(_ title: String) -> some View {
-        Text(title)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(AppTheme.Colors.secondaryText)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(AppTheme.Colors.paper, in: Capsule())
     }
 
     private func redeemRewardBook(_ book: CalendarBook) {

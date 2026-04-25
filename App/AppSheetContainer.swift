@@ -11,6 +11,8 @@ struct AppSheetContainer: View {
             ProgressCenterView()
         case .reminderCenter:
             ReminderSettingsView()
+        case .settingsCenter:
+            SettingsRootView()
         }
     }
 }

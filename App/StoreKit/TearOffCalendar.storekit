@@ -9,12 +9,12 @@
       "localizations" : [
         {
           "description" : "浅紫纸感主题，来自高保真稿的第一套视觉。",
-          "displayName" : "夏日浮光",
+          "displayName" : "夏日主题",
           "locale" : "zh_CN"
         }
       ],
       "productID" : "com.guozhaoqi.tearoffcalendar.book.summer",
-      "referenceName" : "夏日浮光",
+      "referenceName" : "夏日主题",
       "type" : "NonConsumable"
     },
     {

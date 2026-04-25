@@ -10,31 +10,27 @@ struct AppBadge: View {
 
         var foreground: Color {
             switch self {
-            case .brand:
-                AppTheme.Colors.primary
+            case .brand, .info:
+                return AppTheme.Colors.primary
             case .muted:
-                AppTheme.Colors.secondaryText
+                return AppTheme.Colors.textSecondary
             case .success:
-                AppTheme.Colors.success
+                return AppTheme.Colors.success
             case .warning:
-                AppTheme.Colors.warning
-            case .info:
-                AppTheme.Colors.accentBlue
+                return AppTheme.Colors.warning
             }
         }
 
         var background: Color {
             switch self {
-            case .brand:
-                AppTheme.Colors.primary.opacity(0.11)
+            case .brand, .info:
+                return AppTheme.Colors.primarySoft
             case .muted:
-                AppTheme.Colors.surfaceTint.opacity(0.55)
+                return AppTheme.Colors.surfaceMuted
             case .success:
-                AppTheme.Colors.success.opacity(0.14)
+                return AppTheme.Colors.success.opacity(0.12)
             case .warning:
-                AppTheme.Colors.warning.opacity(0.14)
-            case .info:
-                AppTheme.Colors.accentBlue.opacity(0.14)
+                return AppTheme.Colors.warning.opacity(0.14)
             }
         }
     }
@@ -57,11 +53,11 @@ struct AppBadge: View {
             }
 
             Text(title)
-                .font(.caption.weight(.semibold))
+                .font(AppTheme.Typography.label)
         }
         .foregroundStyle(tone.foreground)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
+        .padding(.horizontal, 12)
+        .frame(height: 28)
         .background(
             Capsule(style: .continuous)
                 .fill(tone.background)

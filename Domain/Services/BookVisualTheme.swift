@@ -67,17 +67,17 @@ struct BookVisualTheme {
         default:
             return BookVisualTheme(
                 accent: AppTheme.Colors.primary,
-                secondaryAccent: AppTheme.Colors.surfaceTint,
+                secondaryAccent: Color(appHex: "#C2B9FF") ?? AppTheme.Colors.surfaceTint,
                 headerGradient: LinearGradient(
                     colors: [
-                        Color(appHex: "#D9E4FF") ?? AppTheme.Colors.surfaceTint,
-                        Color(appHex: "#F4F7FF") ?? AppTheme.Colors.card
+                        Color(appHex: "#CFC6FF") ?? AppTheme.Colors.surfaceTint,
+                        Color(appHex: "#EEF0FF") ?? AppTheme.Colors.card
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 ),
-                ornament: "drop.fill",
-                quoteAccent: AppTheme.Colors.primary.opacity(0.35),
+                ornament: "leaf.fill",
+                quoteAccent: Color(appHex: "#B39BF6") ?? AppTheme.Colors.primary.opacity(0.35),
                 ink: AppTheme.Colors.ink,
                 badgeTone: .brand
             )

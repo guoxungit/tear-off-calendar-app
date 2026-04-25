@@ -60,7 +60,7 @@ final class CalendarFoundationTests: XCTestCase {
             books: books
         )
 
-        XCTAssertEqual(snapshot.currentBookTitle, "夏日浮光")
+        XCTAssertEqual(snapshot.currentBookTitle, "夏日主题")
         XCTAssertEqual(snapshot.lastTearOffDate, now)
         XCTAssertEqual(snapshot.pendingTearCount, 0)
         XCTAssertTrue(snapshot.isTodayCompleted)

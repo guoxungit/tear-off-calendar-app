@@ -9,17 +9,28 @@ struct AppScaffold<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: AppTheme.Metrics.sectionGap) {
                 content
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 18)
-            .padding(.bottom, 118)
+            .padding(.horizontal, AppTheme.Metrics.pagePadding)
+            .padding(.top, AppTheme.Metrics.pageTop)
+            .padding(.bottom, AppTheme.Metrics.pageBottom)
         }
         .scrollIndicators(.hidden)
         .background(
-            AppTheme.Colors.surface
-                .overlay(PaperGrain(opacity: 0.28))
+            AppTheme.Colors.background
+                .overlay(alignment: .top) {
+                    LinearGradient(
+                        colors: [
+                            AppTheme.Colors.surface.opacity(0.62),
+                            AppTheme.Colors.background.opacity(0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: 180)
+                    .allowsHitTesting(false)
+                }
                 .ignoresSafeArea()
         )
     }

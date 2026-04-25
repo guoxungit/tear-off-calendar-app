@@ -11,7 +11,7 @@ struct CalendarRootView: View {
 
     private enum DayStatus {
         case inactive
-        case torn
+        case completed
         case pending
         case today
         case future
@@ -25,6 +25,7 @@ struct CalendarRootView: View {
 
     @State private var displayMode: DisplayMode = .month
     @State private var displayedMonthDate: Date = Calendar.appGregorian.startOfDay(for: .now)
+    @State private var selectedDate: Date = Calendar.appGregorian.startOfDay(for: .now)
 
     private let calendar = Calendar.appGregorian
     private let browseService = CalendarBrowseService(calendar: .appGregorian)
@@ -45,31 +46,6 @@ struct CalendarRootView: View {
         browseService.startOfMonth(for: displayedMonthDate)
     }
 
-    private var displayedSummaryDate: Date {
-        if calendar.isDate(displayedMonthAnchor, equalTo: currentDate, toGranularity: .month) {
-            return currentDate
-        }
-
-        return displayedMonthAnchor
-    }
-
-    private var dayContent: DayContent {
-        dependencies.dayContentService.makeContent(for: displayedSummaryDate)
-    }
-
-    private var currentMonthSummary: (completed: Int, total: Int, progress: Double, progressText: String) {
-        monthSummary(for: displayedMonthAnchor)
-    }
-
-    private var yearSummary: (completed: Int, total: Int) {
-        let months = browseService.monthsInYear(containing: displayedMonthAnchor)
-        return months.reduce(into: (completed: 0, total: 0)) { partial, month in
-            let summary = monthSummary(for: month)
-            partial.completed += summary.completed
-            partial.total += summary.total
-        }
-    }
-
     private var completedDayKeys: Set<String> {
         Set(tearRecords.map(\.dayKey))
     }
@@ -78,372 +54,304 @@ struct CalendarRootView: View {
         browseService.monthGrid(for: displayedMonthAnchor)
     }
 
+    private var selectedDayContent: DayContent {
+        dependencies.dayContentService.makeContent(for: selectedDate)
+    }
+
     var body: some View {
         AppScaffold {
-            calendarHeader
+            header
             displayModePicker
 
             if displayMode == .month {
                 monthBoard
-                calendarSummaryCard
+                selectedInfoCard
             } else {
                 yearBoard
             }
         }
         .task {
             displayedMonthDate = browseService.startOfMonth(for: currentDate)
+            selectedDate = currentDate
         }
     }
 
-    private var calendarHeader: some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("日历")
-                    .font(AppTheme.Typography.display(27, weight: .semibold))
-                    .foregroundStyle(AppTheme.Colors.ink)
+    private var header: some View {
+        HStack(alignment: .top) {
+            Text("日历")
+                .font(AppTheme.Typography.pageTitle)
+                .foregroundStyle(AppTheme.Colors.textPrimary)
 
-                Text(displayMode == .month ? AppDateFormatting.monthYear.string(from: displayedMonthAnchor) : "\(calendar.component(.year, from: displayedMonthAnchor)) 年总览")
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.Colors.secondaryText)
-            }
-
-            Spacer()
+            Spacer(minLength: 12)
 
             Button {
-                resetToToday()
+                displayedMonthDate = browseService.startOfMonth(for: currentDate)
+                selectedDate = currentDate
+                displayMode = .month
             } label: {
                 Text("今天")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.Colors.primary)
+                    .font(AppTheme.Typography.sectionTitle)
+                    .foregroundStyle(AppTheme.Colors.textSecondary)
                     .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(AppTheme.Colors.card, in: Capsule())
+                    .frame(height: 32)
+                    .background(AppTheme.Colors.surface, in: Capsule())
                     .overlay(
                         Capsule()
-                            .stroke(AppTheme.Colors.outline.opacity(0.7), lineWidth: 1)
+                            .stroke(AppTheme.Colors.borderSoft.opacity(1.2), lineWidth: 1)
                     )
             }
             .buttonStyle(.plain)
         }
-        .padding(.top, 2)
     }
 
     private var displayModePicker: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 0) {
             ForEach(DisplayMode.allCases) { mode in
+                let isSelected = displayMode == mode
+
                 Button {
                     withAnimation(.easeInOut(duration: 0.18)) {
                         displayMode = mode
                     }
                 } label: {
                     Text(mode.rawValue)
-                        .font(.subheadline.weight(displayMode == mode ? .semibold : .medium))
-                        .foregroundStyle(displayMode == mode ? AppTheme.Colors.card : AppTheme.Colors.secondaryText)
+                        .font(AppTheme.Typography.sectionTitle)
+                        .foregroundStyle(isSelected ? AppTheme.Colors.primary : AppTheme.Colors.textSecondary)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background(displayMode == mode ? AppTheme.Colors.ink : AppTheme.Colors.surfaceTint.opacity(0.55), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .frame(height: 30)
+                        .background(
+                            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                .fill(isSelected ? AppTheme.Colors.surface : .clear)
+                                .shadow(
+                                    color: AppTheme.Colors.shadow.opacity(isSelected ? 0.55 : 0),
+                                    radius: 12,
+                                    x: 0,
+                                    y: 4
+                                )
+                        )
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(5)
-        .background(AppTheme.Colors.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(AppTheme.Colors.outline.opacity(0.65), lineWidth: 1)
-        )
+        .padding(3)
+        .background(AppTheme.Colors.surfaceMuted, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
     private var monthBoard: some View {
-        VStack(spacing: 24) {
-            HStack {
-                Button {
-                    displayedMonthDate = browseService.shiftMonth(displayedMonthAnchor, by: -1)
-                } label: {
-                    AppIconButton(systemName: "chevron.left")
-                        .scaleEffect(0.82)
-                }
-                .buttonStyle(.plain)
-
-                Spacer()
-
-                Text(AppDateFormatting.monthYear.string(from: displayedMonthAnchor))
-                    .font(AppTheme.Typography.display(18, weight: .medium))
-                    .foregroundStyle(AppTheme.Colors.ink)
-
-                Spacer()
-
-                Button {
-                    displayedMonthDate = browseService.shiftMonth(displayedMonthAnchor, by: 1)
-                } label: {
-                    AppIconButton(systemName: "chevron.right")
-                        .scaleEffect(0.82)
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(.horizontal, 8)
-
-            HStack {
-                ForEach(["日", "一", "二", "三", "四", "五", "六"], id: \.self) { symbol in
-                    Text(symbol)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(AppTheme.Colors.tertiaryText)
-                        .frame(maxWidth: .infinity)
-                }
-            }
-
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 12) {
-                ForEach(Array(monthGrid.enumerated()), id: \.offset) { _, date in
-                    if let date {
-                        dayCell(for: date)
-                    } else {
-                        Color.clear
-                            .frame(height: 54)
-                    }
-                }
-            }
-        }
-        .padding(.top, 16)
-        .padding(.horizontal, 8)
-    }
-
-    private var yearBoard: some View {
-        AppSurfaceCard(background: AppTheme.Colors.paper) {
-            VStack(alignment: .leading, spacing: 18) {
+        AppSurfaceCard(
+            background: AppTheme.Colors.surface,
+            radius: AppTheme.Metrics.mainCardRadius,
+            padding: 22,
+            shadowOpacity: 0.9,
+            shadowRadius: 32,
+            shadowYOffset: 12
+        ) {
+            VStack(spacing: 0) {
                 HStack {
                     Button {
-                        displayedMonthDate = browseService.shiftYear(displayedMonthAnchor, by: -1)
+                        let previousMonth = browseService.shiftMonth(displayedMonthAnchor, by: -1)
+                        displayedMonthDate = previousMonth
+                        selectedDate = previousMonth
                     } label: {
                         AppIconButton(systemName: "chevron.left")
-                            .scaleEffect(0.82)
                     }
                     .buttonStyle(.plain)
 
                     Spacer()
 
-                    Text("\(calendar.component(.year, from: displayedMonthAnchor)) 年")
-                        .font(AppTheme.Typography.ui(22, weight: .semibold))
-                        .foregroundStyle(AppTheme.Colors.ink)
+                    Text(monthTitle(for: displayedMonthAnchor))
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(AppTheme.Colors.textPrimary)
 
                     Spacer()
 
                     Button {
-                        displayedMonthDate = browseService.shiftYear(displayedMonthAnchor, by: 1)
+                        let nextMonth = browseService.shiftMonth(displayedMonthAnchor, by: 1)
+                        displayedMonthDate = nextMonth
+                        selectedDate = nextMonth
                     } label: {
                         AppIconButton(systemName: "chevron.right")
-                            .scaleEffect(0.82)
                     }
                     .buttonStyle(.plain)
                 }
 
-                Text("点击月份可下钻到对应月视图。")
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.Colors.secondaryText)
+                HStack {
+                    ForEach(["日", "一", "二", "三", "四", "五", "六"], id: \.self) { symbol in
+                        Text(symbol)
+                            .font(AppTheme.Typography.label)
+                            .foregroundStyle(AppTheme.Colors.textTertiary)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                .padding(.top, 20)
+                .padding(.bottom, 12)
 
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    ForEach(browseService.monthsInYear(containing: displayedMonthAnchor), id: \.self) { month in
-                        let summary = monthSummary(for: month)
-
-                        Button {
-                            displayedMonthDate = month
-                            displayMode = .month
-                        } label: {
-                            VStack(alignment: .leading, spacing: 10) {
-                                HStack {
-                                    Text(AppDateFormatting.monthTitle.string(from: month))
-                                        .font(AppTheme.Typography.ui(18, weight: .semibold))
-                                        .foregroundStyle(AppTheme.Colors.ink)
-
-                                    Spacer()
-
-                                    if calendar.isDate(month, equalTo: currentDate, toGranularity: .month) {
-                                        AppBadge("当前", tone: .info)
-                                    }
-                                }
-
-                                Text("\(summary.completed) / \(summary.total) 页")
-                                    .font(.subheadline.weight(.medium))
-                                    .foregroundStyle(AppTheme.Colors.secondaryText)
-
-                                ProgressView(value: summary.progress)
-                                    .tint(AppTheme.Colors.primary)
-
-                                Text(summary.progressText)
-                                    .font(.caption)
-                                    .foregroundStyle(AppTheme.Colors.tertiaryText)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .padding(14)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(AppTheme.Colors.card, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.compactRadius, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: AppTheme.Metrics.compactRadius, style: .continuous)
-                                    .stroke(AppTheme.Colors.outline, lineWidth: 1)
-                            )
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 8) {
+                    ForEach(Array(monthGrid.enumerated()), id: \.offset) { _, date in
+                        if let date {
+                            dayCell(for: date)
+                        } else {
+                            Color.clear
+                                .frame(height: 36)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
-
-                HStack(spacing: 0) {
-                    statBlock(value: "\(yearSummary.completed)", label: "全年已撕")
-                    dividerLine
-                    statBlock(value: "\(yearSummary.total)", label: "全年总页")
-                }
             }
         }
-    }
-
-    private var calendarSummaryCard: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 7) {
-                        Circle()
-                            .fill(AppTheme.Colors.primary)
-                            .frame(width: 6, height: 6)
-
-                        Text(dayContent.specialMoment.title)
-                            .font(AppTheme.Typography.ui(16, weight: .semibold))
-                            .foregroundStyle(AppTheme.Colors.ink)
-                    }
-
-                    Text(dayContent.specialMoment.kind.displayName)
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.Colors.tertiaryText)
-                }
-
-                Spacer()
-
-                Text(AppDateFormatting.monthDay.string(from: displayedSummaryDate))
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.Colors.secondaryText)
-            }
-
-            Text(dayContent.specialMoment.detail)
-                .font(.footnote)
-                .foregroundStyle(AppTheme.Colors.secondaryText)
-
-            Rectangle()
-                .fill(AppTheme.Colors.outline.opacity(0.68))
-                .frame(height: 1)
-
-            HStack(spacing: 0) {
-                statBlock(value: "\(currentMonthSummary.completed)", label: "本月已撕")
-                dividerLine
-                statBlock(value: "\(max(0, min(99, Int(Double(snapshot.completedPageCount) / 90.0 * 100))))%", label: "保存进度")
-                dividerLine
-                statBlock(value: "\(snapshot.pendingTearCount)", label: "待补撕", color: AppTheme.Colors.error)
-            }
-        }
-        .padding(18)
-        .background(AppTheme.Colors.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(PaperGrain(opacity: 0.20))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(AppTheme.Colors.outline.opacity(0.60), lineWidth: 1)
-        )
-        .shadow(color: AppTheme.Colors.shadow.opacity(0.25), radius: 18, x: 0, y: 12)
-        .padding(.top, 8)
-    }
-
-    private var dividerLine: some View {
-        Rectangle()
-            .fill(AppTheme.Colors.outline.opacity(0.65))
-            .frame(width: 1, height: 34)
-    }
-
-    private func statBlock(value: String, label: String, color: Color = AppTheme.Colors.ink) -> some View {
-        VStack(spacing: 3) {
-            Text(value)
-                .font(AppTheme.Typography.display(21, weight: .semibold))
-                .foregroundStyle(color)
-
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(AppTheme.Colors.secondaryText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-        }
-        .frame(maxWidth: .infinity)
     }
 
     private func dayCell(for date: Date) -> some View {
         let status = status(for: date)
-        let isCurrentDay = calendar.isDate(date, inSameDayAs: currentDate)
+        let isSelected = calendar.isDate(date, inSameDayAs: selectedDate)
+        let isToday = calendar.isDate(date, inSameDayAs: currentDate)
+        let day = calendar.component(.day, from: date)
 
-        return VStack(spacing: 5) {
-            Text("\(calendar.component(.day, from: date))")
-                .font(AppTheme.Typography.display(17, weight: isCurrentDay ? .semibold : .regular))
-                .foregroundStyle(textColor(for: status))
-                .frame(width: 36, height: 30)
-                .background {
-                    if status == .today {
-                        Circle()
-                            .stroke(AppTheme.Colors.primary, lineWidth: 1.8)
-                            .frame(width: 34, height: 34)
-                    }
+        return Button {
+            selectedDate = date
+        } label: {
+            VStack(spacing: 3) {
+                Text("\(day)")
+                    .font(.system(size: 15, weight: isToday ? .medium : .regular))
+                    .foregroundStyle(dayTextColor(for: status, isSelected: isSelected))
+                    .frame(width: 32, height: 32)
+                    .background(dayBackground(for: status, isSelected: isSelected))
+
+                if status == .completed {
+                    Circle()
+                        .fill(AppTheme.Colors.primary)
+                        .frame(width: 4, height: 4)
+                } else {
+                    Color.clear
+                        .frame(width: 4, height: 4)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 44)
+            .opacity(status == .future ? 0.45 : 1)
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func dayBackground(for status: DayStatus, isSelected: Bool) -> some View {
+        if status == .today && isSelected == false {
+            Circle()
+                .fill(AppTheme.Colors.primary)
+        } else if isSelected {
+            Circle()
+                .fill(AppTheme.Colors.primarySoft)
+                .overlay(
+                    Circle()
+                        .stroke(AppTheme.Colors.primary, lineWidth: 1.5)
+                )
+        } else {
+            Color.clear
+        }
+    }
+
+    private func dayTextColor(for status: DayStatus, isSelected: Bool) -> Color {
+        if status == .today && isSelected == false {
+            return .white
+        }
+
+        if isSelected {
+            return AppTheme.Colors.primary
+        }
+
+        return status == .future ? AppTheme.Colors.textTertiary : AppTheme.Colors.textSecondary
+    }
+
+    private var selectedInfoCard: some View {
+        let selectedStatus = status(for: selectedDate)
+
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(selectedDateTitle)
+                        .font(AppTheme.Typography.cardTitle)
+                        .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                    Text("\(selectedDayContent.lunarText)  \(selectedDayContent.specialMoment.title)")
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Colors.textTertiary)
                 }
 
-            if status == .torn || status == .pending {
-                TornCorner(size: 10, color: status == .pending ? AppTheme.Colors.outline : AppTheme.Colors.paperShadow.opacity(0.76))
-                    .rotationEffect(.degrees(-18))
-                    .shadow(color: AppTheme.Colors.shadow.opacity(0.18), radius: 4, x: 0, y: 2)
-            } else {
-                Color.clear
-                    .frame(width: 10, height: 10)
+                Spacer(minLength: 12)
+
+                AppBadge(statusText(for: selectedStatus), tone: .info)
+            }
+
+            HStack(spacing: 10) {
+                ForEach(Array(infoTags.prefix(5).enumerated()), id: \.offset) { _, tag in
+                    HStack(spacing: 4) {
+                        Circle()
+                            .fill(tag.color)
+                            .frame(width: 12, height: 12)
+
+                        Text(tag.title)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(AppTheme.Colors.textSecondary)
+                    }
+                }
             }
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: 54)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(backgroundColor(for: status))
-        )
+        .padding(18)
+        .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(borderColor(for: status), lineWidth: status == .inactive ? 0.8 : 1)
+            RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous)
+                .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
         )
-        .opacity(status == .future ? 0.72 : 1)
+        .shadow(color: AppTheme.Colors.shadow.opacity(0.65), radius: 24, x: 0, y: 10)
     }
 
-    private func backgroundColor(for status: DayStatus) -> Color {
-        switch status {
-        case .inactive:
-            AppTheme.Colors.card.opacity(0.72)
-        case .torn:
-            AppTheme.Colors.card
-        case .pending:
-            AppTheme.Colors.warning.opacity(0.12)
-        case .today:
-            AppTheme.Colors.accentBlue.opacity(0.10)
-        case .future:
-            AppTheme.Colors.card.opacity(0.45)
+    private var yearBoard: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
+            ForEach(browseService.monthsInYear(containing: displayedMonthAnchor), id: \.self) { month in
+                yearMonthCard(month)
+            }
         }
     }
 
-    private func borderColor(for status: DayStatus) -> Color {
-        switch status {
-        case .inactive:
-            AppTheme.Colors.outline.opacity(0.45)
-        case .torn:
-            AppTheme.Colors.primary.opacity(0.28)
-        case .pending:
-            AppTheme.Colors.warning.opacity(0.58)
-        case .today:
-            AppTheme.Colors.primary
-        case .future:
-            AppTheme.Colors.outline.opacity(0.30)
-        }
-    }
+    private func yearMonthCard(_ month: Date) -> some View {
+        let isSelected = calendar.isDate(month, equalTo: displayedMonthAnchor, toGranularity: .month)
+        let miniGrid = browseService.monthGrid(for: month)
 
-    private func textColor(for status: DayStatus) -> Color {
-        switch status {
-        case .future:
-            AppTheme.Colors.tertiaryText
-        default:
-            AppTheme.Colors.ink
+        return Button {
+            displayedMonthDate = month
+            selectedDate = month
+            displayMode = .month
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(monthShortTitle(for: month))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 1), count: 7), spacing: 2) {
+                    ForEach(Array(miniGrid.enumerated()), id: \.offset) { _, date in
+                        if let date {
+                            Text("\(calendar.component(.day, from: date))")
+                                .font(.system(size: 6.5, weight: .regular))
+                                .foregroundStyle(calendar.isDate(date, inSameDayAs: currentDate) ? AppTheme.Colors.primary : AppTheme.Colors.textSecondary)
+                                .frame(maxWidth: .infinity)
+                        } else {
+                            Color.clear
+                                .frame(height: 6)
+                        }
+                    }
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(isSelected ? AppTheme.Colors.primarySoft.opacity(0.6) : AppTheme.Colors.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(isSelected ? AppTheme.Colors.primary : AppTheme.Colors.borderSoft.opacity(1.2), lineWidth: isSelected ? 1.5 : 1)
+            )
         }
+        .buttonStyle(.plain)
     }
 
     private func status(for date: Date) -> DayStatus {
@@ -459,11 +367,11 @@ struct CalendarRootView: View {
 
         let dayKey = CalendarDay.dayKey(for: normalizedDate, calendar: calendar)
         if completedDayKeys.contains(dayKey) {
-            return .torn
+            return .completed
         }
 
         if let lastTearOffDate = snapshot.lastTearOffDate, normalizedDate <= lastTearOffDate {
-            return .torn
+            return .completed
         }
 
         if normalizedDate >= snapshot.trackingStartDate {
@@ -473,39 +381,53 @@ struct CalendarRootView: View {
         return .inactive
     }
 
-    private func monthSummary(for monthAnchor: Date) -> (completed: Int, total: Int, progress: Double, progressText: String) {
-        let anchor = browseService.startOfMonth(for: monthAnchor)
-        guard let dayRange = calendar.range(of: .day, in: .month, for: anchor) else {
-            return (0, 0, 0, "暂无记录")
-        }
-
-        let total = dayRange.count
-        var completed = 0
-
-        for day in dayRange {
-            guard let date = calendar.date(byAdding: .day, value: day - 1, to: anchor) else {
-                continue
-            }
-
-            let status = status(for: date)
-            if status == .torn {
-                completed += 1
-            } else if calendar.isDate(date, inSameDayAs: currentDate), snapshot.isTodayCompleted {
-                completed += 1
-            }
-        }
-
-        let progress = total == 0 ? 0 : Double(completed) / Double(total)
-        return (
-            completed,
-            total,
-            progress,
-            progress > 0 ? "已完成 \(Int(progress * 100))%" : "等待第一张翻页"
-        )
+    private func monthTitle(for date: Date) -> String {
+        let components = calendar.dateComponents([.year, .month], from: date)
+        return String(format: "%04d年%d月", components.year ?? 0, components.month ?? 0)
     }
 
-    private func resetToToday() {
-        displayedMonthDate = browseService.startOfMonth(for: currentDate)
-        displayMode = .month
+    private func monthShortTitle(for date: Date) -> String {
+        "\(calendar.component(.month, from: date))月"
+    }
+
+    private var selectedDateTitle: String {
+        let weekday = AppDateFormatting.weekday.string(from: selectedDate)
+        let components = calendar.dateComponents([.month, .day], from: selectedDate)
+        return "\(components.month ?? 0)月\(components.day ?? 0)日  \(weekday)"
+    }
+
+    private func statusText(for status: DayStatus) -> String {
+        switch status {
+        case .completed:
+            return "已撕"
+        case .pending:
+            return "待撕"
+        case .today:
+            return "今天"
+        case .future:
+            return "未来"
+        case .inactive:
+            return "未开始"
+        }
+    }
+
+    private var infoTags: [(title: String, color: Color)] {
+        [
+            (splitAlmanac(selectedDayContent.almanac.good).first ?? "整理", AppTheme.Colors.success),
+            (splitAlmanac(selectedDayContent.almanac.good).dropFirst().first ?? "记录", AppTheme.Colors.success),
+            (splitAlmanac(selectedDayContent.almanac.avoid).first ?? "拖延", AppTheme.Colors.warning)
+        ]
+    }
+
+    private func splitAlmanac(_ text: String) -> [String] {
+        let parts = text
+            .replacingOccurrences(of: "、", with: " ")
+            .replacingOccurrences(of: "，", with: " ")
+            .replacingOccurrences(of: ",", with: " ")
+            .split(separator: " ")
+            .map(String.init)
+            .filter { $0.isEmpty == false }
+
+        return parts.isEmpty ? [text] : parts
     }
 }

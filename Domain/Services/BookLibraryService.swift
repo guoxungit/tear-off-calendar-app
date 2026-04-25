@@ -55,6 +55,28 @@ struct BookLibraryService {
         )
     }
 
+    func usageStatusTitle(for book: CalendarBook) -> String {
+        if book.isUnlocked == false {
+            switch book.kind {
+            case .free:
+                return "未解锁"
+            case .premium:
+                return "待购买"
+            case .eventReward:
+                return "待兑换"
+            }
+        }
+
+        switch book.kind {
+        case .free:
+            return "免费使用中"
+        case .premium:
+            return "已解锁"
+        case .eventReward:
+            return "活动本已解锁"
+        }
+    }
+
     func selectBook(_ book: CalendarBook, state: UserCalendarState, now: Date) throws {
         guard book.isUnlocked else {
             throw BookLibraryError.bookLocked
