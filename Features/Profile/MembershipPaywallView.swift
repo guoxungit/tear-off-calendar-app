@@ -3,12 +3,14 @@ import SwiftUI
 struct MembershipPaywallView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var dependencies: AppDependencies
+    @EnvironmentObject private var membershipStore: MembershipStore
     @EnvironmentObject private var preferencesStore: AppPreferencesStore
 
     let source: String
 
     @State private var selectedPlan: MembershipPlan = .yearly
     @State private var hintMessage: String?
+    @State private var isSubmitting = false
 
     private let benefits = [
         "不限天数使用每日撕页",
@@ -63,24 +65,24 @@ struct MembershipPaywallView: View {
                         planCard(
                             plan: .monthly,
                             title: "月会员",
-                            price: "¥4.9 / 月",
+                            price: monthlyPriceText,
                             subtitle: "灵活体验"
                         )
                         planCard(
                             plan: .yearly,
                             title: "年会员",
-                            price: "¥49.9 / 年",
+                            price: yearlyPriceText,
                             subtitle: "推荐，约 ¥4.16 / 月",
                             highlight: true
                         )
                     }
 
                     Button {
-                        let eventName = selectedPlan == .monthly ? "paywall_click_monthly" : "paywall_click_yearly"
-                        preferencesStore.recordEvent(name: eventName, detail: source)
-                        hintMessage = "会员订阅接线下一步继续完成，这一版先把权限入口和锁定态统一起来。"
+                        Task {
+                            await purchaseSelectedPlan()
+                        }
                     } label: {
-                        Text(selectedPlan == .monthly ? "开通月会员" : "开通年会员")
+                        Text(isSubmitting ? "处理中..." : (selectedPlan == .monthly ? "开通月会员" : "开通年会员"))
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
@@ -88,6 +90,7 @@ struct MembershipPaywallView: View {
                             .background(AppTheme.Colors.primary, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.buttonRadius, style: .continuous))
                     }
                     .buttonStyle(.plain)
+                    .disabled(isSubmitting)
 
                     HStack {
                         Button("已有兑换码？立即兑换") {
@@ -100,11 +103,13 @@ struct MembershipPaywallView: View {
                         Spacer()
 
                         Button("恢复购买") {
-                            preferencesStore.recordEvent(name: "restore_purchase_click", detail: source)
-                            hintMessage = "订阅恢复流程下一步接入。"
+                            Task {
+                                await restorePurchases()
+                            }
                         }
                         .font(AppTheme.Typography.label)
                         .foregroundStyle(AppTheme.Colors.textSecondary)
+                        .disabled(isSubmitting)
                     }
 
                     Text("入口来源：\(source)")
@@ -117,6 +122,11 @@ struct MembershipPaywallView: View {
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 preferencesStore.recordEvent(name: "paywall_view", detail: source)
+                if membershipStore.productsByPlan.isEmpty {
+                    Task {
+                        await membershipStore.prepare()
+                    }
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -183,5 +193,62 @@ struct MembershipPaywallView: View {
             )
         }
         .buttonStyle(.plain)
+    }
+
+    private var monthlyPriceText: String {
+        "\(membershipStore.displayPrice(for: .monthly, fallback: "¥4.9")) / 月"
+    }
+
+    private var yearlyPriceText: String {
+        "\(membershipStore.displayPrice(for: .yearly, fallback: "¥49.9")) / 年"
+    }
+
+    private func purchaseSelectedPlan() async {
+        guard isSubmitting == false else {
+            return
+        }
+
+        isSubmitting = true
+        defer { isSubmitting = false }
+
+        let eventName = selectedPlan == .monthly ? "paywall_click_monthly" : "paywall_click_yearly"
+        preferencesStore.recordEvent(name: eventName, detail: source)
+
+        let purchased = await membershipStore.purchase(
+            plan: selectedPlan,
+            now: dependencies.dateProvider.now(),
+            preferencesStore: preferencesStore
+        )
+
+        if purchased {
+            preferencesStore.recordEvent(name: "membership_purchase_success", detail: selectedPlan.rawValue)
+            hintMessage = "会员已开通，完整功能已解锁。"
+        } else {
+            preferencesStore.recordEvent(name: "membership_purchase_fail", detail: selectedPlan.rawValue)
+            hintMessage = membershipStore.lastErrorMessage ?? "开通失败，请稍后重试。"
+        }
+    }
+
+    private func restorePurchases() async {
+        guard isSubmitting == false else {
+            return
+        }
+
+        isSubmitting = true
+        defer { isSubmitting = false }
+
+        preferencesStore.recordEvent(name: "restore_purchase_click", detail: source)
+
+        let restored = await membershipStore.restorePurchases(
+            now: dependencies.dateProvider.now(),
+            preferencesStore: preferencesStore
+        )
+
+        if restored {
+            preferencesStore.recordEvent(name: "restore_purchase_success", detail: source)
+            hintMessage = "已恢复会员权益。"
+        } else {
+            hintMessage = membershipStore.lastErrorMessage ?? "没有可恢复的会员记录。"
+        }
     }
 }

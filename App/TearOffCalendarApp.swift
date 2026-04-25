@@ -28,7 +28,7 @@ struct TearOffCalendarApp: App {
             AppRootView()
                 .environmentObject(dependencies)
                 .environmentObject(router)
-                .environmentObject(dependencies.purchaseStore)
+                .environmentObject(dependencies.membershipStore)
                 .environmentObject(dependencies.preferencesStore)
         }
         .modelContainer(sharedModelContainer)

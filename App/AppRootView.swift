@@ -34,7 +34,7 @@ struct AppRootView: View {
         .task {
             await bootstrapIfNeeded()
             _ = preferencesStore.ensureTrialInitialized(now: dependencies.dateProvider.now())
-            await dependencies.purchaseStore.prepare()
+            await dependencies.membershipStore.prepare()
             await preferencesStore.refreshReminderAuthorizationStatus()
         }
         .overlay(alignment: .bottom) {

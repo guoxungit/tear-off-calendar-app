@@ -3,33 +3,33 @@
   "nonRenewingSubscriptions" : [],
   "products" : [
     {
-      "displayPrice" : "12.00",
+      "displayPrice" : "4.90",
       "familyShareable" : false,
       "internalID" : "A80D5D95-C045-4A27-9E5C-0A00E128D703",
       "localizations" : [
         {
-          "description" : "浅紫纸感主题，来自高保真稿的第一套视觉。",
-          "displayName" : "夏日主题",
+          "description" : "会员月付测试商品，用于本地购买链路验证。",
+          "displayName" : "月会员",
           "locale" : "zh_CN"
         }
       ],
       "productID" : "com.guozhaoqi.tearoffcalendar.book.summer",
-      "referenceName" : "夏日主题",
+      "referenceName" : "membership_monthly_local",
       "type" : "NonConsumable"
     },
     {
-      "displayPrice" : "18.00",
+      "displayPrice" : "49.90",
       "familyShareable" : false,
       "internalID" : "42CF9676-D789-4A2B-BF2A-A6550561E2E9",
       "localizations" : [
         {
-          "description" : "黑白线稿主题，保留手绘和漫画页质感。",
-          "displayName" : "漫画手札",
+          "description" : "会员年付测试商品，用于本地购买链路验证。",
+          "displayName" : "年会员",
           "locale" : "zh_CN"
         }
       ],
       "productID" : "com.guozhaoqi.tearoffcalendar.book.comic",
-      "referenceName" : "漫画手札",
+      "referenceName" : "membership_yearly_local",
       "type" : "NonConsumable"
     }
   ],

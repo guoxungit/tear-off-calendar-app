@@ -8,17 +8,9 @@ struct ProgressCenterView: View {
 
     @Query private var states: [UserCalendarState]
     @Query(sort: \TearPageRecord.tornAt, order: .reverse) private var tearRecords: [TearPageRecord]
-    @Query(sort: \CalendarBook.sortOrder) private var books: [CalendarBook]
 
     private var state: UserCalendarState? {
         states.first
-    }
-
-    private var rewardStatus: BookRewardStatus {
-        dependencies.bookLibraryService.rewardStatus(
-            state: state,
-            rewardBook: books.first(where: { $0.slug == DefaultBookSeed.rewardBookSlug })
-        )
     }
 
     var body: some View {
@@ -26,7 +18,7 @@ struct ProgressCenterView: View {
             AppScaffold {
                 AppSectionHeader(
                     "完成页数",
-                    subtitle: "这里收拢累计完成、活动本进度和关键埋点记录。"
+                    subtitle: "这里收拢累计完成、连续记录和关键埋点。"
                 ) {
                     AppBadge("\(state?.completedPageCount ?? 0) 页", tone: .success, icon: "checkmark.seal.fill")
                 }
@@ -50,7 +42,7 @@ struct ProgressCenterView: View {
     private var statsGrid: some View {
         HStack(spacing: 12) {
             progressCard(title: "累计完成", value: "\(state?.completedPageCount ?? 0)", subtitle: "已撕页数")
-            progressCard(title: "活动本", value: "\(rewardStatus.progress)", subtitle: rewardStatus.isRedeemed ? "已兑换" : "当前进度")
+            progressCard(title: "最近七天", value: "\(recentSevenDayCount)", subtitle: "完成天数")
         }
     }
 
@@ -90,7 +82,7 @@ struct ProgressCenterView: View {
                     .foregroundStyle(AppTheme.Colors.secondaryText)
 
                 if preferencesStore.eventLog.isEmpty {
-                    Text("还没有关键事件记录。完成首次撕页、添加纪念日或购买主题后，这里会开始累积。")
+                    Text("还没有关键事件记录。完成首次撕页、添加纪念日或开通会员后，这里会开始累积。")
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.Colors.secondaryText)
                 } else {
@@ -130,5 +122,17 @@ struct ProgressCenterView: View {
                     .foregroundStyle(AppTheme.Colors.secondaryText)
             }
         }
+    }
+
+    private var recentSevenDayCount: Int {
+        let today = Calendar.appGregorian.startOfDay(for: dependencies.dateProvider.now())
+        let recentKeys = (0..<7).compactMap {
+            Calendar.appGregorian.date(byAdding: .day, value: -$0, to: today)
+        }.map {
+            CalendarDay.dayKey(for: $0, calendar: .appGregorian)
+        }
+
+        let completedKeys = Set(tearRecords.map(\.dayKey))
+        return recentKeys.filter { completedKeys.contains($0) }.count
     }
 }

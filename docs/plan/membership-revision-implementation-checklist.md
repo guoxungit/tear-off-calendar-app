@@ -28,29 +28,29 @@
 
 ### 2.1 导航和页面收缩
 
-- [ ] 将底部 Tab 从 `今日 / 日历 / 日历本 / 我的` 改为 `今日 / 日历 / 我的`
-- [ ] 从 [`App/AppRouter.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/App/AppRouter.swift) 删除 `books` tab 路由
-- [ ] 从 [`App/AppRootView.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/App/AppRootView.swift) 移除 `BooksRootView` 分支
-- [ ] 从用户可见入口移除“日历本”“商城”“活动本兑换”“恢复主题购买”等文案和按钮
-- [ ] 物理删除或先下线 [`Features/Books/BooksRootView.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Books/BooksRootView.swift)
+- [x] 将底部 Tab 从 `今日 / 日历 / 日历本 / 我的` 改为 `今日 / 日历 / 我的`
+- [x] 从 [`App/AppRouter.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/App/AppRouter.swift) 删除 `books` tab 路由
+- [x] 从 [`App/AppRootView.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/App/AppRootView.swift) 移除 `BooksRootView` 分支
+- [x] 从用户可见入口移除“日历本”“商城”“活动本兑换”“恢复主题购买”等文案和按钮
+- [x] 物理删除或先下线 [`Features/Books/BooksRootView.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Books/BooksRootView.swift)
 
 ### 2.2 新会员数据模型
 
-- [ ] 新增 `MembershipSource`
-- [ ] 新增 `MembershipEntitlement`
-- [ ] 新增 `TrialState`
-- [ ] 在 `App` 或 `Domain/Models` 下增加持久化承载模型
-- [ ] 明确本地缓存字段：`hasAccess / source / startAt / expireAt / lastVerifiedAt / firstLaunchAt / trialExpireAt`
+- [x] 新增 `MembershipSource`
+- [x] 新增 `MembershipEntitlement`
+- [x] 新增 `TrialState`
+- [x] 在 `App` 或 `Domain/Models` 下增加持久化承载模型
+- [x] 明确本地缓存字段：`hasAccess / source / startAt / expireAt / lastVerifiedAt / firstLaunchAt / trialExpireAt`
 
 建议新增文件：
 
-- [ ] `Domain/Models/MembershipEntitlement.swift`
-- [ ] `Domain/Models/TrialState.swift`
+- [x] `Domain/Models/MembershipEntitlement.swift`
+- [x] `Domain/Models/TrialState.swift`
 
 ### 2.3 新权限服务
 
-- [ ] 新增 `MembershipAccessService`
-- [ ] 输出统一方法：
+- [x] 新增 `MembershipAccessService`
+- [x] 输出统一方法：
   - `hasFullAccess()`
   - `isTrialActive()`
   - `canUseTodayTear()`
@@ -59,65 +59,65 @@
   - `canUseEnhancedDateContent()`
   - `canUseCatchUpTear()`
   - `shouldShowPaywall(for:)`
-- [ ] 替换散落在页面和服务里的旧判断
+- [x] 替换散落在页面和服务里的旧判断
 
 建议新增文件：
 
-- [ ] `Domain/Services/MembershipAccessService.swift`
+- [x] `Domain/Services/MembershipAccessService.swift`
 
 ### 2.4 App 依赖注入重排
 
-- [ ] 在 [`App/AppDependencies.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/App/AppDependencies.swift) 注入会员相关服务
-- [ ] 评估 `BookLibraryService` 是否直接删除，或降级改名为 `ThemeAppearanceService`
-- [ ] 将 `PurchaseStore` 重构为 `MembershipStore`
+- [x] 在 [`App/AppDependencies.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/App/AppDependencies.swift) 注入会员相关服务
+- [x] 评估 `BookLibraryService` 是否直接删除，或降级改名为 `ThemeAppearanceService`
+- [x] 将 `PurchaseStore` 重构为 `MembershipStore`
 
 ## 3. P0：15 天试用先跑通
 
 ### 3.1 试用状态持久化
 
-- [ ] 首次启动写入 `firstLaunchAt`
-- [ ] 固定 `trialDays = 15`
-- [ ] 计算 `trialExpireAt`
-- [ ] 暴露“剩余试用天数”“是否已过期”
+- [x] 首次启动写入 `firstLaunchAt`
+- [x] 固定 `trialDays = 15`
+- [x] 计算 `trialExpireAt`
+- [x] 暴露“剩余试用天数”“是否已过期”
 
 建议修改：
 
-- [ ] [`App/AppPreferencesStore.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/App/AppPreferencesStore.swift)
+- [x] [`App/AppPreferencesStore.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/App/AppPreferencesStore.swift)
 - [ ] 或新建独立 `TrialStore`
 
 ### 3.2 今日页权限切层
 
-- [ ] 非会员 15 天内：只保留基础撕页
-- [ ] 非会员 15 天后：锁定撕页，点击撕页区域弹会员页
-- [ ] 会员：展示完整日期内容 + 补撕 + 主倒数日
+- [x] 非会员 15 天内：只保留基础撕页
+- [x] 非会员 15 天后：锁定撕页，点击撕页区域弹会员页
+- [x] 会员：展示完整日期内容 + 补撕 + 主倒数日
 
 直接改造文件：
 
-- [ ] [`Features/Today/TodayRootView.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Today/TodayRootView.swift)
+- [x] [`Features/Today/TodayRootView.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Today/TodayRootView.swift)
 - [ ] [`Domain/Services/TearFlowService.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/Domain/Services/TearFlowService.swift)
 - [ ] [`Domain/Services/DayContentService.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/Domain/Services/DayContentService.swift)
 
 ### 3.3 我的页试用态
 
-- [ ] 非会员 15 天内显示“剩余 X 天”
-- [ ] 非会员 15 天后显示“免费体验已结束”
-- [ ] 会员显示有效期或兑换来源
+- [x] 非会员 15 天内显示“剩余 X 天”
+- [x] 非会员 15 天后显示“免费体验已结束”
+- [x] 会员显示有效期或兑换来源
 
 直接改造文件：
 
-- [ ] [`Features/Profile/ProfileRootView.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Profile/ProfileRootView.swift)
+- [x] [`Features/Profile/ProfileRootView.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Profile/ProfileRootView.swift)
 
 ## 4. P0：会员页和入口闭环
 
 ### 4.1 新建会员页
 
-- [ ] 新增 `MembershipPaywallView`
-- [ ] 展示价值说明
-- [ ] 展示权益列表
-- [ ] 展示月会员 / 年会员
-- [ ] 默认高亮年会员
-- [ ] 展示兑换码入口
-- [ ] 展示恢复购买
+- [x] 新增 `MembershipPaywallView`
+- [x] 展示价值说明
+- [x] 展示权益列表
+- [x] 展示月会员 / 年会员
+- [x] 默认高亮年会员
+- [x] 展示兑换码入口
+- [x] 展示恢复购买
 - [ ] 展示协议/隐私/自动续费说明
 
 建议新增文件：
@@ -126,10 +126,10 @@
 
 ### 4.2 全局入口打通
 
-- [ ] 我的页会员卡进入会员页
-- [ ] 今日页锁定态进入会员页
-- [ ] 日历页锁定态进入会员页
-- [ ] 功能点击拦截进入会员页
+- [x] 我的页会员卡进入会员页
+- [x] 今日页锁定态进入会员页
+- [x] 日历页锁定态进入会员页
+- [x] 功能点击拦截进入会员页
 - [ ] 兑换失败引导重新进入会员页
 
 建议修改：
@@ -141,9 +141,9 @@
 
 ### 5.1 日历页
 
-- [ ] 非会员一律展示锁定态
-- [ ] 锁定态提供“开通会员”“输入兑换码”
-- [ ] 会员正常使用月视图/年视图/历史日期
+- [x] 非会员一律展示锁定态
+- [x] 锁定态提供“开通会员”“输入兑换码”
+- [x] 会员正常使用月视图/年视图/历史日期
 
 直接改造文件：
 
@@ -151,9 +151,9 @@
 
 ### 5.2 纪念日
 
-- [ ] 非会员不可使用纪念日管理
-- [ ] 非会员点击入口进入会员页
-- [ ] 会员可新增、编辑、删除纪念日
+- [x] 非会员不可使用纪念日管理
+- [x] 非会员点击入口进入会员页
+- [x] 会员可新增、编辑、删除纪念日
 
 直接改造文件：
 
@@ -163,11 +163,11 @@
 
 ### 6.1 PurchaseStore -> MembershipStore
 
-- [ ] 把 [`Domain/Services/PurchaseStore.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/Domain/Services/PurchaseStore.swift) 重构为 `MembershipStore`
+- [x] 把 [`Domain/Services/PurchaseStore.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/Domain/Services/PurchaseStore.swift) 重构为 `MembershipStore`
 - [ ] 商品从“主题本”改为：
   - `membership_monthly`
   - `membership_yearly`
-- [ ] 支持：
+- [x] 支持：
   - `prepare()`
   - `purchase(plan:)`
   - `restoreMembership()`
@@ -208,16 +208,16 @@
 
 ### 7.2 旧服务退役
 
-- [ ] 删除 `BookLibraryService.rewardStatus`
-- [ ] 删除 `redeemRewardBook`
-- [ ] 删除活动本兑换逻辑
-- [ ] 删除“90 页奖励”文案和页面模块
+- [x] 删除 `BookLibraryService.rewardStatus`
+- [x] 删除 `redeemRewardBook`
+- [x] 删除活动本兑换逻辑
+- [x] 删除“90 页奖励”文案和页面模块
 
 ### 7.3 主题能力二选一
 
 方案 A：保留主题
 
-- [ ] `BookLibraryService` 改名为 `ThemeAppearanceService`
+- [x] `BookLibraryService` 改名为 `ThemeAppearanceService`
 - [ ] 主题入口移动到“我的 -> 外观主题”
 - [ ] 非会员点击会员主题时弹会员页
 
@@ -246,7 +246,7 @@
 
 ### 8.2 埋点改造
 
-- [ ] 删除旧日历本购买和活动本埋点
+- [x] 删除旧日历本购买和活动本埋点
 - [ ] 新增：
   - `trial_start`
   - `trial_expired`
@@ -265,12 +265,12 @@
 
 建议修改：
 
-- [ ] [`App/AppPreferencesStore.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/App/AppPreferencesStore.swift) 现有本地事件记录能力
+- [x] [`App/AppPreferencesStore.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/App/AppPreferencesStore.swift) 现有本地事件记录能力
 
 ### 8.3 测试
 
 - [ ] 新增试用期边界测试
-- [ ] 新增会员权限矩阵测试
+- [x] 新增会员权限矩阵测试
 - [ ] 新增订阅恢复测试
 - [ ] 新增兑换码错误分支测试
 - [ ] 新增“第 16 天锁定撕页”测试
@@ -278,7 +278,7 @@
 
 建议新增测试文件：
 
-- [ ] `Tests/TearOffCalendarTests/MembershipAccessServiceTests.swift`
+- [x] `Tests/TearOffCalendarTests/MembershipAccessServiceTests.swift`
 - [ ] `Tests/TearOffCalendarTests/TrialStateTests.swift`
 - [ ] `Tests/TearOffCalendarTests/RedeemCodeServiceTests.swift`
 
@@ -299,24 +299,24 @@
 
 ### Slice 1：先拆旧入口
 
-- [ ] 去掉 `Books` tab
-- [ ] 去掉所有“日历本购买/兑换”可见入口
-- [ ] 保持项目可编译
+- [x] 去掉 `Books` tab
+- [x] 去掉所有“日历本购买/兑换”可见入口
+- [x] 保持项目可编译
 
 ### Slice 2：建立会员权限骨架
 
-- [ ] 新增会员/试用模型
-- [ ] 新增 `MembershipAccessService`
-- [ ] 今日页先按试用/会员/锁定三态跑通
+- [x] 新增会员/试用模型
+- [x] 新增 `MembershipAccessService`
+- [x] 今日页先按试用/会员/锁定三态跑通
 
 ### Slice 3：会员页 + 我的页
 
-- [ ] 加会员页
-- [ ] 我的页显示会员状态、剩余试用天数、兑换码入口
+- [x] 加会员页
+- [x] 我的页显示会员状态、剩余试用天数、兑换码入口
 
 ### Slice 4：订阅和兑换码
 
-- [ ] StoreKit 改成月/年会员
+- [x] StoreKit 改成月/年会员
 - [ ] 兑换码闭环
 
 ### Slice 5：清旧系统和做迁移

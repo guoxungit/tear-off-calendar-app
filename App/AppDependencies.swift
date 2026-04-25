@@ -9,9 +9,9 @@ final class AppDependencies: ObservableObject {
     let featuredAnniversaryService: FeaturedAnniversaryService
     let tearFlowService: TearFlowService
     let membershipAccessService: MembershipAccessService
-    let bookLibraryService: BookLibraryService
+    let themeAppearanceService: ThemeAppearanceService
     let preferencesStore: AppPreferencesStore
-    let purchaseStore: PurchaseStore
+    let membershipStore: MembershipStore
 
     init(
         dateProvider: DateProviding = SystemDateProvider(),
@@ -21,9 +21,9 @@ final class AppDependencies: ObservableObject {
         featuredAnniversaryService: FeaturedAnniversaryService = FeaturedAnniversaryService(),
         tearFlowService: TearFlowService = TearFlowService(),
         membershipAccessService: MembershipAccessService = MembershipAccessService(),
-        bookLibraryService: BookLibraryService = BookLibraryService(),
+        themeAppearanceService: ThemeAppearanceService = ThemeAppearanceService(),
         preferencesStore: AppPreferencesStore = AppPreferencesStore(),
-        purchaseStore: PurchaseStore = PurchaseStore()
+        membershipStore: MembershipStore = MembershipStore()
     ) {
         self.dateProvider = dateProvider
         self.bootstrapper = bootstrapper ?? CalendarBootstrapper()
@@ -32,8 +32,8 @@ final class AppDependencies: ObservableObject {
         self.featuredAnniversaryService = featuredAnniversaryService
         self.tearFlowService = tearFlowService
         self.membershipAccessService = membershipAccessService
-        self.bookLibraryService = bookLibraryService
+        self.themeAppearanceService = themeAppearanceService
         self.preferencesStore = preferencesStore
-        self.purchaseStore = purchaseStore
+        self.membershipStore = membershipStore
     }
 }

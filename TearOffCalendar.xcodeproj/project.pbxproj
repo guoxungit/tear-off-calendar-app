@@ -23,32 +23,31 @@
 		493CBBF5962D68A425B9EF1A /* FeaturedAnniversaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E416DCF5521715603F76EA5F /* FeaturedAnniversaryService.swift */; };
 		4C72A469CCFE4D0F76BC2CB5 /* AppSheetContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD4949D91C1FA064C863B05D /* AppSheetContainer.swift */; };
 		57D48A9E50E08227B98EA01F /* ProgressCenterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ED80895FADD810F4F709395 /* ProgressCenterView.swift */; };
+		5B9E510A5A2E916BFCA1C1C3 /* MembershipStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC7E253B20BC917D7EE0C882 /* MembershipStore.swift */; };
 		5F155F0E6DE8FE1609747AC6 /* TearPageRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 736C593FE40239752C358E61 /* TearPageRecord.swift */; };
 		61E3D40ED043654080CA5E71 /* AppScaffold.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62C93A7585660068C13FC611 /* AppScaffold.swift */; };
-		67BB36995E64C2EAC0987C18 /* PurchaseStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D61AF153C4737AA02D948A /* PurchaseStore.swift */; };
 		6819CAE6BC68DBAA333B7425 /* CalendarBootstrapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 271F07387153A16817EC690B /* CalendarBootstrapper.swift */; };
 		6B4D9A5B7EEE1A80DED38071 /* AppSectionHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C59E86EABE79573BED4757D /* AppSectionHeader.swift */; };
 		7155EE37C95E61F94D758752 /* CalendarBook.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3621EB9723D377F8D5A3C80 /* CalendarBook.swift */; };
-		7303BFF23FB656A35D2C70C7 /* BookLibraryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA906D730AC47A4CBD0D8E69 /* BookLibraryService.swift */; };
 		737BAB5C27C4FE6109934ACF /* ContentEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E430312B9D2DC921C1B703CC /* ContentEngineTests.swift */; };
 		760DF201FAFA7B7FE0516D67 /* DayContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C2AA1D4627F3D046CF2B549 /* DayContent.swift */; };
 		7848B8BE47701393B433B05E /* CalendarDashboardSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B91F2D3B0D67F7CCFADFA0D /* CalendarDashboardSnapshot.swift */; };
 		7BE0A8F2AD7E60EABD05FBDE /* MembershipAccessService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E59C36183FAA50DFADE1D44A /* MembershipAccessService.swift */; };
 		7C92684AD2AA889F3D288B1D /* TearFlowServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6F59FE3DC8F12AF0EE063F7 /* TearFlowServiceTests.swift */; };
 		7D96AC092E78F025CC1F5686 /* TearOffCalendarApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B589302BF7F1CD3EE6FBD0C /* TearOffCalendarApp.swift */; };
-		8881987C3A944286001D8B51 /* BookLibraryServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF522670BF41338F9A69E0BF /* BookLibraryServiceTests.swift */; };
 		8A9FDA8CF9F5718865070682 /* ReminderSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D558E186E908FD25F023DBE4 /* ReminderSettingsView.swift */; };
 		8AE013B097A2F9C815254CFE /* Calendar+App.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF3A5CA5128A1F1FFC29C16A /* Calendar+App.swift */; };
 		9683D69004414BF9187C43DD /* DefaultBookSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FC67935487E1A8130D17DD2 /* DefaultBookSeed.swift */; };
 		97B5A4C41DF18CDA311ECC85 /* TodayRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAC820790CA8B0942F985E4E /* TodayRootView.swift */; };
 		9B353348C3A0A6377B8E0DB0 /* DateProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2943CE4FB95D345FC17E9E7A /* DateProvider.swift */; };
-		9DE3F01746ACE9FE7AB34019 /* BooksRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2750BA26E7A3381D45C589CE /* BooksRootView.swift */; };
+		9DA2A282825C3B635FB87EF1 /* ThemeAppearanceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A67392810C1CE6108D2653F7 /* ThemeAppearanceService.swift */; };
 		A8A46379198C82BD86529826 /* AppPreferencesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FD533984E8A03B637502DB2 /* AppPreferencesStore.swift */; };
 		AAED43552F12F56D52F478D6 /* TearFlowService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B886D144CCE89B587A761BE /* TearFlowService.swift */; };
 		B713E4EBF2003200772C3011 /* AppDependencies.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB2DB1011E862A3869DD5C1F /* AppDependencies.swift */; };
 		BA2293F9704C4676BE91C7DF /* TearFlowSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A95D0B80D08466D3862C8D76 /* TearFlowSnapshot.swift */; };
 		BADCADE76D5A56E7703D0433 /* Color+Hex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CC0F6F5005BFB087BF81447 /* Color+Hex.swift */; };
 		C65133D20E1F3FA6F1F7565D /* FeaturedAnniversary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9548C84A2008B0E2C39B8AB8 /* FeaturedAnniversary.swift */; };
+		C82849C08DF410E072DAE5CD /* ThemeAppearanceServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B1C0F61B54FA86350DD981D /* ThemeAppearanceServiceTests.swift */; };
 		C8767EDFE161B71EB02AE114 /* CalendarBrowseService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D1473159E770CFE3AAEBB90 /* CalendarBrowseService.swift */; };
 		C8E703ADC843A55C1D5BF290 /* TearOffCalendar.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 1FC6A29421D6DD79408B9F91 /* TearOffCalendar.storekit */; };
 		CAD53CD4ADEAE3F3BA9E8B77 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BDD16B0B5B17657FF2866E0 /* AppRouter.swift */; };
@@ -87,7 +86,6 @@
 		1FC6A29421D6DD79408B9F91 /* TearOffCalendar.storekit */ = {isa = PBXFileReference; path = TearOffCalendar.storekit; sourceTree = "<group>"; };
 		250D3AC1F34DD5671E8D88CA /* DayContentService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayContentService.swift; sourceTree = "<group>"; };
 		271F07387153A16817EC690B /* CalendarBootstrapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarBootstrapper.swift; sourceTree = "<group>"; };
-		2750BA26E7A3381D45C589CE /* BooksRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BooksRootView.swift; sourceTree = "<group>"; };
 		27BF4236316D6E7860DF891A /* AnniversaryCenterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnniversaryCenterView.swift; sourceTree = "<group>"; };
 		2943CE4FB95D345FC17E9E7A /* DateProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateProvider.swift; sourceTree = "<group>"; };
 		2CF86C857B85B5A144DDD573 /* CalendarBookKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarBookKind.swift; sourceTree = "<group>"; };
@@ -96,6 +94,7 @@
 		41CF2656DA0A85AC733A6D24 /* AppBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppBadge.swift; sourceTree = "<group>"; };
 		45552FA0362D0E9396377B30 /* MembershipEntitlement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MembershipEntitlement.swift; sourceTree = "<group>"; };
 		47B1661CD295FC55FA0C2338 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		4B1C0F61B54FA86350DD981D /* ThemeAppearanceServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeAppearanceServiceTests.swift; sourceTree = "<group>"; };
 		4BDD16B0B5B17657FF2866E0 /* AppRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRouter.swift; sourceTree = "<group>"; };
 		4D84927866C4075B093D7AD8 /* ProfileRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileRootView.swift; sourceTree = "<group>"; };
 		5D3B2B535F815F842AEAB47B /* MembershipSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MembershipSource.swift; sourceTree = "<group>"; };
@@ -105,7 +104,6 @@
 		6ED80895FADD810F4F709395 /* ProgressCenterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressCenterView.swift; sourceTree = "<group>"; };
 		6FC67935487E1A8130D17DD2 /* DefaultBookSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefaultBookSeed.swift; sourceTree = "<group>"; };
 		736C593FE40239752C358E61 /* TearPageRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TearPageRecord.swift; sourceTree = "<group>"; };
-		77D61AF153C4737AA02D948A /* PurchaseStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseStore.swift; sourceTree = "<group>"; };
 		7C2AA1D4627F3D046CF2B549 /* DayContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayContent.swift; sourceTree = "<group>"; };
 		7C59E86EABE79573BED4757D /* AppSectionHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSectionHeader.swift; sourceTree = "<group>"; };
 		7D1473159E770CFE3AAEBB90 /* CalendarBrowseService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarBrowseService.swift; sourceTree = "<group>"; };
@@ -116,16 +114,15 @@
 		9548C84A2008B0E2C39B8AB8 /* FeaturedAnniversary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeaturedAnniversary.swift; sourceTree = "<group>"; };
 		957FD081CDD7A53EFB1EF39B /* TearOffCalendar.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TearOffCalendar.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9B589302BF7F1CD3EE6FBD0C /* TearOffCalendarApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TearOffCalendarApp.swift; sourceTree = "<group>"; };
+		A67392810C1CE6108D2653F7 /* ThemeAppearanceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeAppearanceService.swift; sourceTree = "<group>"; };
 		A95D0B80D08466D3862C8D76 /* TearFlowSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TearFlowSnapshot.swift; sourceTree = "<group>"; };
 		AD4949D91C1FA064C863B05D /* AppSheetContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSheetContainer.swift; sourceTree = "<group>"; };
 		AF3A5CA5128A1F1FFC29C16A /* Calendar+App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Calendar+App.swift"; sourceTree = "<group>"; };
 		AFDB4A5B42D3FEDBEB48F595 /* CalendarRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarRootView.swift; sourceTree = "<group>"; };
 		B410270012C82ABEFD6E6380 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
 		B6F59FE3DC8F12AF0EE063F7 /* TearFlowServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TearFlowServiceTests.swift; sourceTree = "<group>"; };
-		BA906D730AC47A4CBD0D8E69 /* BookLibraryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookLibraryService.swift; sourceTree = "<group>"; };
 		BB2DB1011E862A3869DD5C1F /* AppDependencies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDependencies.swift; sourceTree = "<group>"; };
 		BCCDDC8F188790EDDB6FA846 /* CalendarDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarDay.swift; sourceTree = "<group>"; };
-		CF522670BF41338F9A69E0BF /* BookLibraryServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookLibraryServiceTests.swift; sourceTree = "<group>"; };
 		D20D3CCADBAE7CDAEA4F111F /* CalendarStateQueryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarStateQueryService.swift; sourceTree = "<group>"; };
 		D558E186E908FD25F023DBE4 /* ReminderSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderSettingsView.swift; sourceTree = "<group>"; };
 		DFBE4B04130F2D7F41BE3311 /* MembershipPaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MembershipPaywallView.swift; sourceTree = "<group>"; };
@@ -134,6 +131,7 @@
 		E430312B9D2DC921C1B703CC /* ContentEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentEngineTests.swift; sourceTree = "<group>"; };
 		E59C36183FAA50DFADE1D44A /* MembershipAccessService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MembershipAccessService.swift; sourceTree = "<group>"; };
 		EAAF485F0FDD2DC2D482D98F /* MembershipAccessServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MembershipAccessServiceTests.swift; sourceTree = "<group>"; };
+		EC7E253B20BC917D7EE0C882 /* MembershipStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MembershipStore.swift; sourceTree = "<group>"; };
 		ED52F5F1DB1DD4DA50EF465E /* AppChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppChrome.swift; sourceTree = "<group>"; };
 		FAC820790CA8B0942F985E4E /* TodayRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayRootView.swift; sourceTree = "<group>"; };
 		FC5936038B7739FFC3BB372A /* AppRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRootView.swift; sourceTree = "<group>"; };
@@ -192,7 +190,6 @@
 		514EE519152B24294FB26861 /* Services */ = {
 			isa = PBXGroup;
 			children = (
-				BA906D730AC47A4CBD0D8E69 /* BookLibraryService.swift */,
 				93719B1436C033FEE3BECA38 /* BookVisualTheme.swift */,
 				271F07387153A16817EC690B /* CalendarBootstrapper.swift */,
 				7D1473159E770CFE3AAEBB90 /* CalendarBrowseService.swift */,
@@ -202,8 +199,9 @@
 				250D3AC1F34DD5671E8D88CA /* DayContentService.swift */,
 				E416DCF5521715603F76EA5F /* FeaturedAnniversaryService.swift */,
 				E59C36183FAA50DFADE1D44A /* MembershipAccessService.swift */,
-				77D61AF153C4737AA02D948A /* PurchaseStore.swift */,
+				EC7E253B20BC917D7EE0C882 /* MembershipStore.swift */,
 				0B886D144CCE89B587A761BE /* TearFlowService.swift */,
+				A67392810C1CE6108D2653F7 /* ThemeAppearanceService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -211,7 +209,6 @@
 		65934CE8A6DB5630C5FD25BA /* Features */ = {
 			isa = PBXGroup;
 			children = (
-				E0C16E6906AB8E3C1AAFD571 /* Books */,
 				259039CC79F972E9286D7859 /* Calendar */,
 				849EA098A16598563CB20AA9 /* Profile */,
 				298445F6203655A4C4EDF0F2 /* Today */,
@@ -252,12 +249,12 @@
 		955CA2C6C97FF694CB68A0C2 /* TearOffCalendarTests */ = {
 			isa = PBXGroup;
 			children = (
-				CF522670BF41338F9A69E0BF /* BookLibraryServiceTests.swift */,
 				11E7D76A958944596C108C29 /* CalendarBrowseServiceTests.swift */,
 				1A84AF38785CB9D9D623BAC2 /* CalendarFoundationTests.swift */,
 				E430312B9D2DC921C1B703CC /* ContentEngineTests.swift */,
 				EAAF485F0FDD2DC2D482D98F /* MembershipAccessServiceTests.swift */,
 				B6F59FE3DC8F12AF0EE063F7 /* TearFlowServiceTests.swift */,
+				4B1C0F61B54FA86350DD981D /* ThemeAppearanceServiceTests.swift */,
 			);
 			path = TearOffCalendarTests;
 			sourceTree = "<group>";
@@ -326,14 +323,6 @@
 				BCCDDC8F188790EDDB6FA846 /* CalendarDay.swift */,
 			);
 			path = Utilities;
-			sourceTree = "<group>";
-		};
-		E0C16E6906AB8E3C1AAFD571 /* Books */ = {
-			isa = PBXGroup;
-			children = (
-				2750BA26E7A3381D45C589CE /* BooksRootView.swift */,
-			);
-			path = Books;
 			sourceTree = "<group>";
 		};
 		FDF1B6F7FA7BD0D79D66CC8A /* UI */ = {
@@ -458,9 +447,7 @@
 				4C72A469CCFE4D0F76BC2CB5 /* AppSheetContainer.swift in Sources */,
 				082D3BBD9AA72B9F6D49E724 /* AppSurfaceCard.swift in Sources */,
 				D7D3D0F6B0BCAD7F592D1AE5 /* AppTheme.swift in Sources */,
-				7303BFF23FB656A35D2C70C7 /* BookLibraryService.swift in Sources */,
 				D6B766AE1D634DFA43294E48 /* BookVisualTheme.swift in Sources */,
-				9DE3F01746ACE9FE7AB34019 /* BooksRootView.swift in Sources */,
 				8AE013B097A2F9C815254CFE /* Calendar+App.swift in Sources */,
 				7155EE37C95E61F94D758752 /* CalendarBook.swift in Sources */,
 				F83629659584F6B8C5C2B104 /* CalendarBookKind.swift in Sources */,
@@ -481,9 +468,9 @@
 				1E6966082942FEC783B818A8 /* MembershipEntitlement.swift in Sources */,
 				F49BD8F8DE62D685728C31EA /* MembershipPaywallView.swift in Sources */,
 				10AC144EBADE806982897450 /* MembershipSource.swift in Sources */,
+				5B9E510A5A2E916BFCA1C1C3 /* MembershipStore.swift in Sources */,
 				11AC4B05C5B08B75B54B4F11 /* ProfileRootView.swift in Sources */,
 				57D48A9E50E08227B98EA01F /* ProgressCenterView.swift in Sources */,
-				67BB36995E64C2EAC0987C18 /* PurchaseStore.swift in Sources */,
 				8A9FDA8CF9F5718865070682 /* ReminderSettingsView.swift in Sources */,
 				112D6224603ADA5B35936CE0 /* SettingsRootView.swift in Sources */,
 				AAED43552F12F56D52F478D6 /* TearFlowService.swift in Sources */,
@@ -491,6 +478,7 @@
 				7D96AC092E78F025CC1F5686 /* TearOffCalendarApp.swift in Sources */,
 				5F155F0E6DE8FE1609747AC6 /* TearPageRecord.swift in Sources */,
 				F364334E0A99E1748CE9118C /* TearPageRecordSource.swift in Sources */,
+				9DA2A282825C3B635FB87EF1 /* ThemeAppearanceService.swift in Sources */,
 				97B5A4C41DF18CDA311ECC85 /* TodayRootView.swift in Sources */,
 				D8C7ABB889C772DF0F07CA1A /* TrialState.swift in Sources */,
 				00B342602D9CC2EE12AD22E3 /* UserCalendarState.swift in Sources */,
@@ -501,12 +489,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				8881987C3A944286001D8B51 /* BookLibraryServiceTests.swift in Sources */,
 				CD5FB659E559F716490F8369 /* CalendarBrowseServiceTests.swift in Sources */,
 				DB746D2C54E04BB30521832F /* CalendarFoundationTests.swift in Sources */,
 				737BAB5C27C4FE6109934ACF /* ContentEngineTests.swift in Sources */,
 				26237C2683DA8B8F69EBC574 /* MembershipAccessServiceTests.swift in Sources */,
 				7C92684AD2AA889F3D288B1D /* TearFlowServiceTests.swift in Sources */,
+				C82849C08DF410E072DAE5CD /* ThemeAppearanceServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
