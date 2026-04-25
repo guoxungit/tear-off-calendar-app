@@ -8,6 +8,7 @@ final class AppDependencies: ObservableObject {
     let dayContentService: DayContentService
     let featuredAnniversaryService: FeaturedAnniversaryService
     let tearFlowService: TearFlowService
+    let membershipAccessService: MembershipAccessService
     let bookLibraryService: BookLibraryService
     let preferencesStore: AppPreferencesStore
     let purchaseStore: PurchaseStore
@@ -19,6 +20,7 @@ final class AppDependencies: ObservableObject {
         dayContentService: DayContentService = DayContentService(),
         featuredAnniversaryService: FeaturedAnniversaryService = FeaturedAnniversaryService(),
         tearFlowService: TearFlowService = TearFlowService(),
+        membershipAccessService: MembershipAccessService = MembershipAccessService(),
         bookLibraryService: BookLibraryService = BookLibraryService(),
         preferencesStore: AppPreferencesStore = AppPreferencesStore(),
         purchaseStore: PurchaseStore = PurchaseStore()
@@ -29,6 +31,7 @@ final class AppDependencies: ObservableObject {
         self.dayContentService = dayContentService
         self.featuredAnniversaryService = featuredAnniversaryService
         self.tearFlowService = tearFlowService
+        self.membershipAccessService = membershipAccessService
         self.bookLibraryService = bookLibraryService
         self.preferencesStore = preferencesStore
         self.purchaseStore = purchaseStore

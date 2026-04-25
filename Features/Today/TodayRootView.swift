@@ -59,21 +59,45 @@ struct TodayRootView: View {
         min(1, (abs(dragTranslation.width) + abs(dragTranslation.height)) / 140)
     }
 
-    private var rewardProgress: Int {
-        states.first?.activityBookProgress ?? states.first?.completedPageCount ?? 0
-    }
-
     private var yearMonthText: String {
         let components = calendar.dateComponents([.year, .month], from: paperDate)
         return String(format: "%04d / %02d", components.year ?? 0, components.month ?? 0)
     }
 
+    private var membershipSnapshot: MembershipAccessSnapshot {
+        preferencesStore.currentMembershipSnapshot(
+            now: snapshot.currentDate,
+            accessService: dependencies.membershipAccessService
+        )
+    }
+
+    private var canUseTodayTear: Bool {
+        dependencies.membershipAccessService.canUseTodayTear(snapshot: membershipSnapshot)
+    }
+
+    private var canUseCatchUpTear: Bool {
+        dependencies.membershipAccessService.canUseCatchUpTear(snapshot: membershipSnapshot)
+    }
+
+    private var canUseEnhancedDateContent: Bool {
+        dependencies.membershipAccessService.canUseEnhancedDateContent(snapshot: membershipSnapshot)
+    }
+
+    private var canUseAnniversary: Bool {
+        dependencies.membershipAccessService.canUseAnniversary(snapshot: membershipSnapshot)
+    }
+
     var body: some View {
         AppScaffold {
-            if tearFlowSnapshot.status == .completedToday {
+            if canUseTodayTear == false {
+                lockedHeader
+                lockedStateCard
+            } else if tearFlowSnapshot.status == .catchUp && canUseCatchUpTear == false {
+                lockedHeader
+                catchUpLockedCard
+            } else if tearFlowSnapshot.status == .completedToday {
                 completedHeader
                 completedStateCard
-                rewardProgressCard
             } else {
                 todayHeader
 
@@ -83,6 +107,24 @@ struct TodayRootView: View {
 
                 paperCard
             }
+        }
+    }
+
+    private var lockedHeader: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("今天")
+                    .font(AppTheme.Typography.pageTitle)
+                    .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                Text("免费体验结束后，需要会员才能继续撕页")
+                    .font(AppTheme.Typography.pageSubtitle)
+                    .foregroundStyle(AppTheme.Colors.textTertiary)
+            }
+
+            Spacer(minLength: 12)
+
+            AppBadge("已锁定", tone: .warning)
         }
     }
 
@@ -216,16 +258,20 @@ struct TodayRootView: View {
                 .font(AppTheme.Typography.sectionTitle)
                 .foregroundStyle(AppTheme.Colors.textTertiary)
 
-            HStack(spacing: 8) {
-                ForEach(almanacGoodItems, id: \.self) { item in
-                    almanacTag(title: item, tone: .brand)
-                }
+            if canUseEnhancedDateContent {
+                HStack(spacing: 8) {
+                    ForEach(almanacGoodItems, id: \.self) { item in
+                        almanacTag(title: item, tone: .brand)
+                    }
 
-                ForEach(almanacAvoidItems, id: \.self) { item in
-                    almanacTag(title: item, tone: .muted)
-                }
+                    ForEach(almanacAvoidItems, id: \.self) { item in
+                        almanacTag(title: item, tone: .muted)
+                    }
 
-                Spacer(minLength: 0)
+                    Spacer(minLength: 0)
+                }
+            } else {
+                lockedInlineFeature("开通会员后可查看农历、节气、黄历与每日一句。")
             }
         }
         .padding(16)
@@ -247,22 +293,26 @@ struct TodayRootView: View {
                 .fill(AppTheme.Colors.divider)
                 .frame(height: 1)
 
-            Text("文案一句")
+            Text(canUseEnhancedDateContent ? "文案一句" : "会员内容")
                 .font(AppTheme.Typography.sectionTitle)
                 .foregroundStyle(AppTheme.Colors.textTertiary)
                 .padding(.top, 12)
 
-            Text(dayContent.quote.text)
-                .font(.system(size: 16, weight: .regular))
-                .foregroundStyle(AppTheme.Colors.textSecondary)
-                .lineSpacing(4)
+            if canUseEnhancedDateContent {
+                Text(dayContent.quote.text)
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundStyle(AppTheme.Colors.textSecondary)
+                    .lineSpacing(4)
+            } else {
+                lockedInlineFeature("会员可解锁每日一句、节气和传统节日内容。")
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
     private var anniversaryPanel: some View {
-        if let featuredAnniversary {
+        if canUseAnniversary, let featuredAnniversary {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("主倒数日")
@@ -297,7 +347,7 @@ struct TodayRootView: View {
                 RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
                     .stroke(AppTheme.Colors.primaryLight.opacity(0.22), lineWidth: 1)
             )
-        } else {
+        } else if canUseAnniversary {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("主倒数日")
@@ -332,6 +382,109 @@ struct TodayRootView: View {
                 RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
                     .stroke(AppTheme.Colors.primaryLight.opacity(0.22), lineWidth: 1)
             )
+        } else {
+            lockedInlineFeature("纪念日 / 倒数日管理是会员功能。")
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
+                        .fill(AppTheme.Colors.primaryLight.opacity(0.18))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
+                        .stroke(AppTheme.Colors.primaryLight.opacity(0.22), lineWidth: 1)
+                )
+        }
+    }
+
+    private var lockedStateCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("免费体验已结束")
+                .font(AppTheme.Typography.cardTitle)
+                .foregroundStyle(AppTheme.Colors.textPrimary)
+
+            Text("开通会员后可继续每天撕日历，并解锁完整日历、纪念日、农历节气、每日一句等功能。")
+                .font(AppTheme.Typography.body)
+                .foregroundStyle(AppTheme.Colors.textSecondary)
+
+            HStack(spacing: 10) {
+                Button {
+                    preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "basic_today_tear")
+                    router.showMembershipPaywall(source: "today_trial_expired")
+                } label: {
+                    Text("开通会员继续使用")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 52)
+                        .background(AppTheme.Colors.primary, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.buttonRadius, style: .continuous))
+                }
+                .buttonStyle(.plain)
+
+                Button("输入兑换码") {
+                    preferencesStore.recordEvent(name: "redeem_code_entry_click", detail: "today_trial_expired")
+                    router.showMembershipPaywall(source: "today_redeem_entry")
+                }
+                .font(AppTheme.Typography.label)
+                .foregroundStyle(AppTheme.Colors.textSecondary)
+            }
+        }
+        .padding(24)
+        .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous)
+                .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+        )
+        .shadow(color: AppTheme.Colors.shadow.opacity(0.85), radius: 28, x: 0, y: 12)
+    }
+
+    private var catchUpLockedCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("补撕功能是会员权益")
+                .font(AppTheme.Typography.cardTitle)
+                .foregroundStyle(AppTheme.Colors.textPrimary)
+
+            Text("免费体验期内只支持当天撕页。开通会员后可连续补撕漏掉的日期。")
+                .font(AppTheme.Typography.body)
+                .foregroundStyle(AppTheme.Colors.textSecondary)
+
+            Button {
+                preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "catch_up_tear")
+                router.showMembershipPaywall(source: "today_catch_up_locked")
+            } label: {
+                Text("开通会员")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+                    .background(AppTheme.Colors.primary, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.buttonRadius, style: .continuous))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(24)
+        .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous)
+                .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+        )
+        .shadow(color: AppTheme.Colors.shadow.opacity(0.85), radius: 28, x: 0, y: 12)
+    }
+
+    private func lockedInlineFeature(_ text: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "lock.fill")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(AppTheme.Colors.textTertiary)
+
+            Text(text)
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(AppTheme.Colors.textTertiary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "enhanced_content")
+            router.showMembershipPaywall(source: "today_locked_inline")
         }
     }
 
@@ -412,39 +565,6 @@ struct TodayRootView: View {
         .frame(height: 18)
     }
 
-    private var rewardProgressCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text("活动本进度")
-                    .font(AppTheme.Typography.sectionTitle)
-                    .foregroundStyle(AppTheme.Colors.textTertiary)
-                Spacer()
-                Text("\(rewardProgress) / 90 页")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(AppTheme.Colors.textSecondary)
-            }
-
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Capsule(style: .continuous)
-                        .fill(AppTheme.Colors.surfaceMuted)
-
-                    Capsule(style: .continuous)
-                        .fill(AppTheme.Colors.primary)
-                        .frame(width: proxy.size.width * CGFloat(min(1, Double(rewardProgress) / 90.0)))
-                }
-            }
-            .frame(height: 5)
-        }
-        .padding(18)
-        .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous)
-                .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
-        )
-        .shadow(color: AppTheme.Colors.shadow.opacity(0.6), radius: 24, x: 0, y: 10)
-    }
-
     private func errorBanner(_ message: String) -> some View {
         Text(message)
             .font(AppTheme.Typography.caption)
@@ -475,7 +595,11 @@ struct TodayRootView: View {
     }
 
     private var lunarLine: String {
-        "\(dayContent.lunarText.replacingOccurrences(of: "农历 ", with: "")) · \(dayContent.specialMoment.title)"
+        if canUseEnhancedDateContent {
+            return "\(dayContent.lunarText.replacingOccurrences(of: "农历 ", with: "")) · \(dayContent.specialMoment.title)"
+        }
+
+        return "免费体验期内先保留基础日期信息"
     }
 
     private var almanacGoodItems: [String] {
@@ -560,6 +684,18 @@ struct TodayRootView: View {
 
     private func performTearCompletion() {
         guard isTearAnimating == false else {
+            return
+        }
+
+        guard canUseTodayTear else {
+            preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "basic_today_tear")
+            router.showMembershipPaywall(source: "today_tap_locked")
+            return
+        }
+
+        if tearFlowSnapshot.status == .catchUp, canUseCatchUpTear == false {
+            preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "catch_up_tear")
+            router.showMembershipPaywall(source: "today_catch_up_locked")
             return
         }
 

@@ -8,7 +8,6 @@ struct AppRootView: View {
     @EnvironmentObject private var preferencesStore: AppPreferencesStore
 
     @Query private var states: [UserCalendarState]
-    @Query(sort: \CalendarBook.sortOrder) private var books: [CalendarBook]
 
     @State private var hasBootstrapped = false
     @State private var bootstrapError: String?
@@ -21,8 +20,6 @@ struct AppRootView: View {
                     TodayRootView()
                 case .calendar:
                     CalendarRootView()
-                case .books:
-                    BooksRootView()
                 case .profile:
                     ProfileRootView()
                 }
@@ -36,6 +33,7 @@ struct AppRootView: View {
         .background(AppTheme.Colors.background.ignoresSafeArea())
         .task {
             await bootstrapIfNeeded()
+            _ = preferencesStore.ensureTrialInitialized(now: dependencies.dateProvider.now())
             await dependencies.purchaseStore.prepare()
             await preferencesStore.refreshReminderAuthorizationStatus()
         }
@@ -83,11 +81,14 @@ struct AppRootView: View {
             return false
         }
 
-        return preferencesStore.onboardingStage == .welcome && state.completedPageCount == 0
+        return preferencesStore.onboardingStage == .welcome && state.lastTearOffDate == nil
     }
 
     private func welcomeOverlay(state: UserCalendarState) -> some View {
-        let defaultBook = books.first(where: { $0.slug == DefaultBookSeed.freeBookSlug }) ?? books.first
+        let membershipSnapshot = preferencesStore.currentMembershipSnapshot(
+            now: dependencies.dateProvider.now(),
+            accessService: dependencies.membershipAccessService
+        )
 
         return ZStack {
             Color.black.opacity(0.18)
@@ -96,11 +97,11 @@ struct AppRootView: View {
             VStack(alignment: .leading, spacing: 18) {
                 AppBadge("首次打开", tone: .info)
 
-                Text("先选一本默认日历本，再从今天开始撕下第一张。")
+                Text("先开始 15 天免费体验，再从今天撕下第一张。")
                     .font(.system(size: 24, weight: .bold))
                     .foregroundStyle(AppTheme.Colors.textPrimary)
 
-                Text("MVP 先默认使用免费本，后续你可以在「日历本」页切换其他主题。")
+                Text("免费体验期内可以使用基础每日撕页。开通会员后，再解锁日历视图、纪念日、完整日期内容和全部会员功能。")
                     .font(AppTheme.Typography.body)
                     .foregroundStyle(AppTheme.Colors.textSecondary)
 
@@ -120,23 +121,32 @@ struct AppRootView: View {
                         .overlay(alignment: .bottomTrailing) {
                             TornCorner(size: 28, color: AppTheme.Colors.surfaceSoft)
                         }
+                        .overlay {
+                            VStack(spacing: 6) {
+                                Text("试用")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(AppTheme.Colors.primary)
+                                Text("\(membershipSnapshot.remainingTrialDays)")
+                                    .font(.system(size: 30, weight: .bold))
+                                    .foregroundStyle(AppTheme.Colors.textPrimary)
+                                Text("天")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(AppTheme.Colors.textTertiary)
+                            }
+                        }
 
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(defaultBook?.title ?? "极简白")
+                        Text("免费体验")
                             .font(.system(size: 18, weight: .semibold))
                             .foregroundStyle(AppTheme.Colors.textPrimary)
 
-                        Text(defaultBook?.subtitle ?? "默认免费本")
+                        Text("剩余 \(membershipSnapshot.remainingTrialDays) 天，可先体验基础撕页。")
                             .font(AppTheme.Typography.caption)
                             .foregroundStyle(AppTheme.Colors.textTertiary)
                     }
                 }
 
                 Button {
-                    let previousBookSlug = state.selectedBookSlug
-                    let previousUpdatedAt = state.updatedAt
-
-                    state.selectedBookSlug = DefaultBookSeed.freeBookSlug
                     state.updatedAt = dependencies.dateProvider.now()
 
                     do {
@@ -146,12 +156,10 @@ struct AppRootView: View {
                         router.selectedTab = .today
                     } catch {
                         modelContext.rollback()
-                        state.selectedBookSlug = previousBookSlug
-                        state.updatedAt = previousUpdatedAt
-                        bootstrapError = "默认日历本保存失败: \(error.localizedDescription)"
+                        bootstrapError = "试用状态保存失败: \(error.localizedDescription)"
                     }
                 } label: {
-                    Text("从今天开始")
+                    Text("开始免费体验")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)

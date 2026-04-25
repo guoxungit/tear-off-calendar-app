@@ -13,6 +13,8 @@ struct AppSheetContainer: View {
             ReminderSettingsView()
         case .settingsCenter:
             SettingsRootView()
+        case let .membershipPaywall(source):
+            MembershipPaywallView(source: source)
         }
     }
 }

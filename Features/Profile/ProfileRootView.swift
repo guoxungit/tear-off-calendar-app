@@ -8,7 +8,6 @@ struct ProfileRootView: View {
 
     @Query(sort: \Anniversary.targetDate) private var anniversaries: [Anniversary]
     @Query private var states: [UserCalendarState]
-    @Query(sort: \CalendarBook.sortOrder) private var books: [CalendarBook]
     @Query(sort: \TearPageRecord.tornAt, order: .reverse) private var tearRecords: [TearPageRecord]
 
     private let calendar = Calendar.appGregorian
@@ -21,10 +20,10 @@ struct ProfileRootView: View {
         calendar.startOfDay(for: dependencies.dateProvider.now())
     }
 
-    private var rewardStatus: BookRewardStatus {
-        dependencies.bookLibraryService.rewardStatus(
-            state: state,
-            rewardBook: books.first(where: { $0.slug == DefaultBookSeed.rewardBookSlug })
+    private var membershipSnapshot: MembershipAccessSnapshot {
+        preferencesStore.currentMembershipSnapshot(
+            now: currentDate,
+            accessService: dependencies.membershipAccessService
         )
     }
 
@@ -95,15 +94,49 @@ struct ProfileRootView: View {
                 }
             }
 
-            HStack(spacing: 0) {
-                metricBlock(title: "累计撕页", value: "\(state?.completedPageCount ?? 0)", suffix: "天")
-                metricDivider
-                metricBlock(title: "连续撕页", value: "\(streakCount)", suffix: "天")
-                metricDivider
-                metricBlock(title: "活动本进度", value: "\(rewardStatus.progress)", suffix: "/ \(rewardStatus.total)")
+                HStack(spacing: 0) {
+                    metricBlock(title: "累计撕页", value: "\(state?.completedPageCount ?? 0)", suffix: "天")
+                    metricDivider
+                    metricBlock(title: "连续撕页", value: "\(streakCount)", suffix: "天")
+                    metricDivider
+                    metricBlock(
+                        title: membershipSnapshot.entitlement.isActive ? "会员状态" : "试用剩余",
+                        value: membershipStatusValue,
+                        suffix: membershipStatusSuffix
+                    )
             }
             .padding(14)
             .background(AppTheme.Colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+
+            Button {
+                router.showMembershipPaywall(source: "profile_membership_card")
+            } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(membershipCardTitle)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                        Text(membershipCardSubtitle)
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(AppTheme.Colors.textTertiary)
+                    }
+
+                    Spacer()
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(AppTheme.Colors.textTertiary)
+                }
+                .padding(.horizontal, 16)
+                .frame(height: 54)
+                .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+                )
+            }
+            .buttonStyle(.plain)
         }
         .padding(20)
         .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous))
@@ -150,7 +183,7 @@ struct ProfileRootView: View {
                 Spacer()
 
                 Button {
-                    router.showAnniversaryCenter()
+                    openAnniversaryCenter()
                 } label: {
                     Text("全部")
                         .font(AppTheme.Typography.label)
@@ -200,11 +233,59 @@ struct ProfileRootView: View {
         }
     }
 
+    private var membershipStatusValue: String {
+        if membershipSnapshot.entitlement.isActive {
+            return "已开通"
+        }
+
+        return "\(membershipSnapshot.remainingTrialDays)"
+    }
+
+    private var membershipStatusSuffix: String {
+        if membershipSnapshot.entitlement.isActive {
+            return "会员"
+        }
+
+        return "天"
+    }
+
+    private var membershipCardTitle: String {
+        if membershipSnapshot.entitlement.isActive {
+            if let expireAt = membershipSnapshot.entitlement.expireAt {
+                return "会员有效期至 \(AppDateFormatting.yearMonthDay.string(from: expireAt))"
+            }
+
+            return "会员已解锁"
+        }
+
+        if membershipSnapshot.isTrialActive {
+            return "免费体验剩余 \(membershipSnapshot.remainingTrialDays) 天"
+        }
+
+        return "免费体验已结束"
+    }
+
+    private var membershipCardSubtitle: String {
+        if membershipSnapshot.entitlement.isActive {
+            if membershipSnapshot.entitlement.source == .redeemCode {
+                return "来源：兑换码，已解锁全部功能。"
+            }
+
+            return "已解锁全部功能。"
+        }
+
+        if membershipSnapshot.isTrialActive {
+            return "开通会员后可继续使用完整撕页体验。"
+        }
+
+        return "开通会员后继续使用完整功能。"
+    }
+
     private func anniversaryRow(_ anniversary: Anniversary) -> some View {
         let delta = dayDelta(to: anniversary.targetDate)
 
         return Button {
-            router.showAnniversaryCenter()
+            openAnniversaryCenter()
         } label: {
             HStack(spacing: 12) {
                 Circle()
@@ -250,5 +331,14 @@ struct ProfileRootView: View {
             from: currentDate,
             to: calendar.startOfDay(for: targetDate)
         ).day ?? 0
+    }
+
+    private func openAnniversaryCenter() {
+        if dependencies.membershipAccessService.canUseAnniversary(snapshot: membershipSnapshot) {
+            router.showAnniversaryCenter()
+        } else {
+            preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "anniversary")
+            router.showMembershipPaywall(source: "profile_anniversary_locked")
+        }
     }
 }

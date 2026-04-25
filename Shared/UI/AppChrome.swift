@@ -35,7 +35,6 @@ struct AppBottomTabBar: View {
     private let items: [(AppTab, String, String)] = [
         (.today, "今天", "house"),
         (.calendar, "日历", "calendar"),
-        (.books, "日历本", "book.closed"),
         (.profile, "我的", "person")
     ]
 

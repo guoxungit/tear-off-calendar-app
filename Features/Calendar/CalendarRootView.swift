@@ -18,6 +18,8 @@ struct CalendarRootView: View {
     }
 
     @EnvironmentObject private var dependencies: AppDependencies
+    @EnvironmentObject private var router: AppRouter
+    @EnvironmentObject private var preferencesStore: AppPreferencesStore
 
     @Query private var states: [UserCalendarState]
     @Query(sort: \CalendarBook.sortOrder) private var books: [CalendarBook]
@@ -58,16 +60,28 @@ struct CalendarRootView: View {
         dependencies.dayContentService.makeContent(for: selectedDate)
     }
 
+    private var membershipSnapshot: MembershipAccessSnapshot {
+        preferencesStore.currentMembershipSnapshot(
+            now: snapshot.currentDate,
+            accessService: dependencies.membershipAccessService
+        )
+    }
+
     var body: some View {
         AppScaffold {
             header
-            displayModePicker
 
-            if displayMode == .month {
-                monthBoard
-                selectedInfoCard
+            if dependencies.membershipAccessService.canUseCalendarView(snapshot: membershipSnapshot) {
+                displayModePicker
+
+                if displayMode == .month {
+                    monthBoard
+                    selectedInfoCard
+                } else {
+                    yearBoard
+                }
             } else {
-                yearBoard
+                lockedStateCard
             }
         }
         .task {
@@ -135,6 +149,53 @@ struct CalendarRootView: View {
         }
         .padding(3)
         .background(AppTheme.Colors.surfaceMuted, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private var lockedStateCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            AppBadge("会员功能", tone: .warning)
+
+            Text("日历视图是会员功能")
+                .font(AppTheme.Typography.cardTitle)
+                .foregroundStyle(AppTheme.Colors.textPrimary)
+
+            Text("开通会员后可查看月视图、年视图和历史日期内容。")
+                .font(AppTheme.Typography.body)
+                .foregroundStyle(AppTheme.Colors.textSecondary)
+
+            Text(membershipSnapshot.isTrialActive ? "你仍在 15 天免费体验内，但日历视图需要会员解锁。" : "免费体验已结束，开通会员后可继续使用完整功能。")
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(AppTheme.Colors.textTertiary)
+
+            HStack(spacing: 10) {
+                Button {
+                    preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "calendar_view")
+                    router.showMembershipPaywall(source: "calendar_locked")
+                } label: {
+                    Text("开通会员")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 48)
+                        .background(AppTheme.Colors.primary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
+                .buttonStyle(.plain)
+
+                Button("输入兑换码") {
+                    preferencesStore.recordEvent(name: "redeem_code_entry_click", detail: "calendar_locked")
+                    router.showMembershipPaywall(source: "calendar_redeem_entry")
+                }
+                .font(AppTheme.Typography.label)
+                .foregroundStyle(AppTheme.Colors.textSecondary)
+            }
+        }
+        .padding(22)
+        .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous)
+                .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+        )
+        .shadow(color: AppTheme.Colors.shadow.opacity(0.7), radius: 28, x: 0, y: 12)
     }
 
     private var monthBoard: some View {

@@ -1,0 +1,58 @@
+import XCTest
+
+@testable import TearOffCalendar
+
+final class MembershipAccessServiceTests: XCTestCase {
+    func testTrialUserCanUseBasicTodayTearButCannotUseCalendarView() {
+        let service = MembershipAccessService(calendar: .appGregorian)
+        let currentDate = fixedDate(year: 2026, month: 4, day: 25)
+        let trialState = TrialState(
+            firstLaunchAt: fixedDate(year: 2026, month: 4, day: 20),
+            trialDays: 15,
+            trialExpireAt: fixedDate(year: 2026, month: 5, day: 4)
+        )
+        let snapshot = service.makeSnapshot(
+            entitlement: .empty,
+            trialState: trialState,
+            currentDate: currentDate
+        )
+
+        XCTAssertTrue(service.canUseTodayTear(snapshot: snapshot))
+        XCTAssertFalse(service.canUseCalendarView(snapshot: snapshot))
+        XCTAssertTrue(service.shouldShowPaywall(for: .calendarView, snapshot: snapshot))
+    }
+
+    func testMemberHasFullAccessEvenAfterTrialEnds() {
+        let service = MembershipAccessService(calendar: .appGregorian)
+        let snapshot = service.makeSnapshot(
+            entitlement: MembershipEntitlement(
+                hasAccess: true,
+                source: .subscriptionYearly,
+                startAt: fixedDate(year: 2026, month: 4, day: 1),
+                expireAt: fixedDate(year: 2027, month: 4, day: 1),
+                lastVerifiedAt: fixedDate(year: 2026, month: 4, day: 25)
+            ),
+            trialState: TrialState(
+                firstLaunchAt: fixedDate(year: 2026, month: 4, day: 1),
+                trialDays: 15,
+                trialExpireAt: fixedDate(year: 2026, month: 4, day: 15)
+            ),
+            currentDate: fixedDate(year: 2026, month: 4, day: 25)
+        )
+
+        XCTAssertTrue(service.hasFullAccess(snapshot: snapshot))
+        XCTAssertTrue(service.canUseCalendarView(snapshot: snapshot))
+        XCTAssertTrue(service.canUseCatchUpTear(snapshot: snapshot))
+    }
+
+    private func fixedDate(year: Int, month: Int, day: Int) -> Date {
+        var components = DateComponents()
+        components.calendar = .appGregorian
+        components.timeZone = Calendar.appGregorian.timeZone
+        components.year = year
+        components.month = month
+        components.day = day
+        components.hour = 12
+        return components.date.map { Calendar.appGregorian.startOfDay(for: $0) } ?? .distantPast
+    }
+}
