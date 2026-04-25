@@ -23,6 +23,10 @@ final class AppRouter: ObservableObject {
     func showMembershipPaywall(source: String) {
         presentedSheet = .membershipPaywall(source)
     }
+
+    func showRedeemCode(source: String) {
+        presentedSheet = .redeemCode(source)
+    }
 }
 
 enum AppTab: Hashable {
@@ -37,6 +41,7 @@ enum AppSheetDestination: Identifiable, Equatable {
     case reminderCenter
     case settingsCenter
     case membershipPaywall(String)
+    case redeemCode(String)
 
     var id: String {
         switch self {
@@ -50,6 +55,8 @@ enum AppSheetDestination: Identifiable, Equatable {
             return "settings-center"
         case let .membershipPaywall(source):
             return "membership-paywall-\(source)"
+        case let .redeemCode(source):
+            return "redeem-code-\(source)"
         }
     }
 }

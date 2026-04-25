@@ -181,11 +181,11 @@
 
 ### 6.3 兑换码
 
-- [ ] 新增 `RedeemCodeService`
-- [ ] 先支持 Mock
-- [ ] 预留服务端接口切换
-- [ ] 兑换成功后直接刷新 `MembershipEntitlement`
-- [ ] 错误提示覆盖：
+- [x] 新增 `RedeemCodeService`
+- [x] 先支持 Mock
+- [x] 预留服务端接口切换
+- [x] 兑换成功后直接刷新 `MembershipEntitlement`
+- [x] 错误提示覆盖：
   - 无效
   - 已使用
   - 已过期
@@ -194,8 +194,8 @@
 
 建议新增文件：
 
-- [ ] `Domain/Services/RedeemCodeService.swift`
-- [ ] `Features/Membership/RedeemCodeView.swift`
+- [x] `Domain/Services/RedeemCodeService.swift`
+- [x] `Features/Profile/RedeemCodeView.swift`
 
 ## 7. P1：删除旧奖励系统和旧权限依据
 
@@ -272,7 +272,7 @@
 - [ ] 新增试用期边界测试
 - [x] 新增会员权限矩阵测试
 - [ ] 新增订阅恢复测试
-- [ ] 新增兑换码错误分支测试
+- [x] 新增兑换码错误分支测试
 - [ ] 新增“第 16 天锁定撕页”测试
 - [ ] 新增“非会员不能补撕/不能进日历页/不能管理纪念日”测试
 
@@ -280,7 +280,7 @@
 
 - [x] `Tests/TearOffCalendarTests/MembershipAccessServiceTests.swift`
 - [ ] `Tests/TearOffCalendarTests/TrialStateTests.swift`
-- [ ] `Tests/TearOffCalendarTests/RedeemCodeServiceTests.swift`
+- [x] `Tests/TearOffCalendarTests/RedeemCodeServiceTests.swift`
 
 ## 9. 建议实施顺序
 
@@ -317,7 +317,7 @@
 ### Slice 4：订阅和兑换码
 
 - [x] StoreKit 改成月/年会员
-- [ ] 兑换码闭环
+- [x] 兑换码闭环
 
 ### Slice 5：清旧系统和做迁移
 

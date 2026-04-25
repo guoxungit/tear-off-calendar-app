@@ -10,6 +10,7 @@ final class AppDependencies: ObservableObject {
     let tearFlowService: TearFlowService
     let membershipAccessService: MembershipAccessService
     let themeAppearanceService: ThemeAppearanceService
+    let redeemCodeService: RedeemCodeService
     let preferencesStore: AppPreferencesStore
     let membershipStore: MembershipStore
 
@@ -22,6 +23,7 @@ final class AppDependencies: ObservableObject {
         tearFlowService: TearFlowService = TearFlowService(),
         membershipAccessService: MembershipAccessService = MembershipAccessService(),
         themeAppearanceService: ThemeAppearanceService = ThemeAppearanceService(),
+        redeemCodeService: RedeemCodeService = RedeemCodeService(),
         preferencesStore: AppPreferencesStore = AppPreferencesStore(),
         membershipStore: MembershipStore = MembershipStore()
     ) {
@@ -33,6 +35,7 @@ final class AppDependencies: ObservableObject {
         self.tearFlowService = tearFlowService
         self.membershipAccessService = membershipAccessService
         self.themeAppearanceService = themeAppearanceService
+        self.redeemCodeService = redeemCodeService
         self.preferencesStore = preferencesStore
         self.membershipStore = membershipStore
     }

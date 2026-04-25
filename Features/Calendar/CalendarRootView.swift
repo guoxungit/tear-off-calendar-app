@@ -182,8 +182,7 @@ struct CalendarRootView: View {
                 .buttonStyle(.plain)
 
                 Button("输入兑换码") {
-                    preferencesStore.recordEvent(name: "redeem_code_entry_click", detail: "calendar_locked")
-                    router.showMembershipPaywall(source: "calendar_redeem_entry")
+                    router.showRedeemCode(source: "calendar_locked")
                 }
                 .font(AppTheme.Typography.label)
                 .foregroundStyle(AppTheme.Colors.textSecondary)

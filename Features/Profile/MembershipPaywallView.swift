@@ -3,6 +3,7 @@ import SwiftUI
 struct MembershipPaywallView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var dependencies: AppDependencies
+    @EnvironmentObject private var router: AppRouter
     @EnvironmentObject private var membershipStore: MembershipStore
     @EnvironmentObject private var preferencesStore: AppPreferencesStore
 
@@ -94,8 +95,7 @@ struct MembershipPaywallView: View {
 
                     HStack {
                         Button("已有兑换码？立即兑换") {
-                            preferencesStore.recordEvent(name: "redeem_code_entry_click", detail: source)
-                            hintMessage = "兑换码提交流程下一步接入。"
+                            router.showRedeemCode(source: "paywall_\(source)")
                         }
                         .font(AppTheme.Typography.label)
                         .foregroundStyle(AppTheme.Colors.primary)

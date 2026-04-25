@@ -422,8 +422,7 @@ struct TodayRootView: View {
                 .buttonStyle(.plain)
 
                 Button("输入兑换码") {
-                    preferencesStore.recordEvent(name: "redeem_code_entry_click", detail: "today_trial_expired")
-                    router.showMembershipPaywall(source: "today_redeem_entry")
+                    router.showRedeemCode(source: "today_trial_expired")
                 }
                 .font(AppTheme.Typography.label)
                 .foregroundStyle(AppTheme.Colors.textSecondary)

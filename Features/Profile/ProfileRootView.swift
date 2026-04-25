@@ -74,6 +74,32 @@ struct ProfileRootView: View {
                     .frame(width: 32, height: 32)
             }
             .buttonStyle(.plain)
+
+            Button {
+                router.showRedeemCode(source: "profile_membership_card")
+            } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("兑换码入口")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                        Text("有福利码时可直接兑换会员权益。")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(AppTheme.Colors.textTertiary)
+                    }
+
+                    Spacer()
+
+                    Text("去兑换")
+                        .font(AppTheme.Typography.label)
+                        .foregroundStyle(AppTheme.Colors.primary)
+                }
+                .padding(.horizontal, 16)
+                .frame(height: 52)
+                .background(AppTheme.Colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            .buttonStyle(.plain)
         }
     }
 
