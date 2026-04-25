@@ -83,7 +83,8 @@
 建议修改：
 
 - [x] [`App/AppPreferencesStore.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/App/AppPreferencesStore.swift)
-- [ ] 或新建独立 `TrialStore`
+- [x] 或新建独立 `TrialStore`
+已采用 `AppPreferencesStore` 承载试用状态，不再单独拆 `TrialStore`。
 
 ### 3.2 今日页权限切层
 
@@ -94,8 +95,8 @@
 直接改造文件：
 
 - [x] [`Features/Today/TodayRootView.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Today/TodayRootView.swift)
-- [ ] [`Domain/Services/TearFlowService.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/Domain/Services/TearFlowService.swift)
-- [ ] [`Domain/Services/DayContentService.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/Domain/Services/DayContentService.swift)
+- [x] [`Domain/Services/TearFlowService.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/Domain/Services/TearFlowService.swift)
+- [x] [`Domain/Services/DayContentService.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/Domain/Services/DayContentService.swift)
 
 ### 3.3 我的页试用态
 
@@ -118,11 +119,11 @@
 - [x] 默认高亮年会员
 - [x] 展示兑换码入口
 - [x] 展示恢复购买
-- [ ] 展示协议/隐私/自动续费说明
+- [x] 展示协议/隐私/自动续费说明
 
 建议新增文件：
 
-- [ ] `Features/Membership/MembershipPaywallView.swift`
+- [x] `Features/Profile/MembershipPaywallView.swift`
 
 ### 4.2 全局入口打通
 
@@ -130,12 +131,12 @@
 - [x] 今日页锁定态进入会员页
 - [x] 日历页锁定态进入会员页
 - [x] 功能点击拦截进入会员页
-- [ ] 兑换失败引导重新进入会员页
+- [x] 兑换失败引导重新进入会员页
 
 建议修改：
 
-- [ ] [`App/AppRouter.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/App/AppRouter.swift)
-- [ ] [`App/AppSheetContainer.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/App/AppSheetContainer.swift)
+- [x] [`App/AppRouter.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/App/AppRouter.swift)
+- [x] [`App/AppSheetContainer.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/App/AppSheetContainer.swift)
 
 ## 5. P1：日历页和纪念日改为会员能力
 
@@ -147,7 +148,7 @@
 
 直接改造文件：
 
-- [ ] [`Features/Calendar/CalendarRootView.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Calendar/CalendarRootView.swift)
+- [x] [`Features/Calendar/CalendarRootView.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Calendar/CalendarRootView.swift)
 
 ### 5.2 纪念日
 
@@ -157,14 +158,14 @@
 
 直接改造文件：
 
-- [ ] [`Features/Profile/AnniversaryCenterView.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Profile/AnniversaryCenterView.swift)
+- [x] [`Features/Profile/AnniversaryCenterView.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Profile/AnniversaryCenterView.swift)
 
 ## 6. P1：订阅和兑换码服务重构
 
 ### 6.1 PurchaseStore -> MembershipStore
 
 - [x] 把 [`Domain/Services/PurchaseStore.swift`](/Users/guozhaoqi/Codex/可撕日历%20APP/Domain/Services/PurchaseStore.swift) 重构为 `MembershipStore`
-- [ ] 商品从“主题本”改为：
+- [x] 商品从“主题本”改为：
   - `membership_monthly`
   - `membership_yearly`
 - [x] 支持：
@@ -175,9 +176,9 @@
 
 ### 6.2 StoreKit 配置更新
 
-- [ ] 删除旧主题本商品
-- [ ] 更新 [`App/StoreKit/TearOffCalendar.storekit`](/Users/guozhaoqi/Codex/可撕日历%20APP/App/StoreKit/TearOffCalendar.storekit) 为双订阅商品
-- [ ] 保证 scheme 继续正确绑定 StoreKit Config
+- [x] 删除旧主题本商品
+- [x] 更新 [`App/StoreKit/TearOffCalendar.storekit`](/Users/guozhaoqi/Codex/可撕日历%20APP/App/StoreKit/TearOffCalendar.storekit) 为双订阅商品
+- [x] 保证 scheme 继续正确绑定 StoreKit Config
 
 ### 6.3 兑换码
 
@@ -201,10 +202,10 @@
 
 ### 7.1 旧字段退役
 
-- [ ] 从权限判断里移除 `completedPageCount`
-- [ ] 从权限判断里移除 `activityBookProgress`
-- [ ] 从权限判断里移除 `CalendarBook.isUnlocked`
-- [ ] 从权限判断里移除 `CalendarBook.isPurchased`
+- [x] 从权限判断里移除 `completedPageCount`
+- [x] 从权限判断里移除 `activityBookProgress`
+- [x] 从权限判断里移除 `CalendarBook.isUnlocked`
+- [x] 从权限判断里移除 `CalendarBook.isPurchased`
 
 ### 7.2 旧服务退役
 
@@ -218,8 +219,8 @@
 方案 A：保留主题
 
 - [x] `BookLibraryService` 改名为 `ThemeAppearanceService`
-- [ ] 主题入口移动到“我的 -> 外观主题”
-- [ ] 非会员点击会员主题时弹会员页
+- [x] 主题入口移动到“我的 -> 外观主题”
+- [x] 非会员点击会员主题时弹会员页
 
 方案 B：彻底移除主题
 
@@ -229,25 +230,26 @@
 
 建议：
 
-- [ ] 先选定 A 或 B，再开始重构，避免半删半留
+- [x] 先选定 A 或 B，再开始重构，避免半删半留
+已按方案 A 落地。
 
 ## 8. P2：迁移、埋点、回归
 
 ### 8.1 数据迁移
 
-- [ ] 老字段仍存在时不崩溃
-- [ ] 旧购买用户补偿会员权益
-- [ ] 启动时刷新会员状态
-- [ ] 本地缓存会员状态，避免离线闪退或空态
+- [x] 老字段仍存在时不崩溃
+- [x] 旧购买用户补偿会员权益
+- [x] 启动时刷新会员状态
+- [x] 本地缓存会员状态，避免离线闪退或空态
 
 建议新增：
 
-- [ ] `Domain/Services/MembershipMigrationService.swift`
+- [x] `Domain/Services/MembershipMigrationService.swift`
 
 ### 8.2 埋点改造
 
 - [x] 删除旧日历本购买和活动本埋点
-- [ ] 新增：
+- [x] 新增：
   - `trial_start`
   - `trial_expired`
   - `paywall_view`
@@ -269,17 +271,18 @@
 
 ### 8.3 测试
 
-- [ ] 新增试用期边界测试
+- [x] 新增试用期边界测试
 - [x] 新增会员权限矩阵测试
-- [ ] 新增订阅恢复测试
+- [x] 新增订阅恢复测试
 - [x] 新增兑换码错误分支测试
-- [ ] 新增“第 16 天锁定撕页”测试
-- [ ] 新增“非会员不能补撕/不能进日历页/不能管理纪念日”测试
+- [x] 新增“第 16 天锁定撕页”测试
+- [x] 新增“非会员不能补撕/不能进日历页/不能管理纪念日”测试
 
 建议新增测试文件：
 
 - [x] `Tests/TearOffCalendarTests/MembershipAccessServiceTests.swift`
-- [ ] `Tests/TearOffCalendarTests/TrialStateTests.swift`
+- [x] `Tests/TearOffCalendarTests/TrialStateTests.swift`
+- [x] `Tests/TearOffCalendarTests/MembershipStoreTests.swift`
 - [x] `Tests/TearOffCalendarTests/RedeemCodeServiceTests.swift`
 
 ## 9. 建议实施顺序
@@ -321,6 +324,6 @@
 
 ### Slice 5：清旧系统和做迁移
 
-- [ ] 删除旧奖励字段依赖
-- [ ] 数据迁移补偿
-- [ ] 完整回归测试
+- [x] 删除旧奖励字段依赖
+- [x] 数据迁移补偿
+- [x] 完整回归测试

@@ -13,7 +13,7 @@
           "locale" : "zh_CN"
         }
       ],
-      "productID" : "com.guozhaoqi.tearoffcalendar.book.summer",
+      "productID" : "membership_monthly",
       "referenceName" : "membership_monthly_local",
       "type" : "NonConsumable"
     },
@@ -28,7 +28,7 @@
           "locale" : "zh_CN"
         }
       ],
-      "productID" : "com.guozhaoqi.tearoffcalendar.book.comic",
+      "productID" : "membership_yearly",
       "referenceName" : "membership_yearly_local",
       "type" : "NonConsumable"
     }

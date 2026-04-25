@@ -3,19 +3,54 @@ import StoreKit
 
 @MainActor
 final class MembershipStore: ObservableObject {
+    struct EntitlementRecord: Equatable {
+        let productID: String
+        let purchaseDate: Date
+        let expirationDate: Date?
+    }
+
     @Published private(set) var productsByPlan: [MembershipPlan: Product] = [:]
     @Published private(set) var isLoading = false
     @Published private(set) var lastErrorMessage: String?
 
     private let productIDsByPlan: [MembershipPlan: String]
+    private let loadProducts: ([String]) async throws -> [Product]
+    private let syncPurchases: () async throws -> Void
+    private let fetchEntitlementRecords: () async -> [EntitlementRecord]
 
     init(
         productIDsByPlan: [MembershipPlan: String] = [
-            .monthly: "com.guozhaoqi.tearoffcalendar.book.summer",
-            .yearly: "com.guozhaoqi.tearoffcalendar.book.comic",
-        ]
+            .monthly: "membership_monthly",
+            .yearly: "membership_yearly",
+        ],
+        loadProducts: @escaping ([String]) async throws -> [Product] = { ids in
+            try await Product.products(for: ids)
+        },
+        syncPurchases: @escaping () async throws -> Void = {
+            try await AppStore.sync()
+        },
+        fetchEntitlementRecords: @escaping () async -> [EntitlementRecord] = {
+            var records: [EntitlementRecord] = []
+            for await result in Transaction.currentEntitlements {
+                guard case let .verified(transaction) = result else {
+                    continue
+                }
+
+                records.append(
+                    EntitlementRecord(
+                        productID: transaction.productID,
+                        purchaseDate: transaction.purchaseDate,
+                        expirationDate: transaction.expirationDate
+                    )
+                )
+            }
+            return records
+        }
     ) {
         self.productIDsByPlan = productIDsByPlan
+        self.loadProducts = loadProducts
+        self.syncPurchases = syncPurchases
+        self.fetchEntitlementRecords = fetchEntitlementRecords
     }
 
     func prepare() async {
@@ -27,7 +62,7 @@ final class MembershipStore: ObservableObject {
         defer { isLoading = false }
 
         do {
-            let products = try await Product.products(for: Array(productIDsByPlan.values))
+            let products = try await loadProducts(Array(productIDsByPlan.values))
             var resolved: [MembershipPlan: Product] = [:]
 
             for (plan, productID) in productIDsByPlan {
@@ -92,26 +127,61 @@ final class MembershipStore: ObservableObject {
 
     func restorePurchases(now: Date, preferencesStore: AppPreferencesStore) async -> Bool {
         do {
-            try await AppStore.sync()
+            try await syncPurchases()
         } catch {
             lastErrorMessage = "恢复购买失败：\(error.localizedDescription)"
             return false
         }
 
-        for await result in Transaction.currentEntitlements {
-            guard case let .verified(transaction) = result else {
-                continue
-            }
-
-            if let plan = plan(for: transaction.productID) {
-                applyEntitlement(from: transaction, fallbackPlan: plan, now: now, preferencesStore: preferencesStore)
-                lastErrorMessage = nil
-                return true
-            }
+        let records = await fetchEntitlementRecords()
+        if let record = records.first, let plan = plan(for: record.productID) {
+            applyEntitlement(
+                productID: record.productID,
+                purchaseDate: record.purchaseDate,
+                expirationDate: record.expirationDate,
+                fallbackPlan: plan,
+                now: now,
+                preferencesStore: preferencesStore
+            )
+            lastErrorMessage = nil
+            return true
         }
 
         lastErrorMessage = "未找到可恢复的会员订阅。"
         return false
+    }
+
+    func refreshEntitlement(now: Date, preferencesStore: AppPreferencesStore) async {
+        var resolvedEntitlement: MembershipEntitlement?
+
+        for record in await fetchEntitlementRecords() {
+            guard let plan = plan(for: record.productID) else {
+                continue
+            }
+
+            let source: MembershipSource = switch plan {
+            case .monthly:
+                .subscriptionMonthly
+            case .yearly:
+                .subscriptionYearly
+            }
+
+            resolvedEntitlement = MembershipEntitlement(
+                hasAccess: true,
+                source: source,
+                startAt: record.purchaseDate,
+                expireAt: record.expirationDate,
+                lastVerifiedAt: now
+            )
+            break
+        }
+
+        if let resolvedEntitlement {
+            preferencesStore.updateMembershipEntitlement(resolvedEntitlement)
+            lastErrorMessage = nil
+        } else if [.subscriptionMonthly, .subscriptionYearly].contains(preferencesStore.membershipEntitlement.source) {
+            preferencesStore.updateMembershipEntitlement(.empty)
+        }
     }
 
     private func plan(for productID: String) -> MembershipPlan? {
@@ -124,7 +194,25 @@ final class MembershipStore: ObservableObject {
         now: Date,
         preferencesStore: AppPreferencesStore
     ) {
-        let source: MembershipSource = switch plan(for: transaction.productID) ?? fallbackPlan {
+        applyEntitlement(
+            productID: transaction.productID,
+            purchaseDate: transaction.purchaseDate,
+            expirationDate: transaction.expirationDate,
+            fallbackPlan: fallbackPlan,
+            now: now,
+            preferencesStore: preferencesStore
+        )
+    }
+
+    private func applyEntitlement(
+        productID: String,
+        purchaseDate: Date,
+        expirationDate: Date?,
+        fallbackPlan: MembershipPlan,
+        now: Date,
+        preferencesStore: AppPreferencesStore
+    ) {
+        let source: MembershipSource = switch plan(for: productID) ?? fallbackPlan {
         case .monthly:
             .subscriptionMonthly
         case .yearly:
@@ -135,8 +223,8 @@ final class MembershipStore: ObservableObject {
             MembershipEntitlement(
                 hasAccess: true,
                 source: source,
-                startAt: transaction.purchaseDate,
-                expireAt: transaction.expirationDate,
+                startAt: purchaseDate,
+                expireAt: expirationDate,
                 lastVerifiedAt: now
             )
         )

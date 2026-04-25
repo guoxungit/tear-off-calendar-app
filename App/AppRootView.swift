@@ -34,6 +34,19 @@ struct AppRootView: View {
         .task {
             await bootstrapIfNeeded()
             _ = preferencesStore.ensureTrialInitialized(now: dependencies.dateProvider.now())
+            await dependencies.membershipStore.refreshEntitlement(
+                now: dependencies.dateProvider.now(),
+                preferencesStore: preferencesStore
+            )
+            do {
+                _ = try dependencies.membershipMigrationService.migrateIfNeeded(
+                    modelContext: modelContext,
+                    preferencesStore: preferencesStore,
+                    now: dependencies.dateProvider.now()
+                )
+            } catch {
+                bootstrapError = "会员迁移失败: \(error.localizedDescription)"
+            }
             await dependencies.membershipStore.prepare()
             await preferencesStore.refreshReminderAuthorizationStatus()
         }

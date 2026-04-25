@@ -45,6 +45,40 @@ final class MembershipAccessServiceTests: XCTestCase {
         XCTAssertTrue(service.canUseCatchUpTear(snapshot: snapshot))
     }
 
+    func testTrialExpiresOnDaySixteenAndLocksTodayTear() {
+        let service = MembershipAccessService(calendar: .appGregorian)
+        let snapshot = service.makeSnapshot(
+            entitlement: .empty,
+            trialState: TrialState(
+                firstLaunchAt: fixedDate(year: 2026, month: 4, day: 1),
+                trialDays: 15,
+                trialExpireAt: fixedDate(year: 2026, month: 4, day: 15)
+            ),
+            currentDate: fixedDate(year: 2026, month: 4, day: 16)
+        )
+
+        XCTAssertFalse(service.canUseTodayTear(snapshot: snapshot))
+        XCTAssertFalse(service.isTrialActive(snapshot: snapshot))
+        XCTAssertTrue(service.shouldShowPaywall(for: .basicTodayTear, snapshot: snapshot))
+    }
+
+    func testTrialUserCannotUseCatchUpAnniversaryOrEnhancedContent() {
+        let service = MembershipAccessService(calendar: .appGregorian)
+        let snapshot = service.makeSnapshot(
+            entitlement: .empty,
+            trialState: TrialState(
+                firstLaunchAt: fixedDate(year: 2026, month: 4, day: 10),
+                trialDays: 15,
+                trialExpireAt: fixedDate(year: 2026, month: 4, day: 24)
+            ),
+            currentDate: fixedDate(year: 2026, month: 4, day: 20)
+        )
+
+        XCTAssertFalse(service.canUseCatchUpTear(snapshot: snapshot))
+        XCTAssertFalse(service.canUseAnniversary(snapshot: snapshot))
+        XCTAssertFalse(service.canUseEnhancedDateContent(snapshot: snapshot))
+    }
+
     private func fixedDate(year: Int, month: Int, day: Int) -> Date {
         var components = DateComponents()
         components.calendar = .appGregorian

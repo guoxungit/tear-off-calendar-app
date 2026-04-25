@@ -17,6 +17,8 @@ struct AppSheetContainer: View {
             MembershipPaywallView(source: source)
         case let .redeemCode(source):
             RedeemCodeView(source: source)
+        case .themeCenter:
+            ThemeCenterView()
         }
     }
 }

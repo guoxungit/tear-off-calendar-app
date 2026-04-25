@@ -9,6 +9,7 @@ struct ProfileRootView: View {
     @Query(sort: \Anniversary.targetDate) private var anniversaries: [Anniversary]
     @Query private var states: [UserCalendarState]
     @Query(sort: \TearPageRecord.tornAt, order: .reverse) private var tearRecords: [TearPageRecord]
+    @Query(sort: \CalendarBook.sortOrder) private var books: [CalendarBook]
 
     private let calendar = Calendar.appGregorian
 
@@ -94,6 +95,37 @@ struct ProfileRootView: View {
                     Text("去兑换")
                         .font(AppTheme.Typography.label)
                         .foregroundStyle(AppTheme.Colors.primary)
+                }
+                .padding(.horizontal, 16)
+                .frame(height: 52)
+                .background(AppTheme.Colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                if membershipSnapshot.entitlement.isActive {
+                    router.showThemeCenter()
+                } else {
+                    preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "appearance_theme")
+                    router.showMembershipPaywall(source: "profile_theme_locked")
+                }
+            } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("外观主题")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                        Text(themeCardSubtitle)
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(AppTheme.Colors.textTertiary)
+                    }
+
+                    Spacer()
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(AppTheme.Colors.textTertiary)
                 }
                 .padding(.horizontal, 16)
                 .frame(height: 52)
@@ -366,5 +398,17 @@ struct ProfileRootView: View {
             preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "anniversary")
             router.showMembershipPaywall(source: "profile_anniversary_locked")
         }
+    }
+
+    private var themeCardSubtitle: String {
+        let currentThemeTitle = state.flatMap { currentState in
+            books.first(where: { $0.slug == currentState.selectedBookSlug })?.title
+        } ?? "初始化主题"
+
+        if membershipSnapshot.entitlement.isActive {
+            return "当前：\(currentThemeTitle)，可切换全部主题。"
+        }
+
+        return "当前：\(currentThemeTitle)，开通会员可解锁更多主题。"
     }
 }

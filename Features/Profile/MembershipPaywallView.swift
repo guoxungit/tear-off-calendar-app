@@ -115,6 +115,17 @@ struct MembershipPaywallView: View {
                     Text("入口来源：\(source)")
                         .font(AppTheme.Typography.caption)
                         .foregroundStyle(AppTheme.Colors.textTertiary)
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("自动续费说明")
+                            .font(AppTheme.Typography.sectionTitle)
+                            .foregroundStyle(AppTheme.Colors.textTertiary)
+
+                        Text("订阅将在到期前自动续费，可在系统订阅设置中随时关闭。继续即代表你同意会员服务条款与隐私说明。")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(AppTheme.Colors.textSecondary)
+                            .lineSpacing(3)
+                    }
                 }
 
                 Color.clear.frame(height: 12)

@@ -11,6 +11,7 @@ final class AppDependencies: ObservableObject {
     let membershipAccessService: MembershipAccessService
     let themeAppearanceService: ThemeAppearanceService
     let redeemCodeService: RedeemCodeService
+    let membershipMigrationService: MembershipMigrationService
     let preferencesStore: AppPreferencesStore
     let membershipStore: MembershipStore
 
@@ -24,6 +25,7 @@ final class AppDependencies: ObservableObject {
         membershipAccessService: MembershipAccessService = MembershipAccessService(),
         themeAppearanceService: ThemeAppearanceService = ThemeAppearanceService(),
         redeemCodeService: RedeemCodeService = RedeemCodeService(),
+        membershipMigrationService: MembershipMigrationService = MembershipMigrationService(),
         preferencesStore: AppPreferencesStore = AppPreferencesStore(),
         membershipStore: MembershipStore = MembershipStore()
     ) {
@@ -36,6 +38,7 @@ final class AppDependencies: ObservableObject {
         self.membershipAccessService = membershipAccessService
         self.themeAppearanceService = themeAppearanceService
         self.redeemCodeService = redeemCodeService
+        self.membershipMigrationService = membershipMigrationService
         self.preferencesStore = preferencesStore
         self.membershipStore = membershipStore
     }
