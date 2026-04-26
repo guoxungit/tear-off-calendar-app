@@ -9,7 +9,9 @@ struct DayContent: Equatable {
     let monthYearText: String
     let monthDayText: String
     let lunarText: String
+    let lunarDayText: String
     let specialMoment: DaySpecialMoment
+    let holiday: DayHolidayInfo?
     let almanac: DayAlmanac
     let quote: DailyQuote
 }
@@ -40,6 +42,28 @@ enum DaySpecialMomentKind: Equatable {
 struct DayAlmanac: Equatable {
     let good: String
     let avoid: String
+}
+
+struct DayHolidayInfo: Equatable {
+    let name: String
+    let isOffDay: Bool
+
+    var badgeText: String {
+        isOffDay ? "休" : "班"
+    }
+
+    var shortName: String {
+        let compact = name
+            .replacingOccurrences(of: "节", with: "")
+            .replacingOccurrences(of: "、", with: "")
+            .replacingOccurrences(of: ",", with: "")
+
+        return compact.count > 3 ? String(compact.prefix(3)) : compact
+    }
+
+    var detail: String {
+        isOffDay ? "\(name)假期安排，今天为法定休息日。" : "\(name)调休安排，今天需要上班。"
+    }
 }
 
 struct DailyQuote: Equatable {

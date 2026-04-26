@@ -56,7 +56,7 @@ struct MembershipAccessService {
     }
 
     func canUseCalendarView(snapshot: MembershipAccessSnapshot) -> Bool {
-        hasFullAccess(snapshot: snapshot)
+        hasFullAccess(snapshot: snapshot) || isTrialActive(snapshot: snapshot)
     }
 
     func canUseAnniversary(snapshot: MembershipAccessSnapshot) -> Bool {
@@ -64,7 +64,7 @@ struct MembershipAccessService {
     }
 
     func canUseEnhancedDateContent(snapshot: MembershipAccessSnapshot) -> Bool {
-        hasFullAccess(snapshot: snapshot)
+        hasFullAccess(snapshot: snapshot) || isTrialActive(snapshot: snapshot)
     }
 
     func canUseCatchUpTear(snapshot: MembershipAccessSnapshot) -> Bool {

@@ -23,6 +23,8 @@ final class ContentEngineTests: XCTestCase {
         XCTAssertTrue(content.lunarText.hasPrefix("农历 "))
         XCTAssertEqual(content.specialMoment.kind, .festival)
         XCTAssertEqual(content.specialMoment.title, "国庆节")
+        XCTAssertEqual(content.holiday?.name, "国庆节")
+        XCTAssertEqual(content.holiday?.isOffDay, true)
         XCTAssertFalse(content.almanac.good.isEmpty)
         XCTAssertFalse(content.almanac.avoid.isEmpty)
     }
@@ -54,6 +56,24 @@ final class ContentEngineTests: XCTestCase {
 
         XCTAssertEqual(first, second)
         XCTAssertFalse(first.text.isEmpty)
+    }
+
+    func testDayContentFormatsRealLunarTextAndShortLabel() {
+        let service = DayContentService(calendar: calendar)
+        let content = service.makeContent(for: fixedDate(year: 2026, month: 4, day: 24))
+
+        XCTAssertEqual(content.lunarText, "农历 丙午年三月初八")
+        XCTAssertEqual(content.lunarDayText, "初八")
+        XCTAssertNil(content.holiday)
+    }
+
+    func testDayContentRecognizesMakeUpWorkdayFromHolidayData() {
+        let service = DayContentService(calendar: calendar)
+        let content = service.makeContent(for: fixedDate(year: 2026, month: 1, day: 4))
+
+        XCTAssertEqual(content.holiday?.name, "元旦")
+        XCTAssertEqual(content.holiday?.isOffDay, false)
+        XCTAssertEqual(content.specialMoment.title, "元旦")
     }
 
     func testFeaturedAnniversaryPrefersPinnedUpcomingDate() {

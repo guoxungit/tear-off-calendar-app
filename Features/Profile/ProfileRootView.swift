@@ -54,6 +54,7 @@ struct ProfileRootView: View {
         AppScaffold {
             header
             userCard
+            themeEntryCard
             anniversariesCard
         }
     }
@@ -73,63 +74,6 @@ struct ProfileRootView: View {
                     .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(AppTheme.Colors.textSecondary)
                     .frame(width: 32, height: 32)
-            }
-            .buttonStyle(.plain)
-
-            Button {
-                router.showRedeemCode(source: "profile_membership_card")
-            } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("兑换码入口")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(AppTheme.Colors.textPrimary)
-
-                        Text("有福利码时可直接兑换会员权益。")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(AppTheme.Colors.textTertiary)
-                    }
-
-                    Spacer()
-
-                    Text("去兑换")
-                        .font(AppTheme.Typography.label)
-                        .foregroundStyle(AppTheme.Colors.primary)
-                }
-                .padding(.horizontal, 16)
-                .frame(height: 52)
-                .background(AppTheme.Colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            }
-            .buttonStyle(.plain)
-
-            Button {
-                if membershipSnapshot.entitlement.isActive {
-                    router.showThemeCenter()
-                } else {
-                    preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "appearance_theme")
-                    router.showMembershipPaywall(source: "profile_theme_locked")
-                }
-            } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("外观主题")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(AppTheme.Colors.textPrimary)
-
-                        Text(themeCardSubtitle)
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(AppTheme.Colors.textTertiary)
-                    }
-
-                    Spacer()
-
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(AppTheme.Colors.textTertiary)
-                }
-                .padding(.horizontal, 16)
-                .frame(height: 52)
-                .background(AppTheme.Colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
             .buttonStyle(.plain)
         }
@@ -203,6 +147,44 @@ struct ProfileRootView: View {
                 .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
         )
         .shadow(color: AppTheme.Colors.shadow.opacity(0.85), radius: 32, x: 0, y: 12)
+    }
+
+    private var themeEntryCard: some View {
+        Button {
+            if membershipSnapshot.entitlement.isActive {
+                router.showThemeCenter()
+            } else {
+                preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "appearance_theme")
+                router.showMembershipPaywall(source: "profile_theme_locked")
+            }
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("外观主题")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                    Text(themeCardSubtitle)
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Colors.textTertiary)
+                }
+
+                Spacer()
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(AppTheme.Colors.textTertiary)
+            }
+            .padding(.horizontal, 18)
+            .frame(height: 56)
+            .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+            )
+            .shadow(color: AppTheme.Colors.shadow.opacity(0.55), radius: 24, x: 0, y: 10)
+        }
+        .buttonStyle(.plain)
     }
 
     private func metricBlock(title: String, value: String, suffix: String) -> some View {

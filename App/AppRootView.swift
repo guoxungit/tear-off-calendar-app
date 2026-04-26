@@ -110,11 +110,11 @@ struct AppRootView: View {
             VStack(alignment: .leading, spacing: 18) {
                 AppBadge("首次打开", tone: .info)
 
-                Text("先开始 15 天免费体验，再从今天撕下第一张。")
+                Text("获得15天免费体验会员，亲手撕掉今天的日历吧。")
                     .font(.system(size: 24, weight: .bold))
                     .foregroundStyle(AppTheme.Colors.textPrimary)
 
-                Text("免费体验期内可以使用基础每日撕页。开通会员后，再解锁日历视图、纪念日、完整日期内容和全部会员功能。")
+                Text("免费体验期内可使用今日撕页、日历浏览，以及简版黄历和每日一句。开通会员后，再解锁纪念日、补撕、主题和全部会员功能。")
                     .font(AppTheme.Typography.body)
                     .foregroundStyle(AppTheme.Colors.textSecondary)
 

@@ -3,7 +3,7 @@ import XCTest
 @testable import TearOffCalendar
 
 final class MembershipAccessServiceTests: XCTestCase {
-    func testTrialUserCanUseBasicTodayTearButCannotUseCalendarView() {
+    func testTrialUserCanUseBasicTodayTearAndCalendarView() {
         let service = MembershipAccessService(calendar: .appGregorian)
         let currentDate = fixedDate(year: 2026, month: 4, day: 25)
         let trialState = TrialState(
@@ -18,8 +18,9 @@ final class MembershipAccessServiceTests: XCTestCase {
         )
 
         XCTAssertTrue(service.canUseTodayTear(snapshot: snapshot))
-        XCTAssertFalse(service.canUseCalendarView(snapshot: snapshot))
-        XCTAssertTrue(service.shouldShowPaywall(for: .calendarView, snapshot: snapshot))
+        XCTAssertTrue(service.canUseCalendarView(snapshot: snapshot))
+        XCTAssertTrue(service.canUseEnhancedDateContent(snapshot: snapshot))
+        XCTAssertFalse(service.shouldShowPaywall(for: .calendarView, snapshot: snapshot))
     }
 
     func testMemberHasFullAccessEvenAfterTrialEnds() {
@@ -76,7 +77,7 @@ final class MembershipAccessServiceTests: XCTestCase {
 
         XCTAssertFalse(service.canUseCatchUpTear(snapshot: snapshot))
         XCTAssertFalse(service.canUseAnniversary(snapshot: snapshot))
-        XCTAssertFalse(service.canUseEnhancedDateContent(snapshot: snapshot))
+        XCTAssertTrue(service.canUseEnhancedDateContent(snapshot: snapshot))
     }
 
     private func fixedDate(year: Int, month: Int, day: Int) -> Date {

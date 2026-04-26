@@ -3,22 +3,38 @@ import Foundation
 struct DayContentService {
     private let calendar: Calendar
     private let chineseCalendar: Calendar
+    private let holidayDataProvider: HolidayDataProvider
+    private let lunarYearFormatter: DateFormatter
 
-    init(calendar: Calendar = .appGregorian) {
+    init(
+        calendar: Calendar = .appGregorian,
+        holidayDataProvider: HolidayDataProvider = HolidayDataProvider()
+    ) {
         self.calendar = calendar
+        self.holidayDataProvider = holidayDataProvider
 
         var chineseCalendar = Calendar(identifier: .chinese)
         chineseCalendar.locale = Locale(identifier: "zh_Hans_CN")
         chineseCalendar.timeZone = calendar.timeZone
         self.chineseCalendar = chineseCalendar
+
+        let lunarYearFormatter = DateFormatter()
+        lunarYearFormatter.calendar = chineseCalendar
+        lunarYearFormatter.locale = Locale(identifier: "zh_Hans_CN")
+        lunarYearFormatter.timeZone = calendar.timeZone
+        lunarYearFormatter.dateFormat = "U"
+        self.lunarYearFormatter = lunarYearFormatter
     }
 
     func makeContent(for date: Date) -> DayContent {
         let normalizedDate = calendar.startOfDay(for: date)
         let components = calendar.dateComponents([.year, .month, .day], from: normalizedDate)
+        let dayKey = CalendarDay.dayKey(for: normalizedDate, calendar: calendar)
         let ordinalDay = calendar.ordinality(of: .day, in: .year, for: normalizedDate) ?? 1
         let almanacIndex = max(0, (ordinalDay - 1) % Self.almanacPairs.count)
         let quoteIndex = max(0, (ordinalDay - 1) % Self.quotes.count)
+        let lunarInfo = lunarInfo(for: normalizedDate)
+        let holiday = holidayDataProvider.holiday(forDayKey: dayKey)
 
         return DayContent(
             date: normalizedDate,
@@ -28,8 +44,10 @@ struct DayContentService {
             yearText: yearText(for: components.year ?? 0),
             monthYearText: AppDateFormatting.monthYear.string(from: normalizedDate),
             monthDayText: AppDateFormatting.monthDay.string(from: normalizedDate),
-            lunarText: lunarText(for: normalizedDate),
-            specialMoment: specialMoment(for: normalizedDate),
+            lunarText: lunarInfo.fullText,
+            lunarDayText: lunarInfo.shortText,
+            specialMoment: specialMoment(for: normalizedDate, holiday: holiday),
+            holiday: holiday,
             almanac: DayAlmanac(
                 good: Self.almanacPairs[almanacIndex].good,
                 avoid: Self.almanacPairs[almanacIndex].avoid
@@ -52,18 +70,30 @@ struct DayContentService {
         return monthNames[index]
     }
 
-    private func lunarText(for date: Date) -> String {
+    private func lunarInfo(for date: Date) -> (fullText: String, shortText: String) {
         let components = chineseCalendar.dateComponents([.month, .day, .isLeapMonth], from: date)
         let monthIndex = max(1, min(12, components.month ?? 1)) - 1
         let dayIndex = max(1, min(30, components.day ?? 1)) - 1
         let leapPrefix = (components.isLeapMonth ?? false) ? "闰" : ""
+        let monthText = "\(leapPrefix)\(Self.lunarMonthNames[monthIndex])"
+        let dayText = Self.lunarDayNames[dayIndex]
+        let shortText = (components.day ?? 1) == 1 ? monthText : dayText
+        let lunarYearText = lunarYearFormatter.string(from: date)
 
-        return "农历 \(leapPrefix)\(Self.lunarMonthNames[monthIndex])\(Self.lunarDayNames[dayIndex])"
+        return ("农历 \(lunarYearText)年\(monthText)\(dayText)", shortText)
     }
 
-    private func specialMoment(for date: Date) -> DaySpecialMoment {
+    private func specialMoment(for date: Date, holiday: DayHolidayInfo?) -> DaySpecialMoment {
         let solar = calendar.dateComponents([.month, .day], from: date)
         let solarKey = Self.key(month: solar.month, day: solar.day)
+
+        if let holiday {
+            return DaySpecialMoment(
+                kind: .festival,
+                title: holiday.name,
+                detail: holiday.detail
+            )
+        }
 
         if let solarTerm = Self.solarTerms[solarKey] {
             return DaySpecialMoment(

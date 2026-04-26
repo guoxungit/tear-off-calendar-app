@@ -265,6 +265,7 @@ struct CalendarRootView: View {
         let isSelected = calendar.isDate(date, inSameDayAs: selectedDate)
         let isToday = calendar.isDate(date, inSameDayAs: currentDate)
         let day = calendar.component(.day, from: date)
+        let dayContent = dependencies.dayContentService.makeContent(for: date)
 
         return Button {
             selectedDate = date
@@ -276,17 +277,31 @@ struct CalendarRootView: View {
                     .frame(width: 32, height: 32)
                     .background(dayBackground(for: status, isSelected: isSelected))
 
-                if status == .completed {
+                if let holiday = dayContent.holiday {
+                    Text(holiday.shortName)
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.72)
+                        .frame(maxWidth: .infinity)
+                } else if dayContent.lunarDayText.isEmpty == false {
+                    Text(dayContent.lunarDayText)
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundStyle(AppTheme.Colors.textTertiary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.72)
+                        .frame(maxWidth: .infinity)
+                } else if status == .completed {
                     Circle()
                         .fill(AppTheme.Colors.primary)
                         .frame(width: 4, height: 4)
                 } else {
                     Color.clear
-                        .frame(width: 4, height: 4)
+                        .frame(height: 10)
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 44)
+            .frame(height: 52)
             .opacity(status == .future ? 0.45 : 1)
         }
         .buttonStyle(.plain)
@@ -331,7 +346,7 @@ struct CalendarRootView: View {
                         .font(AppTheme.Typography.cardTitle)
                         .foregroundStyle(AppTheme.Colors.textPrimary)
 
-                    Text("\(selectedDayContent.lunarText)  \(selectedDayContent.specialMoment.title)")
+                    Text(selectedMetadataLine)
                         .font(AppTheme.Typography.caption)
                         .foregroundStyle(AppTheme.Colors.textTertiary)
                 }
@@ -472,11 +487,25 @@ struct CalendarRootView: View {
     }
 
     private var infoTags: [(title: String, color: Color)] {
-        [
+        var tags: [(title: String, color: Color)] = [
             (splitAlmanac(selectedDayContent.almanac.good).first ?? "整理", AppTheme.Colors.success),
             (splitAlmanac(selectedDayContent.almanac.good).dropFirst().first ?? "记录", AppTheme.Colors.success),
             (splitAlmanac(selectedDayContent.almanac.avoid).first ?? "拖延", AppTheme.Colors.warning)
         ]
+
+        if let holiday = selectedDayContent.holiday {
+            tags.insert((holiday.badgeText + holiday.shortName, holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary), at: 0)
+        }
+
+        return tags
+    }
+
+    private var selectedMetadataLine: String {
+        if let holiday = selectedDayContent.holiday {
+            return "\(selectedDayContent.lunarText)  ·  \(holiday.name)"
+        }
+
+        return "\(selectedDayContent.lunarText)  ·  \(selectedDayContent.specialMoment.title)"
     }
 
     private func splitAlmanac(_ text: String) -> [String] {
