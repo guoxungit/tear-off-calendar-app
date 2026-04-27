@@ -28,6 +28,21 @@ struct ProfileRootView: View {
         )
     }
 
+    private var currentBook: CalendarBook? {
+        guard let slug = state?.selectedBookSlug else {
+            return books.first
+        }
+
+        return books.first(where: { $0.slug == slug }) ?? books.first
+    }
+
+    private var featuredAnniversary: FeaturedAnniversary? {
+        dependencies.featuredAnniversaryService.selectFeaturedAnniversary(
+            from: anniversaries,
+            on: currentDate
+        )
+    }
+
     private var streakCount: Int {
         let dayKeys = Set(tearRecords.map(\.dayKey))
         var cursor = state?.lastTearOffDate.map { calendar.startOfDay(for: $0) } ?? currentDate
@@ -53,8 +68,8 @@ struct ProfileRootView: View {
     var body: some View {
         AppScaffold {
             header
-            userCard
-            themeEntryCard
+            overviewCard
+            themePreviewCard
             anniversariesCard
         }
     }
@@ -79,41 +94,44 @@ struct ProfileRootView: View {
         }
     }
 
-    private var userCard: some View {
+    private var overviewCard: some View {
         VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 14) {
-                ProfileLeafAvatar()
-                    .frame(width: 48, height: 48)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("小确幸")
-                        .font(.system(size: 18, weight: .semibold))
+            HStack(alignment: .top, spacing: 14) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("这本日历，已经被你亲手留下 \(state?.completedPageCount ?? 0) 页。")
+                        .font(.system(size: 22, weight: .semibold))
                         .foregroundStyle(AppTheme.Colors.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                    Text("每一天都值得撕掉的记念")
-                        .font(.system(size: 13, weight: .regular))
-                        .foregroundStyle(AppTheme.Colors.textTertiary)
+                    Text(profileLeadCopy)
+                        .font(AppTheme.Typography.body)
+                        .foregroundStyle(AppTheme.Colors.textSecondary)
                 }
+
+                Spacer(minLength: 12)
+
+                AppBadge(membershipStatusBadge, tone: membershipSnapshot.entitlement.isActive ? .success : .brand)
             }
 
-                HStack(spacing: 0) {
-                    metricBlock(title: "累计撕页", value: "\(state?.completedPageCount ?? 0)", suffix: "天")
-                    metricDivider
-                    metricBlock(title: "连续撕页", value: "\(streakCount)", suffix: "天")
-                    metricDivider
-                    metricBlock(
-                        title: membershipSnapshot.entitlement.isActive ? "会员状态" : "试用剩余",
-                        value: membershipStatusValue,
-                        suffix: membershipStatusSuffix
-                    )
+            HStack(spacing: 12) {
+                statusMetricCard(title: "累计撕页", value: "\(state?.completedPageCount ?? 0)", suffix: "页")
+                statusMetricCard(title: "连续记录", value: "\(streakCount)", suffix: "天")
+                statusMetricCard(title: membershipMetricTitle, value: membershipMetricValue, suffix: membershipMetricSuffix)
             }
-            .padding(14)
-            .background(AppTheme.Colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
 
             Button {
                 router.showMembershipPaywall(source: "profile_membership_card")
             } label: {
-                HStack {
+                HStack(spacing: 12) {
+                    Circle()
+                        .fill(AppTheme.Colors.primarySoft)
+                        .frame(width: 40, height: 40)
+                        .overlay {
+                            Image(systemName: membershipSnapshot.entitlement.isActive ? "sparkles" : "hourglass")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(AppTheme.Colors.primary)
+                        }
+
                     VStack(alignment: .leading, spacing: 4) {
                         Text(membershipCardTitle)
                             .font(.system(size: 15, weight: .semibold))
@@ -122,6 +140,7 @@ struct ProfileRootView: View {
                         Text(membershipCardSubtitle)
                             .font(AppTheme.Typography.caption)
                             .foregroundStyle(AppTheme.Colors.textTertiary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
 
                     Spacer()
@@ -131,16 +150,12 @@ struct ProfileRootView: View {
                         .foregroundStyle(AppTheme.Colors.textTertiary)
                 }
                 .padding(.horizontal, 16)
-                .frame(height: 54)
-                .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
-                )
+                .padding(.vertical, 14)
+                .background(AppTheme.Colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
             .buttonStyle(.plain)
         }
-        .padding(20)
+        .padding(22)
         .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous)
@@ -149,37 +164,77 @@ struct ProfileRootView: View {
         .shadow(color: AppTheme.Colors.shadow.opacity(0.85), radius: 32, x: 0, y: 12)
     }
 
-    private var themeEntryCard: some View {
-        Button {
-            if membershipSnapshot.entitlement.isActive {
-                router.showThemeCenter()
-            } else {
-                preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "appearance_theme")
-                router.showMembershipPaywall(source: "profile_theme_locked")
-            }
-        } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("外观主题")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(AppTheme.Colors.textPrimary)
+    private func statusMetricCard(title: String, value: String, suffix: String) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(value)
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundStyle(AppTheme.Colors.textPrimary)
 
-                    Text(themeCardSubtitle)
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Colors.textTertiary)
-                }
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
+                Text(suffix)
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(AppTheme.Colors.textTertiary)
             }
-            .padding(.horizontal, 18)
-            .frame(height: 56)
-            .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+
+            Text(title)
+                .font(AppTheme.Typography.label)
+                .foregroundStyle(AppTheme.Colors.textTertiary)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppTheme.Colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private var themePreviewCard: some View {
+        Button {
+            router.showThemeCenter()
+        } label: {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("外观主题")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                        Text("现在正在用 \(currentBook?.title ?? "初始化主题")，也可以顺手看看下一本日历想长什么样。")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(AppTheme.Colors.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    Spacer(minLength: 12)
+
+                    Text(membershipSnapshot.entitlement.isActive ? "全部可切换" : "会员可解锁更多")
+                        .font(AppTheme.Typography.label)
+                        .foregroundStyle(membershipSnapshot.entitlement.isActive ? AppTheme.Colors.primary : AppTheme.Colors.textTertiary)
+                }
+
+                HStack(spacing: 12) {
+                    ForEach(Array(themePreviewBooks.enumerated()), id: \.element.id) { index, book in
+                        themePreviewTile(
+                            book,
+                            isCurrent: book.slug == currentBook?.slug,
+                            isDimmed: membershipSnapshot.entitlement.isActive == false && index > 0
+                        )
+                    }
+                }
+
+                HStack(spacing: 8) {
+                    Text(themeCardFooter)
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Colors.textTertiary)
+
+                    Spacer()
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(AppTheme.Colors.textTertiary)
+                }
+            }
+            .padding(20)
+            .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous)
                     .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
             )
             .shadow(color: AppTheme.Colors.shadow.opacity(0.55), radius: 24, x: 0, y: 10)
@@ -187,36 +242,74 @@ struct ProfileRootView: View {
         .buttonStyle(.plain)
     }
 
-    private func metricBlock(title: String, value: String, suffix: String) -> some View {
-        VStack(spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(value)
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundStyle(AppTheme.Colors.textPrimary)
+    private func themePreviewTile(_ book: CalendarBook, isCurrent: Bool, isDimmed: Bool) -> some View {
+        let accent = Color(appHex: book.accentHex) ?? AppTheme.Colors.primary
 
-                Text(suffix)
-                    .font(.system(size: 12, weight: .regular))
-                    .foregroundStyle(AppTheme.Colors.textTertiary)
+        return VStack(alignment: .leading, spacing: 8) {
+            ZStack(alignment: .topTrailing) {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [accent.opacity(0.18), .white],
+                            startPoint: .topTrailing,
+                            endPoint: .bottomLeading
+                        )
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .stroke(isCurrent ? accent.opacity(0.45) : AppTheme.Colors.borderSoft, lineWidth: 1)
+                    )
+
+                TornCorner(size: 24, color: accent.opacity(0.16))
+                    .padding(1)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("25")
+                        .font(.system(size: 28, weight: .bold))
+                        .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                    HStack(spacing: 6) {
+                        ForEach(0..<3, id: \.self) { _ in
+                            Circle()
+                                .fill(accent.opacity(0.28))
+                                .frame(width: 6, height: 6)
+                        }
+                    }
+
+                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                        .fill(accent.opacity(0.92))
+                        .frame(width: 18, height: 4)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
+            .frame(height: 102)
 
-            Text(title)
-                .font(.system(size: 12, weight: .regular))
-                .foregroundStyle(AppTheme.Colors.textTertiary)
+            HStack(spacing: 6) {
+                Text(book.title)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(AppTheme.Colors.textPrimary)
+                    .lineLimit(1)
+
+                if isCurrent {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(AppTheme.Colors.primary)
+                } else if isDimmed {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(AppTheme.Colors.textTertiary)
+                }
+            }
         }
-        .frame(maxWidth: .infinity)
-    }
-
-    private var metricDivider: some View {
-        Rectangle()
-            .fill(AppTheme.Colors.divider)
-            .frame(width: 1)
-            .padding(.vertical, 6)
+        .opacity(isDimmed ? 0.72 : 1)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var anniversariesCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("纪念日")
+                Text("纪念日提醒")
                     .font(AppTheme.Typography.sectionTitle)
                     .foregroundStyle(AppTheme.Colors.textTertiary)
 
@@ -225,55 +318,101 @@ struct ProfileRootView: View {
                 Button {
                     openAnniversaryCenter()
                 } label: {
-                    Text("全部")
+                    Text(anniversaries.isEmpty ? "去添加" : "管理")
                         .font(AppTheme.Typography.label)
                         .foregroundStyle(AppTheme.Colors.textSecondary)
                 }
                 .buttonStyle(.plain)
             }
 
-            if anniversaries.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("还没有纪念日")
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(AppTheme.Colors.textPrimary)
+            if let featuredAnniversary {
+                Button {
+                    openAnniversaryCenter()
+                } label: {
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(featuredAnniversary.headline)
+                                    .font(.system(size: 13, weight: .medium))
+                                    .foregroundStyle(AppTheme.Colors.primary)
 
-                    Text("添加一个重要日期后，这里会显示最近的倒数日。")
-                        .font(.system(size: 12, weight: .regular))
-                        .foregroundStyle(AppTheme.Colors.textTertiary)
-                }
-                .padding(.horizontal, 18)
-                .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
-                .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous)
-                        .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
-                )
-                .shadow(color: AppTheme.Colors.shadow.opacity(0.55), radius: 24, x: 0, y: 10)
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(Array(anniversaries.prefix(3).enumerated()), id: \.element.id) { index, anniversary in
-                        anniversaryRow(anniversary)
+                                Text(featuredAnniversary.title)
+                                    .font(.system(size: 20, weight: .semibold))
+                                    .foregroundStyle(AppTheme.Colors.textPrimary)
+                            }
 
-                        if index < min(2, anniversaries.count - 1) {
-                            Rectangle()
-                                .fill(AppTheme.Colors.divider)
-                                .frame(height: 1)
-                                .padding(.leading, 72)
+                            Spacer(minLength: 12)
+
+                            AppBadge(featuredAnniversary.isPinned ? "置顶提醒" : "最近一个", tone: featuredAnniversary.isPinned ? .brand : .info)
+                        }
+
+                        Text(featuredAnniversary.dateText)
+                            .font(AppTheme.Typography.body)
+                            .foregroundStyle(AppTheme.Colors.textSecondary)
+
+                        HStack(spacing: 8) {
+                            Text(featuredAnniversary.supporting)
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(AppTheme.Colors.textTertiary)
+
+                            Spacer()
+
+                            Text(anniversaryFooter)
+                                .font(AppTheme.Typography.label)
+                                .foregroundStyle(AppTheme.Colors.textTertiary)
                         }
                     }
+                    .padding(20)
+                    .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous)
+                            .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+                    )
+                    .shadow(color: AppTheme.Colors.shadow.opacity(0.55), radius: 24, x: 0, y: 10)
                 }
-                .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous)
-                        .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
-                )
-                .shadow(color: AppTheme.Colors.shadow.opacity(0.55), radius: 24, x: 0, y: 10)
+                .buttonStyle(.plain)
+            } else {
+                Button {
+                    openAnniversaryCenter()
+                } label: {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("还没有替未来留一个值得等待的日子。")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                        Text("写下生日、纪念日或出发日，到那天之前，这里会一直替你记着。")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(AppTheme.Colors.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Text("添加第一个纪念日")
+                            .font(AppTheme.Typography.label)
+                            .foregroundStyle(AppTheme.Colors.primary)
+                            .padding(.top, 4)
+                    }
+                    .padding(20)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous)
+                            .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+                    )
+                    .shadow(color: AppTheme.Colors.shadow.opacity(0.55), radius: 24, x: 0, y: 10)
+                }
+                .buttonStyle(.plain)
             }
         }
     }
 
-    private var membershipStatusValue: String {
+    private var membershipStatusBadge: String {
+        membershipSnapshot.entitlement.isActive ? "会员进行中" : (membershipSnapshot.isTrialActive ? "试用进行中" : "试用结束")
+    }
+
+    private var membershipMetricTitle: String {
+        membershipSnapshot.entitlement.isActive ? "会员状态" : "试用剩余"
+    }
+
+    private var membershipMetricValue: String {
         if membershipSnapshot.entitlement.isActive {
             return "已开通"
         }
@@ -281,12 +420,20 @@ struct ProfileRootView: View {
         return "\(membershipSnapshot.remainingTrialDays)"
     }
 
-    private var membershipStatusSuffix: String {
+    private var membershipMetricSuffix: String {
+        membershipSnapshot.entitlement.isActive ? "会员" : "天"
+    }
+
+    private var profileLeadCopy: String {
         if membershipSnapshot.entitlement.isActive {
-            return "会员"
+            return "连续 \(streakCount) 天把今天亲手留了下来，完整撕页、农历节气和主题外观都在手边。"
         }
 
-        return "天"
+        if membershipSnapshot.isTrialActive {
+            return "你还在 \(membershipSnapshot.remainingTrialDays) 天免费体验里，先把这一阵子的日子，慢慢撕出手感。"
+        }
+
+        return "免费体验已经结束，想继续补撕、看完整农历和换更多主题，可以随时回来开通会员。"
     }
 
     private var membershipCardTitle: String {
@@ -299,78 +446,52 @@ struct ProfileRootView: View {
         }
 
         if membershipSnapshot.isTrialActive {
-            return "免费体验剩余 \(membershipSnapshot.remainingTrialDays) 天"
+            return "免费体验还剩 \(membershipSnapshot.remainingTrialDays) 天"
         }
 
-        return "免费体验已结束"
+        return "继续把日子完整地留下来"
     }
 
     private var membershipCardSubtitle: String {
         if membershipSnapshot.entitlement.isActive {
             if membershipSnapshot.entitlement.source == .redeemCode {
-                return "来源：兑换码，已解锁全部功能。"
+                return "兑换码已经替你解锁了完整功能。"
             }
 
-            return "已解锁全部功能。"
+            return "补撕、完整农历节气和全部主题外观都已经打开。"
         }
 
         if membershipSnapshot.isTrialActive {
-            return "开通会员后可继续使用完整撕页体验。"
+            return "现在已经能体验基础撕页和日历浏览，会员会继续把补撕、纪念日和主题也带回来。"
         }
 
-        return "开通会员后继续使用完整功能。"
+        return "开通后可以继续补撕、保留完整农历节气，也能换更多风格的日历本。"
     }
 
-    private func anniversaryRow(_ anniversary: Anniversary) -> some View {
-        let delta = dayDelta(to: anniversary.targetDate)
+    private var themePreviewBooks: [CalendarBook] {
+        var candidates: [CalendarBook] = []
 
-        return Button {
-            openAnniversaryCenter()
-        } label: {
-            HStack(spacing: 12) {
-                Circle()
-                    .fill(AppTheme.Colors.surfaceSoft)
-                    .frame(width: 36, height: 36)
-                    .overlay {
-                        Image(systemName: anniversary.isPinned ? "pin" : "calendar")
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(AppTheme.Colors.textTertiary)
-                    }
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(anniversary.title)
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(AppTheme.Colors.textPrimary)
-
-                    Text(AppDateFormatting.yearMonthDay.string(from: anniversary.targetDate))
-                        .font(.system(size: 12, weight: .regular))
-                        .foregroundStyle(AppTheme.Colors.textTertiary)
-                }
-
-                Spacer()
-
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text("\(abs(delta))")
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(AppTheme.Colors.primary)
-
-                    Text("天")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(AppTheme.Colors.primary)
-                }
-            }
-            .padding(.horizontal, 18)
-            .frame(height: 64)
+        if let currentBook {
+            candidates.append(currentBook)
         }
-        .buttonStyle(.plain)
+
+        for book in books where candidates.contains(where: { $0.id == book.id }) == false {
+            candidates.append(book)
+        }
+
+        return Array(candidates.prefix(3))
     }
 
-    private func dayDelta(to targetDate: Date) -> Int {
-        calendar.dateComponents(
-            [.day],
-            from: currentDate,
-            to: calendar.startOfDay(for: targetDate)
-        ).day ?? 0
+    private var themeCardFooter: String {
+        if membershipSnapshot.entitlement.isActive {
+            return "已经解锁全部主题，挑一本顺手的继续用。"
+        }
+
+        return "先看看每一本的样子，喜欢的主题再解锁。"
+    }
+
+    private var anniversaryFooter: String {
+        anniversaries.count > 1 ? "共 \(anniversaries.count) 个纪念日" : "只有这一个也很重要"
     }
 
     private func openAnniversaryCenter() {
@@ -380,17 +501,5 @@ struct ProfileRootView: View {
             preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "anniversary")
             router.showMembershipPaywall(source: "profile_anniversary_locked")
         }
-    }
-
-    private var themeCardSubtitle: String {
-        let currentThemeTitle = state.flatMap { currentState in
-            books.first(where: { $0.slug == currentState.selectedBookSlug })?.title
-        } ?? "初始化主题"
-
-        if membershipSnapshot.entitlement.isActive {
-            return "当前：\(currentThemeTitle)，可切换全部主题。"
-        }
-
-        return "当前：\(currentThemeTitle)，开通会员可解锁更多主题。"
     }
 }

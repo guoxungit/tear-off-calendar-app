@@ -14,11 +14,21 @@ struct MembershipPaywallView: View {
     @State private var isSubmitting = false
 
     private let benefits = [
-        "不限天数使用每日撕页",
-        "解锁补撕、月视图和年视图",
-        "解锁农历、节气、传统节日、简版黄历",
-        "解锁纪念日 / 倒数日管理",
-        "解锁全部主题外观和后续高级功能"
+        MembershipBenefit(
+            icon: "hands.sparkles",
+            title: "把断掉的日子也补回来",
+            body: "不断签也能继续补撕，不会因为忙了几天就失去这本日历的连续感。"
+        ),
+        MembershipBenefit(
+            icon: "calendar.badge.clock",
+            title: "把每天的信息看完整",
+            body: "完整保留农历、节气、节假日和日历浏览，不只剩下一张孤零零的日期页。"
+        ),
+        MembershipBenefit(
+            icon: "swatchpalette",
+            title: "把日历换成你更想留住的样子",
+            body: "全部主题外观都能切换，纪念日和提醒也会一起留在你的日常里。"
+        )
     ]
 
     var body: some View {
@@ -27,11 +37,11 @@ struct MembershipPaywallView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     AppBadge("会员中心", tone: .brand)
 
-                    Text("开通会员，解锁完整可撕日历")
+                    Text("把每天都过成一页值得留下的日历。")
                         .font(AppTheme.Typography.pageTitle)
                         .foregroundStyle(AppTheme.Colors.textPrimary)
 
-                    Text("每天撕一页，把日子过得更有仪式感。")
+                    Text("会员不只是多几个功能，而是把补撕、完整农历节气和全部主题外观一起还给你。")
                         .font(AppTheme.Typography.pageSubtitle)
                         .foregroundStyle(AppTheme.Colors.textTertiary)
 
@@ -45,20 +55,12 @@ struct MembershipPaywallView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("会员权益")
+                        Text("你会得到的完整体验")
                             .font(AppTheme.Typography.sectionTitle)
                             .foregroundStyle(AppTheme.Colors.textTertiary)
 
-                        ForEach(benefits, id: \.self) { benefit in
-                            HStack(alignment: .top, spacing: 10) {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(.system(size: 16, weight: .medium))
-                                    .foregroundStyle(AppTheme.Colors.primary)
-
-                                Text(benefit)
-                                    .font(AppTheme.Typography.body)
-                                    .foregroundStyle(AppTheme.Colors.textPrimary)
-                            }
+                        ForEach(benefits, id: \.title) { benefit in
+                            benefitCard(benefit)
                         }
                     }
 
@@ -67,13 +69,13 @@ struct MembershipPaywallView: View {
                             plan: .monthly,
                             title: "月会员",
                             price: monthlyPriceText,
-                            subtitle: "灵活体验"
+                            subtitle: "先按月继续用，适合短期体验"
                         )
                         planCard(
                             plan: .yearly,
                             title: "年会员",
                             price: yearlyPriceText,
-                            subtitle: "推荐，约 ¥4.16 / 月",
+                            subtitle: "把一年四季都留在这本日历里",
                             highlight: true
                         )
                     }
@@ -93,12 +95,12 @@ struct MembershipPaywallView: View {
                     .buttonStyle(.plain)
                     .disabled(isSubmitting)
 
-                    HStack {
-                        Button("已有兑换码？立即兑换") {
+                    HStack(spacing: 16) {
+                        Button("输入兑换码") {
                             router.showRedeemCode(source: "paywall_\(source)")
                         }
-                        .font(AppTheme.Typography.label)
-                        .foregroundStyle(AppTheme.Colors.primary)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(AppTheme.Colors.textTertiary)
 
                         Spacer()
 
@@ -107,25 +109,16 @@ struct MembershipPaywallView: View {
                                 await restorePurchases()
                             }
                         }
-                        .font(AppTheme.Typography.label)
-                        .foregroundStyle(AppTheme.Colors.textSecondary)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(AppTheme.Colors.textTertiary)
                         .disabled(isSubmitting)
                     }
+                    .padding(.horizontal, 4)
 
-                    Text("入口来源：\(source)")
+                    Text("会员支持自动续费，可在系统订阅设置中随时关闭。继续即代表你同意会员服务条款与隐私说明。")
                         .font(AppTheme.Typography.caption)
                         .foregroundStyle(AppTheme.Colors.textTertiary)
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("自动续费说明")
-                            .font(AppTheme.Typography.sectionTitle)
-                            .foregroundStyle(AppTheme.Colors.textTertiary)
-
-                        Text("订阅将在到期前自动续费，可在系统订阅设置中随时关闭。继续即代表你同意会员服务条款与隐私说明。")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(AppTheme.Colors.textSecondary)
-                            .lineSpacing(3)
-                    }
+                        .lineSpacing(3)
                 }
 
                 Color.clear.frame(height: 12)
@@ -158,6 +151,7 @@ struct MembershipPaywallView: View {
         highlight: Bool = false
     ) -> some View {
         let isSelected = selectedPlan == plan
+        let isRecommended = highlight
 
         return Button {
             selectedPlan = plan
@@ -175,12 +169,12 @@ struct MembershipPaywallView: View {
                     }
 
                     Text(price)
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(AppTheme.Colors.textPrimary)
+                        .font(.system(size: isRecommended ? 20 : 18, weight: .bold))
+                        .foregroundStyle(isRecommended ? AppTheme.Colors.primary : AppTheme.Colors.textPrimary)
 
                     Text(subtitle)
                         .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Colors.textTertiary)
+                        .foregroundStyle(isRecommended ? AppTheme.Colors.textSecondary : AppTheme.Colors.textTertiary)
                 }
 
                 Spacer()
@@ -197,13 +191,74 @@ struct MembershipPaywallView: View {
                     }
             }
             .padding(18)
-            .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(planCardBackground(isRecommended: isRecommended, isSelected: isSelected), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(isSelected ? AppTheme.Colors.primary : AppTheme.Colors.borderSoft, lineWidth: 1.5)
+                    .stroke(planCardBorderColor(isRecommended: isRecommended, isSelected: isSelected), lineWidth: isRecommended ? 1.8 : 1.2)
+            )
+            .shadow(
+                color: isRecommended ? AppTheme.Colors.primary.opacity(isSelected ? 0.12 : 0.08) : .clear,
+                radius: isRecommended ? 18 : 0,
+                x: 0,
+                y: isRecommended ? 10 : 0
             )
         }
         .buttonStyle(.plain)
+    }
+
+    private func planCardBackground(isRecommended: Bool, isSelected: Bool) -> some ShapeStyle {
+        if isRecommended {
+            return AnyShapeStyle(
+                LinearGradient(
+                    colors: [
+                        AppTheme.Colors.primarySoft.opacity(isSelected ? 1 : 0.82),
+                        AppTheme.Colors.surface
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+        }
+
+        return AnyShapeStyle(AppTheme.Colors.surface)
+    }
+
+    private func planCardBorderColor(isRecommended: Bool, isSelected: Bool) -> Color {
+        if isSelected {
+            return AppTheme.Colors.primary
+        }
+
+        if isRecommended {
+            return AppTheme.Colors.primary.opacity(0.28)
+        }
+
+        return AppTheme.Colors.borderSoft
+    }
+
+    private func benefitCard(_ benefit: MembershipBenefit) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Circle()
+                .fill(AppTheme.Colors.primarySoft)
+                .frame(width: 34, height: 34)
+                .overlay {
+                    Image(systemName: benefit.icon)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(AppTheme.Colors.primary)
+                }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(benefit.title)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                Text(benefit.body)
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(AppTheme.Colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(16)
+        .background(AppTheme.Colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
     private var monthlyPriceText: String {
@@ -262,4 +317,10 @@ struct MembershipPaywallView: View {
             hintMessage = membershipStore.lastErrorMessage ?? "没有可恢复的会员记录。"
         }
     }
+}
+
+private struct MembershipBenefit {
+    let icon: String
+    let title: String
+    let body: String
 }

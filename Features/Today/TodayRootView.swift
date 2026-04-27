@@ -16,6 +16,7 @@ struct TodayRootView: View {
 
     @State private var dragTranslation: CGSize = .zero
     @State private var isTearAnimating = false
+    @State private var isHintBreathing = false
     @State private var completionMessage: String?
     @State private var actionErrorMessage: String?
 
@@ -98,6 +99,7 @@ struct TodayRootView: View {
             } else if tearFlowSnapshot.status == .completedToday {
                 completedHeader
                 completedStateCard
+                completedRewardContent
             } else {
                 todayHeader
 
@@ -106,6 +108,7 @@ struct TodayRootView: View {
                 }
 
                 paperCard
+                todaySecondaryContent
             }
         }
     }
@@ -194,6 +197,8 @@ struct TodayRootView: View {
             TornCorner(size: 52, color: AppTheme.Colors.surfaceSoft)
                 .shadow(color: AppTheme.Colors.shadow.opacity(0.34), radius: 12, x: -6, y: 6)
                 .padding(.top, 1)
+                .scaleEffect(isHintBreathing ? 1.04 : 0.98, anchor: .topTrailing)
+                .opacity(isHintBreathing ? 1 : 0.88)
                 .offset(
                     x: min(8, max(-88, dragTranslation.width * 0.55)),
                     y: max(0, min(108, dragTranslation.height * 0.68))
@@ -204,6 +209,15 @@ struct TodayRootView: View {
                 .accessibilityLabel("拖拽右上角撕下这一页")
         }
         .padding(.top, 4)
+        .onAppear {
+            guard tearFlowSnapshot.status != .completedToday else {
+                return
+            }
+
+            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
+                isHintBreathing = true
+            }
+        }
     }
 
     private var paperFront: some View {
@@ -229,14 +243,8 @@ struct TodayRootView: View {
                 .foregroundStyle(AppTheme.Colors.textSecondary)
                 .padding(.top, 12)
 
-            almanacPanel
+            tearHintSection
                 .padding(.top, 28)
-
-            quoteSection
-                .padding(.top, 24)
-
-            anniversaryPanel
-                .padding(.top, 24)
         }
         .padding(28)
         .frame(maxWidth: .infinity)
@@ -252,9 +260,46 @@ struct TodayRootView: View {
         .shadow(color: AppTheme.Colors.shadow.opacity(0.75), radius: 42, x: 0, y: 18)
     }
 
+    private var tearHintSection: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "hand.draw")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(AppTheme.Colors.primary)
+
+                Text("从右上角轻轻撕开")
+                    .font(AppTheme.Typography.sectionTitle)
+                    .foregroundStyle(AppTheme.Colors.textSecondary)
+            }
+
+            Text("亲手翻过今天，让这一页真正属于你。")
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(AppTheme.Colors.textTertiary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 16)
+        .background(
+            RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
+                .fill(AppTheme.Colors.surfaceSoft.opacity(0.82))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
+                .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+        )
+        .scaleEffect(isHintBreathing ? 1.01 : 0.99)
+    }
+
+    private var todaySecondaryContent: some View {
+        VStack(spacing: 16) {
+            almanacPanel
+            quoteSection
+            anniversaryPanel
+        }
+    }
+
     private var almanacPanel: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("简版黄历")
+            Text("今日宜忌")
                 .font(AppTheme.Typography.sectionTitle)
                 .foregroundStyle(AppTheme.Colors.textTertiary)
 
@@ -274,13 +319,14 @@ struct TodayRootView: View {
                 lockedInlineFeature("开通会员后可查看农历、节气、黄历与每日一句。")
             }
         }
-        .padding(16)
+        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppTheme.Colors.surfaceSoft, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous))
+        .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
                 .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
         )
+        .shadow(color: AppTheme.Colors.shadow.opacity(0.42), radius: 16, x: 0, y: 8)
     }
 
     private func almanacTag(title: String, tone: AppBadge.Tone) -> some View {
@@ -289,25 +335,27 @@ struct TodayRootView: View {
 
     private var quoteSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Rectangle()
-                .fill(AppTheme.Colors.divider)
-                .frame(height: 1)
-
             Text(canUseEnhancedDateContent ? "文案一句" : "会员内容")
                 .font(AppTheme.Typography.sectionTitle)
                 .foregroundStyle(AppTheme.Colors.textTertiary)
-                .padding(.top, 12)
 
             if canUseEnhancedDateContent {
                 Text(dayContent.quote.text)
-                    .font(.system(size: 16, weight: .regular))
+                .font(.system(size: 16, weight: .regular))
                     .foregroundStyle(AppTheme.Colors.textSecondary)
                     .lineSpacing(4)
             } else {
                 lockedInlineFeature("会员可解锁每日一句、节气和传统节日内容。")
             }
         }
+        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
+                .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+        )
+        .shadow(color: AppTheme.Colors.shadow.opacity(0.42), radius: 16, x: 0, y: 8)
     }
 
     @ViewBuilder
@@ -491,11 +539,11 @@ struct TodayRootView: View {
         VStack(spacing: 22) {
             completedConfetti
 
-            Text("今日完成")
+            Text("今天已经被你留下")
                 .font(.system(size: 24, weight: .bold))
                 .foregroundStyle(AppTheme.Colors.textPrimary)
 
-            Text(completionMessage ?? "你已经坚持了 \(snapshot.completedPageCount) 天")
+            Text(completionMessage ?? "这一天已经被认真翻过，也被好好保存。")
                 .font(AppTheme.Typography.pageSubtitle)
                 .foregroundStyle(AppTheme.Colors.textSecondary)
                 .multilineTextAlignment(.center)
@@ -549,6 +597,18 @@ struct TodayRootView: View {
                 .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
         )
         .shadow(color: AppTheme.Colors.shadow.opacity(0.95), radius: 32, x: 0, y: 12)
+    }
+
+    private var completedRewardContent: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("今天的留存")
+                .font(AppTheme.Typography.sectionTitle)
+                .foregroundStyle(AppTheme.Colors.textTertiary)
+
+            almanacPanel
+            quoteSection
+            anniversaryPanel
+        }
     }
 
     private var completedConfetti: some View {

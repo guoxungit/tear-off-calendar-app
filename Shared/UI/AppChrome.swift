@@ -45,19 +45,19 @@ struct AppBottomTabBar: View {
                 tabItem(item)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 8)
         .background(
             ZStack {
                 RoundedRectangle(cornerRadius: AppTheme.Metrics.tabBarRadius, style: .continuous)
-                    .fill(.ultraThinMaterial)
+                    .fill(.thinMaterial)
 
                 RoundedRectangle(cornerRadius: AppTheme.Metrics.tabBarRadius, style: .continuous)
                     .fill(
                         LinearGradient(
                             colors: [
-                                AppTheme.Colors.surface.opacity(0.64),
-                                AppTheme.Colors.surfaceSoft.opacity(0.38)
+                                AppTheme.Colors.surface.opacity(0.52),
+                                AppTheme.Colors.surfaceSoft.opacity(0.24)
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
@@ -65,40 +65,39 @@ struct AppBottomTabBar: View {
                     )
 
                 RoundedRectangle(cornerRadius: AppTheme.Metrics.tabBarRadius, style: .continuous)
-                    .strokeBorder(.white.opacity(0.56), lineWidth: 1)
-                    .blur(radius: 0.2)
+                    .strokeBorder(.white.opacity(0.28), lineWidth: 0.8)
             }
         )
         .overlay(
             RoundedRectangle(cornerRadius: AppTheme.Metrics.tabBarRadius, style: .continuous)
-                .stroke(AppTheme.Colors.surface.opacity(0.22), lineWidth: 0.8)
+                .stroke(AppTheme.Colors.borderSoft.opacity(0.8), lineWidth: 0.8)
         )
-        .shadow(color: AppTheme.Colors.shadow.opacity(0.18), radius: 24, x: 0, y: 10)
-        .shadow(color: .white.opacity(0.16), radius: 10, x: 0, y: -2)
+        .shadow(color: AppTheme.Colors.shadow.opacity(0.10), radius: 14, x: 0, y: 6)
+        .shadow(color: .white.opacity(0.08), radius: 5, x: 0, y: -1)
         .padding(.horizontal, AppTheme.Metrics.pagePadding)
-        .padding(.bottom, 14)
+        .padding(.bottom, 10)
     }
 
     private func tabItem(_ item: (tab: AppTab, title: String, icon: String, selectedIcon: String)) -> some View {
         let isSelected = selectedTab == item.tab
 
         return Button {
-            withAnimation(.spring(response: 0.42, dampingFraction: 0.76, blendDuration: 0.18)) {
+            withAnimation(.easeOut(duration: 0.22)) {
                 selectedTab = item.tab
             }
         } label: {
             VStack(spacing: 4) {
                 ZStack {
                     if isSelected {
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .fill(.ultraThinMaterial)
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .fill(.thinMaterial)
                             .overlay(
-                                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                RoundedRectangle(cornerRadius: 20, style: .continuous)
                                     .fill(
                                         LinearGradient(
                                             colors: [
-                                                .white.opacity(0.40),
-                                                AppTheme.Colors.surface.opacity(0.22)
+                                                .white.opacity(0.18),
+                                                AppTheme.Colors.surface.opacity(0.08)
                                             ],
                                             startPoint: .topLeading,
                                             endPoint: .bottomTrailing
@@ -106,26 +105,26 @@ struct AppBottomTabBar: View {
                                     )
                             )
                             .overlay(
-                                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                    .stroke(.white.opacity(0.52), lineWidth: 1)
+                                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                    .stroke(.white.opacity(0.24), lineWidth: 0.8)
                             )
-                            .shadow(color: AppTheme.Colors.shadow.opacity(0.12), radius: 12, x: 0, y: 6)
+                            .shadow(color: AppTheme.Colors.shadow.opacity(0.06), radius: 7, x: 0, y: 3)
                             .matchedGeometryEffect(id: "liquid-glass-highlight", in: liquidGlassNamespace)
                     }
 
                     Image(systemName: isSelected ? item.selectedIcon : item.icon)
-                        .font(.system(size: isSelected ? 19 : 17, weight: .semibold))
-                        .scaleEffect(isSelected ? 1.06 : 1)
+                        .font(.system(size: isSelected ? 18 : 17, weight: isSelected ? .semibold : .medium))
+                        .scaleEffect(isSelected ? 1.03 : 1)
                 }
-                .frame(height: 40)
+                .frame(height: 38)
 
                 Text(item.title)
-                    .font(.system(size: isSelected ? 11.5 : 11, weight: isSelected ? .semibold : .medium))
-                    .scaleEffect(isSelected ? 1.04 : 1)
+                    .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
+                    .scaleEffect(isSelected ? 1.02 : 1)
             }
-            .foregroundStyle(isSelected ? AppTheme.Colors.primary : AppTheme.Colors.textTertiary)
+            .foregroundStyle(isSelected ? AppTheme.Colors.textPrimary : AppTheme.Colors.textTertiary)
             .frame(maxWidth: .infinity)
-            .frame(height: 60)
+            .frame(height: 56)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

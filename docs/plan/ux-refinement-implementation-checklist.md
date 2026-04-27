@@ -20,7 +20,7 @@
 
 ### T1. 收缩 Today 首屏信息密度，只保留绝对主舞台
 
-- [ ] 状态：未开始
+- [x] 状态：已完成（2026-04-27）
 - 优先级：P0
 - 目标文件：
   - [Features/Today/TodayRootView.swift](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Today/TodayRootView.swift)
@@ -46,7 +46,7 @@
 
 ### T2. 明确撕页可发现性
 
-- [ ] 状态：未开始
+- [x] 状态：已完成（2026-04-27）
 - 优先级：P0
 - 目标文件：
   - [Features/Today/TodayRootView.swift](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Today/TodayRootView.swift)
@@ -70,7 +70,7 @@
 
 ### T3. 重排 Today 信息层级
 
-- [ ] 状态：未开始
+- [x] 状态：已完成（2026-04-27）
 - 优先级：P0
 - 目标文件：
   - [Features/Today/TodayRootView.swift](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Today/TodayRootView.swift)
@@ -94,7 +94,7 @@
 
 ### T4. 优化 Today 已撕后的反馈层
 
-- [ ] 状态：未开始
+- [x] 状态：已完成（2026-04-27）
 - 优先级：P1
 - 目标文件：
   - [Features/Today/TodayRootView.swift](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Today/TodayRootView.swift)
@@ -111,13 +111,19 @@
   - 用户撕页后能明确感知“今天已经被留下”
   - 完成态与未完成态有清晰情绪差异
 
+**Phase 1 完成记录（2026-04-27）：**
+- Today 页纸页主体已收缩为“年月 / 大日期 / 星期 / 农历节气 / 撕页提示”主舞台。
+- 黄历、每日一句、纪念日已整体下沉到纸页外的次级信息区，首屏不再由信息块主导。
+- 右上角撕角补了轻量呼吸提示与文案引导，首次进入更容易发现“从右上角撕开”。
+- 已撕完成态改成“今天已经被你留下”反馈，并把黄历、文案一句、纪念日重组为“今天的留存”内容层。
+
 ---
 
 ## Phase 2：底部导航减法与统一
 
 ### T5. 弱化底部 Liquid Glass 导航的存在感
 
-- [ ] 状态：未开始
+- [x] 状态：已完成（2026-04-27）
 - 优先级：P0
 - 目标文件：
   - [Shared/UI/AppChrome.swift](/Users/guozhaoqi/Codex/可撕日历%20APP/Shared/UI/AppChrome.swift)
@@ -136,7 +142,7 @@
 
 ### T6. 统一导航栏与页面材质语言
 
-- [ ] 状态：未开始
+- [x] 状态：已完成（2026-04-27）
 - 优先级：P1
 - 目标文件：
   - [Shared/UI/AppChrome.swift](/Users/guozhaoqi/Codex/可撕日历%20APP/Shared/UI/AppChrome.swift)
@@ -153,13 +159,19 @@
   - 导航栏与页面风格统一
   - 导航的科技感不压过纸张仪式感
 
+**Phase 2 完成记录（2026-04-27）：**
+- 底部导航整体材质从更厚的 `ultraThinMaterial` 收到更薄的 `thinMaterial`，减少了高光、边框和雾感叠加。
+- 选中高亮块降低了凸起感、阴影和透明层数，不再强调“液体放大镜”，而是改成更克制的系统层选中反馈。
+- 选中态缩放和字体差异被压小，导航从“视觉对象”收成了“页面基础设施”。
+- 底部间距和整体阴影也已减弱，当前首页主舞台优先级明显高于导航栏。
+
 ---
 
 ## Phase 3：日历页 Calendar 浏览层级精修
 
 ### T7. 重做月历格子的三层信息结构
 
-- [ ] 状态：未开始
+- [x] 状态：已完成（2026-04-27）
 - 优先级：P1
 - 目标文件：
   - [Features/Calendar/CalendarRootView.swift](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Calendar/CalendarRootView.swift)
@@ -182,7 +194,7 @@
 
 ### T8. 统一今天态、选中态、节假日态的优先级
 
-- [ ] 状态：未开始
+- [x] 状态：已完成（2026-04-27）
 - 优先级：P1
 - 目标文件：
   - [Features/Calendar/CalendarRootView.swift](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Calendar/CalendarRootView.swift)
@@ -202,7 +214,7 @@
 
 ### T9. 精修日历详情卡
 
-- [ ] 状态：未开始
+- [x] 状态：已完成（2026-04-27）
 - 优先级：P1
 - 目标文件：
   - [Features/Calendar/CalendarRootView.swift](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Calendar/CalendarRootView.swift)
@@ -225,7 +237,7 @@
 
 ### T10. 年视图改成纯总览，不承载细节
 
-- [ ] 状态：未开始
+- [x] 状态：已完成（2026-04-27）
 - 优先级：P2
 - 目标文件：
   - [Features/Calendar/CalendarRootView.swift](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Calendar/CalendarRootView.swift)
@@ -246,9 +258,15 @@
 
 ## Phase 4：我的页 Profile 重构
 
+**Phase 3 完成记录（2026-04-27）：**
+- 月历格子已重排成“日期数字 / 节假日或农历短标 / 完成状态”三层结构，日期主层级更稳，完成态不会再和节假日抢第二层。
+- 节假日短名统一压缩为 1-2 字优先，今天态、选中态、节假日态也按固定优先级重新整理，选中状态现在始终是最重要信号。
+- 日期详情卡改成固定阅读顺序：标题、农历/节气信息、最多 3 个软胶囊标签，信息不再像原始数据拼接。
+- 年视图已从“很多缩小月历”收成“月份索引器”，小格子改为轻量点阵，只保留今天和完成状态的总览信号，点击月份再进入月视图查看细节。
+
 ### T11. 把“我的”页改成状态总览页
 
-- [ ] 状态：未开始
+- [x] 状态：已完成（2026-04-27）
 - 优先级：P1
 - 目标文件：
   - [Features/Profile/ProfileRootView.swift](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Profile/ProfileRootView.swift)
@@ -270,7 +288,7 @@
 
 ### T12. 外观主题入口改成内容型预览入口
 
-- [ ] 状态：未开始
+- [x] 状态：已完成（2026-04-27）
 - 优先级：P1
 - 目标文件：
   - [Features/Profile/ProfileRootView.swift](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Profile/ProfileRootView.swift)
@@ -290,7 +308,7 @@
 
 ### T13. 纪念日模块更贴近“今天”
 
-- [ ] 状态：未开始
+- [x] 状态：已完成（2026-04-27）
 - 优先级：P2
 - 目标文件：
   - [Features/Profile/ProfileRootView.swift](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Profile/ProfileRootView.swift)
@@ -313,7 +331,7 @@
 
 ### T14. 重写会员页顶部价值表达
 
-- [ ] 状态：未开始
+- [x] 状态：已完成（2026-04-27）
 - 优先级：P1
 - 目标文件：
   - [Features/Profile/MembershipPaywallView.swift](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Profile/MembershipPaywallView.swift)
@@ -336,7 +354,7 @@
 
 ### T15. 压缩会员权益列表
 
-- [ ] 状态：未开始
+- [x] 状态：已完成（2026-04-27）
 - 优先级：P1
 - 目标文件：
   - [Features/Profile/MembershipPaywallView.swift](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Profile/MembershipPaywallView.swift)
@@ -354,7 +372,7 @@
 
 ### T16. 强化年会员推荐逻辑
 
-- [ ] 状态：未开始
+- [x] 状态：已完成（2026-04-27）
 - 优先级：P2
 - 目标文件：
   - [Features/Profile/MembershipPaywallView.swift](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Profile/MembershipPaywallView.swift)
@@ -373,7 +391,7 @@
 
 ### T17. 兑换码和恢复购买降权
 
-- [ ] 状态：未开始
+- [x] 状态：已完成（2026-04-27）
 - 优先级：P2
 - 目标文件：
   - [Features/Profile/MembershipPaywallView.swift](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Profile/MembershipPaywallView.swift)
@@ -392,9 +410,15 @@
 
 ## Phase 6：主题页 Theme Center 精修
 
+**Phase 4-5 完成记录（2026-04-27）：**
+- `我的` 页顶部已经改成状态总览卡，第一眼先看到累计撕页、连续记录和会员/试用状态，不再是功能入口堆叠。
+- 外观主题入口改成了可预览的小日历封面组，当前主题、可切换主题和会员锁定差异都能在入口处直接感知。
+- 纪念日区改成“最近一个提醒”优先，空状态也换成更像生活提醒的引导文案，不再是列表摘要式展示。
+- 会员页顶部已经改成体验导向文案，权益也压缩成 3 组“用户收益”表达，弱化了模板式订阅页气质。
+
 ### T18. 让主题页真正体现“主题差异”
 
-- [ ] 状态：未开始
+- [x] 状态：已完成（2026-04-27）
 - 优先级：P2
 - 目标文件：
   - [Features/Profile/ThemeCenterView.swift](/Users/guozhaoqi/Codex/可撕日历%20APP/Features/Profile/ThemeCenterView.swift)
@@ -413,6 +437,11 @@
 ---
 
 ## Phase 7：文案与品牌语气统一
+
+**Phase 6 完成记录（2026-04-27）：**
+- 年会员卡已经被拉成默认主选项：卡片底色、边框、价格强调和文案都明显高于月会员，推荐关系更自然。
+- 兑换码和恢复购买已下沉成弱化文字入口，主购买 CTA 不再被同层级按钮分散注意力。
+- 主题中心的缩略图不再是统一色块，而是按默认纸感、夏日、漫画、限定四类主题做了不同的排版和装饰信号，用户不进入详情也能感知差异。
 
 ### T19. 全局文案统一成“温柔但克制”的品牌语气
 

@@ -57,8 +57,20 @@ struct DayHolidayInfo: Equatable {
             .replacingOccurrences(of: "节", with: "")
             .replacingOccurrences(of: "、", with: "")
             .replacingOccurrences(of: ",", with: "")
+            .replacingOccurrences(of: "国庆", with: "国庆")
+            .replacingOccurrences(of: "中秋", with: "中秋")
+            .replacingOccurrences(of: "劳动", with: "劳动")
+            .replacingOccurrences(of: "清明", with: "清明")
+            .replacingOccurrences(of: "春节", with: "春节")
+            .replacingOccurrences(of: "元旦", with: "元旦")
+            .replacingOccurrences(of: "端午", with: "端午")
 
-        return compact.count > 3 ? String(compact.prefix(3)) : compact
+        let preferredTokens = ["元旦", "春节", "清明", "劳动", "端午", "中秋", "国庆"]
+        if let token = preferredTokens.first(where: { compact.contains($0) }) {
+            return token
+        }
+
+        return compact.count > 2 ? String(compact.prefix(2)) : compact
     }
 
     var detail: String {

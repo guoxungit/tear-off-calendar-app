@@ -263,7 +263,6 @@ struct CalendarRootView: View {
     private func dayCell(for date: Date) -> some View {
         let status = status(for: date)
         let isSelected = calendar.isDate(date, inSameDayAs: selectedDate)
-        let isToday = calendar.isDate(date, inSameDayAs: currentDate)
         let day = calendar.component(.day, from: date)
         let dayContent = dependencies.dayContentService.makeContent(for: date)
 
@@ -272,26 +271,17 @@ struct CalendarRootView: View {
         } label: {
             VStack(spacing: 4) {
                 Text("\(day)")
-                    .font(.system(size: 16, weight: isToday ? .semibold : .regular))
+                    .font(.system(size: 17, weight: primaryDayWeight(status: status, isSelected: isSelected)))
                     .foregroundStyle(dayTextColor(for: status, isSelected: isSelected))
-                    .frame(width: 34, height: 34)
+                    .frame(width: 36, height: 36)
                     .background(dayBackground(for: status, isSelected: isSelected))
 
-                if let holiday = dayContent.holiday {
-                    holidayLabel(holiday, isSelected: isSelected, status: status)
-                } else if dayContent.lunarDayText.isEmpty == false {
-                    lunarLabel(dayContent.lunarDayText, isSelected: isSelected, status: status)
-                } else if status == .completed {
-                    Circle()
-                        .fill(AppTheme.Colors.primary)
-                        .frame(width: 4, height: 4)
-                } else {
-                    Color.clear
-                        .frame(height: 10)
-                }
+                detailLabel(for: dayContent, status: status, isSelected: isSelected)
+
+                completionIndicator(for: status, dayContent: dayContent)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 52)
+            .frame(height: 60)
             .opacity(status == .future ? 0.45 : 1)
         }
         .buttonStyle(.plain)
@@ -315,15 +305,47 @@ struct CalendarRootView: View {
     }
 
     private func dayTextColor(for status: DayStatus, isSelected: Bool) -> Color {
-        if status == .today && isSelected == false {
-            return .white
-        }
-
         if isSelected {
             return AppTheme.Colors.primary
         }
 
+        if status == .today && isSelected == false {
+            return .white
+        }
+
         return status == .future ? AppTheme.Colors.textTertiary : AppTheme.Colors.textSecondary
+    }
+
+    private func primaryDayWeight(status: DayStatus, isSelected: Bool) -> Font.Weight {
+        if isSelected || status == .today {
+            return .semibold
+        }
+
+        return .regular
+    }
+
+    @ViewBuilder
+    private func detailLabel(for dayContent: DayContent, status: DayStatus, isSelected: Bool) -> some View {
+        if let holiday = dayContent.holiday {
+            holidayLabel(holiday, isSelected: isSelected, status: status)
+        } else if dayContent.lunarDayText.isEmpty == false {
+            lunarLabel(dayContent.lunarDayText, isSelected: isSelected, status: status)
+        } else {
+            Color.clear
+                .frame(height: 14)
+        }
+    }
+
+    @ViewBuilder
+    private func completionIndicator(for status: DayStatus, dayContent: DayContent) -> some View {
+        if status == .completed {
+            Capsule(style: .continuous)
+                .fill(AppTheme.Colors.primary.opacity(dayContent.holiday == nil ? 0.95 : 0.28))
+                .frame(width: dayContent.holiday == nil ? 14 : 10, height: 3)
+        } else {
+            Color.clear
+                .frame(height: 3)
+        }
     }
 
     private func holidayLabel(_ holiday: DayHolidayInfo, isSelected: Bool, status: DayStatus) -> some View {
@@ -331,8 +353,8 @@ struct CalendarRootView: View {
             .font(.system(size: 9, weight: .semibold))
             .foregroundStyle(holidayTextColor(for: holiday, isSelected: isSelected, status: status))
             .lineLimit(1)
-            .minimumScaleFactor(0.72)
-            .padding(.horizontal, 4)
+            .minimumScaleFactor(0.78)
+            .padding(.horizontal, 5)
             .frame(height: 14)
             .background(holidayBackground(for: holiday, isSelected: isSelected, status: status))
             .clipShape(Capsule())
@@ -354,7 +376,7 @@ struct CalendarRootView: View {
         }
 
         if status == .today {
-            return holiday.isOffDay ? Color.white : AppTheme.Colors.primary
+            return holiday.isOffDay ? Color.white : AppTheme.Colors.primaryPressed
         }
 
         return holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary
@@ -364,18 +386,18 @@ struct CalendarRootView: View {
     private func holidayBackground(for holiday: DayHolidayInfo, isSelected: Bool, status: DayStatus) -> some View {
         if isSelected {
             (holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary)
-                .opacity(0.12)
+                .opacity(0.10)
         } else if status == .today, holiday.isOffDay {
             Color.white.opacity(0.2)
         } else {
             (holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary)
-                .opacity(0.08)
+                .opacity(0.07)
         }
     }
 
     private func lunarTextColor(isSelected: Bool, status: DayStatus) -> Color {
         if isSelected {
-            return AppTheme.Colors.primary.opacity(0.82)
+            return AppTheme.Colors.primary.opacity(0.78)
         }
 
         if status == .today {
@@ -388,11 +410,11 @@ struct CalendarRootView: View {
     private var selectedInfoCard: some View {
         let selectedStatus = status(for: selectedDate)
 
-        return VStack(alignment: .leading, spacing: 14) {
+        return VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(selectedDateTitle)
-                        .font(AppTheme.Typography.cardTitle)
+                        .font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(AppTheme.Colors.textPrimary)
 
                     Text(selectedMetadataLine)
@@ -405,21 +427,24 @@ struct CalendarRootView: View {
                 AppBadge(statusText(for: selectedStatus), tone: .info)
             }
 
-            HStack(spacing: 10) {
-                ForEach(Array(infoTags.prefix(5).enumerated()), id: \.offset) { _, tag in
-                    HStack(spacing: 4) {
+            HStack(spacing: 8) {
+                ForEach(Array(infoTags.prefix(3).enumerated()), id: \.offset) { _, tag in
+                    HStack(spacing: 5) {
                         Circle()
                             .fill(tag.color)
-                            .frame(width: 12, height: 12)
+                            .frame(width: 8, height: 8)
 
                         Text(tag.title)
                             .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(AppTheme.Colors.textSecondary)
                     }
+                    .padding(.horizontal, 10)
+                    .frame(height: 30)
+                    .background(AppTheme.Colors.surfaceSoft, in: Capsule())
                 }
             }
         }
-        .padding(18)
+        .padding(20)
         .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous)
@@ -447,19 +472,16 @@ struct CalendarRootView: View {
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 Text(monthShortTitle(for: month))
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(AppTheme.Colors.textPrimary)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(isSelected ? AppTheme.Colors.primary : AppTheme.Colors.textPrimary)
 
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 1), count: 7), spacing: 2) {
                     ForEach(Array(miniGrid.enumerated()), id: \.offset) { _, date in
                         if let date {
-                            Text("\(calendar.component(.day, from: date))")
-                                .font(.system(size: 6.5, weight: .regular))
-                                .foregroundStyle(calendar.isDate(date, inSameDayAs: currentDate) ? AppTheme.Colors.primary : AppTheme.Colors.textSecondary)
-                                .frame(maxWidth: .infinity)
+                            yearOverviewCell(for: date, month: month)
                         } else {
                             Color.clear
-                                .frame(height: 6)
+                                .frame(height: 8)
                         }
                     }
                 }
@@ -476,6 +498,47 @@ struct CalendarRootView: View {
             )
         }
         .buttonStyle(.plain)
+    }
+
+    private func yearOverviewCell(for date: Date, month: Date) -> some View {
+        let status = status(for: date)
+        let isToday = calendar.isDate(date, inSameDayAs: currentDate)
+        let isWithinMonth = calendar.isDate(date, equalTo: month, toGranularity: .month)
+
+        return RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+            .fill(yearOverviewCellColor(for: status, isToday: isToday, isWithinMonth: isWithinMonth))
+            .frame(maxWidth: .infinity)
+            .frame(height: isToday ? 8 : 6)
+            .overlay(alignment: .center) {
+                if isToday {
+                    RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                        .stroke(AppTheme.Colors.primary.opacity(0.35), lineWidth: 0.8)
+                }
+            }
+            .opacity(isWithinMonth ? 1 : 0.26)
+    }
+
+    private func yearOverviewCellColor(for status: DayStatus, isToday: Bool, isWithinMonth: Bool) -> Color {
+        guard isWithinMonth else {
+            return AppTheme.Colors.borderSoft.opacity(0.35)
+        }
+
+        if isToday {
+            return AppTheme.Colors.primary
+        }
+
+        switch status {
+        case .completed:
+            return AppTheme.Colors.primary.opacity(0.36)
+        case .pending:
+            return AppTheme.Colors.textTertiary.opacity(0.24)
+        case .future:
+            return AppTheme.Colors.borderSoft.opacity(0.45)
+        case .inactive:
+            return AppTheme.Colors.borderSoft.opacity(0.22)
+        case .today:
+            return AppTheme.Colors.primary
+        }
     }
 
     private func status(for date: Date) -> DayStatus {
@@ -517,7 +580,7 @@ struct CalendarRootView: View {
     private var selectedDateTitle: String {
         let weekday = AppDateFormatting.weekday.string(from: selectedDate)
         let components = calendar.dateComponents([.month, .day], from: selectedDate)
-        return "\(components.month ?? 0)月\(components.day ?? 0)日  \(weekday)"
+        return "\(components.month ?? 0)月\(components.day ?? 0)日 \(weekday)"
     }
 
     private func statusText(for status: DayStatus) -> String {
