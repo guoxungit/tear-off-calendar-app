@@ -270,27 +270,17 @@ struct CalendarRootView: View {
         return Button {
             selectedDate = date
         } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: 4) {
                 Text("\(day)")
-                    .font(.system(size: 15, weight: isToday ? .medium : .regular))
+                    .font(.system(size: 16, weight: isToday ? .semibold : .regular))
                     .foregroundStyle(dayTextColor(for: status, isSelected: isSelected))
-                    .frame(width: 32, height: 32)
+                    .frame(width: 34, height: 34)
                     .background(dayBackground(for: status, isSelected: isSelected))
 
                 if let holiday = dayContent.holiday {
-                    Text(holiday.shortName)
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.72)
-                        .frame(maxWidth: .infinity)
+                    holidayLabel(holiday, isSelected: isSelected, status: status)
                 } else if dayContent.lunarDayText.isEmpty == false {
-                    Text(dayContent.lunarDayText)
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundStyle(AppTheme.Colors.textTertiary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.72)
-                        .frame(maxWidth: .infinity)
+                    lunarLabel(dayContent.lunarDayText, isSelected: isSelected, status: status)
                 } else if status == .completed {
                     Circle()
                         .fill(AppTheme.Colors.primary)
@@ -334,6 +324,65 @@ struct CalendarRootView: View {
         }
 
         return status == .future ? AppTheme.Colors.textTertiary : AppTheme.Colors.textSecondary
+    }
+
+    private func holidayLabel(_ holiday: DayHolidayInfo, isSelected: Bool, status: DayStatus) -> some View {
+        Text(holiday.shortName)
+            .font(.system(size: 9, weight: .semibold))
+            .foregroundStyle(holidayTextColor(for: holiday, isSelected: isSelected, status: status))
+            .lineLimit(1)
+            .minimumScaleFactor(0.72)
+            .padding(.horizontal, 4)
+            .frame(height: 14)
+            .background(holidayBackground(for: holiday, isSelected: isSelected, status: status))
+            .clipShape(Capsule())
+            .frame(maxWidth: .infinity)
+    }
+
+    private func lunarLabel(_ text: String, isSelected: Bool, status: DayStatus) -> some View {
+        Text(text)
+            .font(.system(size: 9, weight: .medium))
+            .foregroundStyle(lunarTextColor(isSelected: isSelected, status: status))
+            .lineLimit(1)
+            .minimumScaleFactor(0.72)
+            .frame(maxWidth: .infinity)
+    }
+
+    private func holidayTextColor(for holiday: DayHolidayInfo, isSelected: Bool, status: DayStatus) -> Color {
+        if isSelected {
+            return holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary
+        }
+
+        if status == .today {
+            return holiday.isOffDay ? Color.white : AppTheme.Colors.primary
+        }
+
+        return holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary
+    }
+
+    @ViewBuilder
+    private func holidayBackground(for holiday: DayHolidayInfo, isSelected: Bool, status: DayStatus) -> some View {
+        if isSelected {
+            (holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary)
+                .opacity(0.12)
+        } else if status == .today, holiday.isOffDay {
+            Color.white.opacity(0.2)
+        } else {
+            (holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary)
+                .opacity(0.08)
+        }
+    }
+
+    private func lunarTextColor(isSelected: Bool, status: DayStatus) -> Color {
+        if isSelected {
+            return AppTheme.Colors.primary.opacity(0.82)
+        }
+
+        if status == .today {
+            return Color.white.opacity(0.82)
+        }
+
+        return AppTheme.Colors.textTertiary
     }
 
     private var selectedInfoCard: some View {
