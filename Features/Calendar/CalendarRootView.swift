@@ -28,6 +28,9 @@ struct CalendarRootView: View {
     @State private var displayMode: DisplayMode = .month
     @State private var displayedMonthDate: Date = Calendar.appGregorian.startOfDay(for: .now)
     @State private var selectedDate: Date = Calendar.appGregorian.startOfDay(for: .now)
+    @State private var isShowingMonthJump = false
+    @State private var monthJumpYear = 2026
+    @State private var monthJumpMonth = 4
 
     private let calendar = Calendar.appGregorian
     private let browseService = CalendarBrowseService(calendar: .appGregorian)
@@ -78,6 +81,7 @@ struct CalendarRootView: View {
                     monthBoard
                     selectedInfoCard
                 } else {
+                    yearSwitcher
                     yearBoard
                 }
             } else {
@@ -88,16 +92,27 @@ struct CalendarRootView: View {
             displayedMonthDate = browseService.startOfMonth(for: currentDate)
             selectedDate = currentDate
         }
+        .sheet(isPresented: $isShowingMonthJump) {
+            MonthJumpSheet(
+                year: $monthJumpYear,
+                month: $monthJumpMonth,
+                currentYear: calendar.component(.year, from: currentDate),
+                currentMonth: calendar.component(.month, from: currentDate),
+                onCancel: {
+                    isShowingMonthJump = false
+                },
+                onConfirm: { year, month in
+                    jumpToMonth(year: year, month: month)
+                    isShowingMonthJump = false
+                }
+            )
+            .presentationDetents([.height(370)])
+            .presentationDragIndicator(.visible)
+        }
     }
 
     private var header: some View {
-        HStack(alignment: .top) {
-            Text("日历")
-                .font(AppTheme.Typography.pageTitle)
-                .foregroundStyle(AppTheme.Colors.textPrimary)
-
-            Spacer(minLength: 12)
-
+        AppPageHeader(title: "日历") {
             Button {
                 displayedMonthDate = browseService.startOfMonth(for: currentDate)
                 selectedDate = currentDate
@@ -116,6 +131,7 @@ struct CalendarRootView: View {
             }
             .buttonStyle(.plain)
         }
+        .padding(.bottom, -14)
     }
 
     private var displayModePicker: some View {
@@ -153,17 +169,17 @@ struct CalendarRootView: View {
 
     private var lockedStateCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            AppBadge("会员功能", tone: .warning)
+            AppBadge("会员日历", tone: .warning)
 
-            Text("日历视图是会员功能")
+            Text("完整日历会留给会员")
                 .font(AppTheme.Typography.cardTitle)
                 .foregroundStyle(AppTheme.Colors.textPrimary)
 
-            Text("开通会员后可查看月视图、年视图和历史日期内容。")
+            Text("月视图、年视图和历史日期会一起打开，方便你慢慢翻回每一天。")
                 .font(AppTheme.Typography.body)
                 .foregroundStyle(AppTheme.Colors.textSecondary)
 
-            Text(membershipSnapshot.isTrialActive ? "你仍在 15 天免费体验内，但日历视图需要会员解锁。" : "免费体验已结束，开通会员后可继续使用完整功能。")
+            Text(membershipSnapshot.isTrialActive ? "你还在 15 天体验里，完整浏览会在会员里展开。" : "体验已经走完，会员会把完整浏览重新带回来。")
                 .font(AppTheme.Typography.caption)
                 .foregroundStyle(AppTheme.Colors.textTertiary)
 
@@ -172,7 +188,7 @@ struct CalendarRootView: View {
                     preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "calendar_view")
                     router.showMembershipPaywall(source: "calendar_locked")
                 } label: {
-                    Text("开通会员")
+                    Text("打开完整日历")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
@@ -219,9 +235,26 @@ struct CalendarRootView: View {
 
                     Spacer()
 
-                    Text(monthTitle(for: displayedMonthAnchor))
-                        .font(.system(size: 18, weight: .semibold))
+                    Button {
+                        prepareMonthJumpDraft()
+                        isShowingMonthJump = true
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text(monthTitle(for: displayedMonthAnchor))
+                                .font(.system(size: 18, weight: .semibold))
+
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 11, weight: .bold))
+                                .offset(y: 1)
+                        }
                         .foregroundStyle(AppTheme.Colors.textPrimary)
+                        .padding(.horizontal, 16)
+                        .frame(height: 38)
+                        .background(AppTheme.Colors.surfaceSoft.opacity(0.72), in: Capsule())
+                        .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("快速切换月份")
 
                     Spacer()
 
@@ -267,7 +300,9 @@ struct CalendarRootView: View {
         let dayContent = dependencies.dayContentService.makeContent(for: date)
 
         return Button {
-            selectedDate = date
+            withAnimation(.spring(response: 0.26, dampingFraction: 0.82)) {
+                selectedDate = date
+            }
         } label: {
             VStack(spacing: 4) {
                 Text("\(day)")
@@ -282,6 +317,7 @@ struct CalendarRootView: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: 60)
+            .contentShape(Rectangle())
             .opacity(status == .future ? 0.45 : 1)
         }
         .buttonStyle(.plain)
@@ -410,21 +446,13 @@ struct CalendarRootView: View {
     private var selectedInfoCard: some View {
         let selectedStatus = status(for: selectedDate)
 
-        return VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(selectedDateTitle)
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(AppTheme.Colors.textPrimary)
-
-                    Text(selectedMetadataLine)
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Colors.textTertiary)
-                }
-
-                Spacer(minLength: 12)
-
-                AppBadge(statusText(for: selectedStatus), tone: .info)
+        return VStack(alignment: .leading, spacing: 12) {
+            AppInfoBar(
+                title: selectedDateTitle,
+                subtitle: selectedMetadataLine,
+                tone: selectedStatus == .pending ? .warning : .info
+            ) {
+                AppPill(title: statusText(for: selectedStatus), tone: selectedStatus == .pending ? .warning : .info)
             }
 
             HStack(spacing: 8) {
@@ -439,18 +467,11 @@ struct CalendarRootView: View {
                             .foregroundStyle(AppTheme.Colors.textSecondary)
                     }
                     .padding(.horizontal, 10)
-                    .frame(height: 30)
+                    .frame(height: AppTheme.Metrics.tagHeight)
                     .background(AppTheme.Colors.surfaceSoft, in: Capsule())
                 }
             }
         }
-        .padding(20)
-        .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous)
-                .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
-        )
-        .shadow(color: AppTheme.Colors.shadow.opacity(0.65), radius: 24, x: 0, y: 10)
     }
 
     private var yearBoard: some View {
@@ -459,6 +480,49 @@ struct CalendarRootView: View {
                 yearMonthCard(month)
             }
         }
+    }
+
+    private var yearSwitcher: some View {
+        HStack(spacing: 14) {
+            Button {
+                shiftDisplayedYear(by: -1)
+            } label: {
+                compactYearSwitchButton(systemName: "chevron.left")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("上一年")
+
+            Text(yearTitle(for: displayedMonthAnchor))
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(AppTheme.Colors.textPrimary)
+                .padding(.horizontal, 16)
+                .frame(height: 34)
+                .background(AppTheme.Colors.surfaceSoft.opacity(0.72), in: Capsule())
+
+            Button {
+                shiftDisplayedYear(by: 1)
+            } label: {
+                compactYearSwitchButton(systemName: "chevron.right")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("下一年")
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 4)
+        .padding(.bottom, -2)
+    }
+
+    private func compactYearSwitchButton(systemName: String) -> some View {
+        Image(systemName: systemName)
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(AppTheme.Colors.textSecondary)
+            .frame(width: 34, height: 34)
+            .background(AppTheme.Colors.surface.opacity(0.72), in: Circle())
+            .overlay(
+                Circle()
+                    .stroke(AppTheme.Colors.borderSoft.opacity(1.4), lineWidth: 1)
+            )
+            .contentShape(Circle())
     }
 
     private func yearMonthCard(_ month: Date) -> some View {
@@ -577,6 +641,10 @@ struct CalendarRootView: View {
         "\(calendar.component(.month, from: date))月"
     }
 
+    private func yearTitle(for date: Date) -> String {
+        "\(calendar.component(.year, from: date))年"
+    }
+
     private var selectedDateTitle: String {
         let weekday = AppDateFormatting.weekday.string(from: selectedDate)
         let components = calendar.dateComponents([.month, .day], from: selectedDate)
@@ -630,5 +698,159 @@ struct CalendarRootView: View {
             .filter { $0.isEmpty == false }
 
         return parts.isEmpty ? [text] : parts
+    }
+
+    private func prepareMonthJumpDraft() {
+        monthJumpYear = calendar.component(.year, from: displayedMonthAnchor)
+        monthJumpMonth = calendar.component(.month, from: displayedMonthAnchor)
+    }
+
+    private func jumpToMonth(year: Int, month: Int) {
+        guard let targetDate = calendar.date(from: DateComponents(year: year, month: month, day: 1)) else {
+            return
+        }
+
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
+            displayedMonthDate = targetDate
+            selectedDate = targetDate
+            displayMode = .month
+        }
+    }
+
+    private func shiftDisplayedYear(by value: Int) {
+        let components = calendar.dateComponents([.year, .month], from: displayedMonthAnchor)
+        guard let year = components.year, let month = components.month else {
+            return
+        }
+
+        guard let targetDate = calendar.date(from: DateComponents(year: year + value, month: month, day: 1)) else {
+            return
+        }
+
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
+            displayedMonthDate = targetDate
+            selectedDate = targetDate
+            displayMode = .year
+        }
+    }
+}
+
+private struct MonthJumpSheet: View {
+    @Binding var year: Int
+    @Binding var month: Int
+
+    let currentYear: Int
+    let currentMonth: Int
+    let onCancel: () -> Void
+    let onConfirm: (Int, Int) -> Void
+
+    private var years: [Int] {
+        Array((currentYear - 80)...(currentYear + 20))
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("快速切换到某个月")
+                    .font(AppTheme.Typography.cardTitle)
+                    .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                HStack(spacing: 12) {
+                    pickerColumn(title: "年份") {
+                        Picker("年份", selection: $year) {
+                            ForEach(years, id: \.self) { value in
+                                Text("\(value)年").tag(value)
+                            }
+                        }
+                    }
+
+                    pickerColumn(title: "月份") {
+                        Picker("月份", selection: $month) {
+                            ForEach(1...12, id: \.self) { value in
+                                Text("\(value)月").tag(value)
+                            }
+                        }
+                    }
+                }
+
+                HStack(spacing: 10) {
+                    shortcutButton("今年") {
+                        year = currentYear
+                    }
+
+                    shortcutButton("1月") {
+                        month = 1
+                    }
+
+                    shortcutButton("12月") {
+                        month = 12
+                    }
+                }
+
+                Button {
+                    onConfirm(year, month)
+                } label: {
+                    Text("跳转到 \(year)年\(month)月")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 50)
+                        .background(AppTheme.Colors.primary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, AppTheme.Metrics.pagePadding)
+            .padding(.top, 18)
+            .padding(.bottom, 24)
+            .background(AppTheme.Colors.background)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("取消", action: onCancel)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(AppTheme.Colors.textSecondary)
+                }
+
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("回到今天") {
+                        year = currentYear
+                        month = currentMonth
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.Colors.primary)
+                }
+            }
+        }
+        .presentationBackground(AppTheme.Colors.background)
+    }
+
+    private func pickerColumn<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(AppTheme.Typography.label)
+                .foregroundStyle(AppTheme.Colors.textTertiary)
+
+            content()
+                .pickerStyle(.wheel)
+                .frame(maxWidth: .infinity)
+                .frame(height: 132)
+                .clipped()
+                .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+                )
+        }
+    }
+
+    private func shortcutButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(AppTheme.Typography.label)
+                .foregroundStyle(AppTheme.Colors.textSecondary)
+                .frame(maxWidth: .infinity)
+                .frame(height: 34)
+                .background(AppTheme.Colors.surfaceSoft, in: Capsule())
+        }
+        .buttonStyle(.plain)
     }
 }

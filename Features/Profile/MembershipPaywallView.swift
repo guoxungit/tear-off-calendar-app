@@ -288,10 +288,10 @@ struct MembershipPaywallView: View {
 
         if purchased {
             preferencesStore.recordEvent(name: "membership_purchase_success", detail: selectedPlan.rawValue)
-            hintMessage = "会员已开通，完整功能已解锁。"
+            hintMessage = "这本日历已经完整交还给你了。"
         } else {
             preferencesStore.recordEvent(name: "membership_purchase_fail", detail: selectedPlan.rawValue)
-            hintMessage = membershipStore.lastErrorMessage ?? "开通失败，请稍后重试。"
+            hintMessage = membershipStore.lastErrorMessage ?? "这次没有顺利打开，稍后再试一次。"
         }
     }
 
@@ -312,9 +312,9 @@ struct MembershipPaywallView: View {
 
         if restored {
             preferencesStore.recordEvent(name: "restore_purchase_success", detail: source)
-            hintMessage = "已恢复会员权益。"
+            hintMessage = "之前留下的会员权益已经回来了。"
         } else {
-            hintMessage = membershipStore.lastErrorMessage ?? "没有可恢复的会员记录。"
+            hintMessage = membershipStore.lastErrorMessage ?? "暂时还没有找到可带回来的会员记录。"
         }
     }
 }

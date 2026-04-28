@@ -26,7 +26,7 @@ struct AnniversaryCenterView: View {
                 AppSectionHeader(
                     "纪念日",
                     subtitle: anniversaries.isEmpty
-                        ? "还没有添加纪念日。"
+                        ? "先写下一个值得等的日子。"
                         : "先保留最重要的几件事，日历会替你持续提醒。"
                 ) {
                     AppBadge("\(anniversaries.count) 个", tone: .muted, icon: "calendar")
@@ -178,7 +178,7 @@ struct AnniversaryCenterView: View {
             actionErrorMessage = nil
         } catch {
             modelContext.rollback()
-            actionErrorMessage = "删除纪念日失败: \(error.localizedDescription)"
+            actionErrorMessage = "这次没有删掉：\(error.localizedDescription)"
         }
     }
 
@@ -217,7 +217,7 @@ struct AnniversaryCenterView: View {
             isShowingEditor = false
         } catch {
             modelContext.rollback()
-            actionErrorMessage = "保存纪念日失败: \(error.localizedDescription)"
+            actionErrorMessage = "这次没有保存好：\(error.localizedDescription)"
         }
     }
 

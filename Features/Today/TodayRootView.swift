@@ -92,9 +92,11 @@ struct TodayRootView: View {
         AppScaffold {
             if canUseTodayTear == false {
                 lockedHeader
+                lockedInfoBar
                 lockedStateCard
             } else if tearFlowSnapshot.status == .catchUp && canUseCatchUpTear == false {
                 lockedHeader
+                lockedInfoBar
                 catchUpLockedCard
             } else if tearFlowSnapshot.status == .completedToday {
                 completedHeader
@@ -102,6 +104,7 @@ struct TodayRootView: View {
                 completedRewardContent
             } else {
                 todayHeader
+                todayInfoBar
 
                 if let actionErrorMessage {
                     errorBanner(actionErrorMessage)
@@ -114,56 +117,48 @@ struct TodayRootView: View {
     }
 
     private var lockedHeader: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("今天")
-                    .font(AppTheme.Typography.pageTitle)
-                    .foregroundStyle(AppTheme.Colors.textPrimary)
-
-                Text("免费体验结束后，需要会员才能继续撕页")
-                    .font(AppTheme.Typography.pageSubtitle)
-                    .foregroundStyle(AppTheme.Colors.textTertiary)
-            }
-
-            Spacer(minLength: 12)
-
+        AppPageHeader(title: "今天", subtitle: "想继续把今天亲手留下来，需要会员陪你往后翻。") {
             AppBadge("已锁定", tone: .warning)
         }
     }
 
     private var todayHeader: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("今天")
-                    .font(AppTheme.Typography.pageTitle)
-                    .foregroundStyle(AppTheme.Colors.textPrimary)
-
-                Text("亲手撕掉今天，留下这一页")
-                    .font(AppTheme.Typography.pageSubtitle)
-                    .foregroundStyle(AppTheme.Colors.textTertiary)
-            }
-
-            Spacer(minLength: 12)
-
+        AppPageHeader(title: "今天", subtitle: "亲手撕掉今天，留下这一页") {
             AppBadge(statusBadgeTitle, tone: .brand)
         }
     }
 
     private var completedHeader: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("今天")
-                    .font(AppTheme.Typography.pageTitle)
-                    .foregroundStyle(AppTheme.Colors.textPrimary)
-
-                Text("这一天已经被你好好留下了")
-                    .font(AppTheme.Typography.pageSubtitle)
-                    .foregroundStyle(AppTheme.Colors.textTertiary)
-            }
-
-            Spacer(minLength: 12)
-
+        AppPageHeader(title: "今天") {
             AppBadge("今日完成", tone: .brand)
+        }
+        .padding(.bottom, -14)
+    }
+
+    private var lockedInfoBar: some View {
+        AppInfoBar(
+            title: "体验状态",
+            subtitle: membershipSnapshot.isTrialActive ? "免费体验剩余 \(membershipSnapshot.remainingTrialDays) 天" : "体验已结束，可通过会员继续使用",
+            tone: .warning
+        ) {
+            Button {
+                router.showMembershipPaywall(source: "today_header_locked")
+            } label: {
+                Text("查看")
+                    .font(AppTheme.Typography.label)
+                    .foregroundStyle(AppTheme.Colors.warning)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var todayInfoBar: some View {
+        AppInfoBar(
+            title: statusBadgeTitle,
+            subtitle: tearFlowSnapshot.status == .catchUp ? "从最早漏掉的那一页开始补撕" : "拖拽右上角纸角完成今天这一页",
+            tone: tearFlowSnapshot.status == .catchUp ? .warning : .brand
+        ) {
+            AppPill(title: dayContent.monthDayText, tone: .muted)
         }
     }
 
@@ -316,7 +311,7 @@ struct TodayRootView: View {
                     Spacer(minLength: 0)
                 }
             } else {
-                lockedInlineFeature("开通会员后可查看农历、节气、黄历与每日一句。")
+                lockedInlineFeature("会员会把农历、节气、黄历和每日一句一起带回来。")
             }
         }
         .padding(18)
@@ -345,7 +340,7 @@ struct TodayRootView: View {
                     .foregroundStyle(AppTheme.Colors.textSecondary)
                     .lineSpacing(4)
             } else {
-                lockedInlineFeature("会员可解锁每日一句、节气和传统节日内容。")
+                lockedInlineFeature("会员会继续把每日一句、节气和传统节日留在这一页里。")
             }
         }
         .padding(18)
@@ -431,7 +426,7 @@ struct TodayRootView: View {
                     .stroke(AppTheme.Colors.primaryLight.opacity(0.22), lineWidth: 1)
             )
         } else {
-            lockedInlineFeature("纪念日 / 倒数日管理是会员功能。")
+            lockedInlineFeature("纪念日提醒会在会员里继续替你记着。")
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(
@@ -447,11 +442,11 @@ struct TodayRootView: View {
 
     private var lockedStateCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("免费体验已结束")
+            Text("15 天体验已经走完")
                 .font(AppTheme.Typography.cardTitle)
                 .foregroundStyle(AppTheme.Colors.textPrimary)
 
-            Text("开通会员后可继续每天撕日历，并解锁完整日历、纪念日、农历节气、每日一句等功能。")
+            Text("想继续每天亲手翻过今天，也把完整日历、纪念日和农历节气一起留在身边，可以从这里继续。")
                 .font(AppTheme.Typography.body)
                 .foregroundStyle(AppTheme.Colors.textSecondary)
 
@@ -460,7 +455,7 @@ struct TodayRootView: View {
                     preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "basic_today_tear")
                     router.showMembershipPaywall(source: "today_trial_expired")
                 } label: {
-                    Text("开通会员继续使用")
+                    Text("继续把日子留下来")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
@@ -487,11 +482,11 @@ struct TodayRootView: View {
 
     private var catchUpLockedCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("补撕功能是会员权益")
+            Text("补撕会留给会员")
                 .font(AppTheme.Typography.cardTitle)
                 .foregroundStyle(AppTheme.Colors.textPrimary)
 
-            Text("免费体验期内只支持当天撕页。开通会员后可连续补撕漏掉的日期。")
+            Text("体验期先保留当天这一页。等你准备好了，会员会把漏掉的那些日子也交还给你。")
                 .font(AppTheme.Typography.body)
                 .foregroundStyle(AppTheme.Colors.textSecondary)
 
@@ -499,7 +494,7 @@ struct TodayRootView: View {
                 preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "catch_up_tear")
                 router.showMembershipPaywall(source: "today_catch_up_locked")
             } label: {
-                Text("开通会员")
+                Text("把补撕带回来")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
@@ -658,7 +653,7 @@ struct TodayRootView: View {
             return "\(dayContent.lunarText.replacingOccurrences(of: "农历 ", with: "")) · \(dayContent.specialMoment.title)"
         }
 
-        return "免费体验期内先保留基础日期信息"
+        return "这一页先保留基础日期，完整内容会慢一点回来"
     }
 
     private var almanacGoodItems: [String] {

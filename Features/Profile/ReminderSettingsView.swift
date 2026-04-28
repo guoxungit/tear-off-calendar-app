@@ -12,7 +12,7 @@ struct ReminderSettingsView: View {
             AppScaffold {
                 AppSectionHeader(
                     "提醒设置",
-                    subtitle: "MVP 先支持一个固定日提醒，帮助你别把今天这一页忘掉。"
+                    subtitle: "选一个固定时间，让今天这页别被忙碌带走。"
                 ) {
                     AppBadge(
                         preferencesStore.reminderEnabled ? "已开启" : "未开启",
@@ -61,7 +61,7 @@ struct ReminderSettingsView: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(AppTheme.Colors.ink)
 
-                        Text("默认在每天固定时间提醒一次。")
+                        Text("每天到这个时间，轻轻提醒你回来看看今天。")
                             .font(.footnote)
                             .foregroundStyle(AppTheme.Colors.secondaryText)
                     }
@@ -106,7 +106,7 @@ struct ReminderSettingsView: View {
                     .foregroundStyle(AppTheme.Colors.secondaryText)
 
                 if preferencesStore.reminderAuthorizationState != .authorized {
-                    Button("重新请求授权") {
+                    Button("再请求一次授权") {
                         Task {
                             _ = await preferencesStore.requestReminderAuthorization()
                         }
@@ -140,13 +140,13 @@ struct ReminderSettingsView: View {
     private var statusDescription: String {
         switch preferencesStore.reminderAuthorizationState {
         case .authorized:
-            return "通知权限已开启，会按设定时间发送提醒。"
+            return "通知已经打开，会按你设定的时间提醒。"
         case .denied:
-            return "系统通知权限已拒绝，需要去系统设置中手动开启。"
+            return "系统现在不允许提醒，需要去设置里手动打开。"
         case .notDetermined:
-            return "还没有请求过通知授权。"
+            return "还没有向系统请求过通知权限。"
         case .unknown:
-            return "正在读取当前通知权限状态。"
+            return "正在读取当前通知状态。"
         }
     }
 }

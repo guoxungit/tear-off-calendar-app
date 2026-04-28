@@ -75,13 +75,7 @@ struct ProfileRootView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center) {
-            Text("我的")
-                .font(AppTheme.Typography.pageTitle)
-                .foregroundStyle(AppTheme.Colors.textPrimary)
-
-            Spacer(minLength: 12)
-
+        AppPageHeader(title: "我的") {
             Button {
                 router.showSettingsCenter()
             } label: {
@@ -92,6 +86,7 @@ struct ProfileRootView: View {
             }
             .buttonStyle(.plain)
         }
+        .padding(.bottom, -14)
     }
 
     private var overviewCard: some View {
@@ -204,7 +199,7 @@ struct ProfileRootView: View {
 
                     Spacer(minLength: 12)
 
-                    Text(membershipSnapshot.entitlement.isActive ? "全部可切换" : "会员可解锁更多")
+                    Text(membershipSnapshot.entitlement.isActive ? "全部可切换" : "更多主题待打开")
                         .font(AppTheme.Typography.label)
                         .foregroundStyle(membershipSnapshot.entitlement.isActive ? AppTheme.Colors.primary : AppTheme.Colors.textTertiary)
                 }
@@ -433,7 +428,7 @@ struct ProfileRootView: View {
             return "你还在 \(membershipSnapshot.remainingTrialDays) 天免费体验里，先把这一阵子的日子，慢慢撕出手感。"
         }
 
-        return "免费体验已经结束，想继续补撕、看完整农历和换更多主题，可以随时回来开通会员。"
+            return "体验已经走完，想继续补撕、看完整农历和换更多主题，可以随时回来接上。"
     }
 
     private var membershipCardTitle: String {
@@ -442,7 +437,7 @@ struct ProfileRootView: View {
                 return "会员有效期至 \(AppDateFormatting.yearMonthDay.string(from: expireAt))"
             }
 
-            return "会员已解锁"
+            return "完整日历已打开"
         }
 
         if membershipSnapshot.isTrialActive {
@@ -455,7 +450,7 @@ struct ProfileRootView: View {
     private var membershipCardSubtitle: String {
         if membershipSnapshot.entitlement.isActive {
             if membershipSnapshot.entitlement.source == .redeemCode {
-                return "兑换码已经替你解锁了完整功能。"
+                return "兑换码已经替你把完整日历带回来了。"
             }
 
             return "补撕、完整农历节气和全部主题外观都已经打开。"
@@ -484,10 +479,10 @@ struct ProfileRootView: View {
 
     private var themeCardFooter: String {
         if membershipSnapshot.entitlement.isActive {
-            return "已经解锁全部主题，挑一本顺手的继续用。"
+            return "全部主题都已经打开，挑一本顺手的继续用。"
         }
 
-        return "先看看每一本的样子，喜欢的主题再解锁。"
+        return "先看看每一本的样子，喜欢的主题以后再带回来。"
     }
 
     private var anniversaryFooter: String {

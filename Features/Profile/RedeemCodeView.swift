@@ -18,7 +18,7 @@ struct RedeemCodeView: View {
             AppScaffold {
                 AppSectionHeader(
                     "兑换码",
-                    subtitle: "输入有效兑换码后，直接解锁完整会员功能。"
+                    subtitle: "如果你手里有一张通行券，就在这里把完整日历带回来。"
                 ) {
                     AppBadge("会员入口", tone: .info)
                 }
@@ -53,7 +53,7 @@ struct RedeemCodeView: View {
                                 await submitCode()
                             }
                         } label: {
-                            Text(isSubmitting ? "兑换中..." : "立即兑换")
+                            Text(isSubmitting ? "正在确认..." : "带回完整日历")
                                 .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(.white)
                                 .frame(maxWidth: .infinity)
@@ -63,7 +63,7 @@ struct RedeemCodeView: View {
                         .buttonStyle(.plain)
                         .disabled(isSubmitting)
 
-                        Button("没有兑换码？去开通会员") {
+                        Button("没有兑换码？看看会员") {
                             router.showMembershipPaywall(source: "redeem_code_fallback")
                         }
                         .font(AppTheme.Typography.label)
@@ -134,7 +134,7 @@ struct RedeemCodeView: View {
             )
             preferencesStore.updateMembershipEntitlement(result.entitlement)
             preferencesStore.recordEvent(name: "redeem_code_success", detail: result.normalizedCode)
-            successMessage = "兑换成功，会员已解锁至 \(AppDateFormatting.yearMonthDay.string(from: result.entitlement.expireAt ?? dependencies.dateProvider.now()))。"
+            successMessage = "兑换完成，完整日历会陪你到 \(AppDateFormatting.yearMonthDay.string(from: result.entitlement.expireAt ?? dependencies.dateProvider.now()))。"
         } catch let error as RedeemCodeError {
             preferencesStore.recordEvent(name: "redeem_code_fail", detail: error.localizedDescription)
             errorMessage = error.errorDescription ?? RedeemCodeError.unknown.errorDescription

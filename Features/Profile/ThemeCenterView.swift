@@ -29,7 +29,7 @@ struct ThemeCenterView: View {
                     "外观主题",
                     subtitle: "每一本都不只是换颜色，也是在换今天这页的纸感、角标和气氛。"
                 ) {
-                    AppBadge(membershipSnapshot.entitlement.isActive ? "会员已解锁" : "部分锁定", tone: membershipSnapshot.entitlement.isActive ? .success : .warning)
+                    AppBadge(membershipSnapshot.entitlement.isActive ? "全部可用" : "部分未打开", tone: membershipSnapshot.entitlement.isActive ? .success : .warning)
                 }
 
                 if let actionMessage {
@@ -79,7 +79,7 @@ struct ThemeCenterView: View {
                         if isCurrent {
                             AppBadge("当前使用", tone: .brand)
                         } else if canUse == false {
-                            AppBadge("会员专属", tone: .warning)
+                            AppBadge("等待会员", tone: .warning)
                         }
                     }
 
@@ -243,7 +243,7 @@ struct ThemeCenterView: View {
 
     private func selectTheme(_ book: CalendarBook) {
         guard let state else {
-            actionMessage = "主题状态初始化失败，请稍后重试。"
+            actionMessage = "主题还没准备好，稍后再试一次。"
             return
         }
 
@@ -255,7 +255,7 @@ struct ThemeCenterView: View {
                 now: dependencies.dateProvider.now()
             )
             try modelContext.save()
-            actionMessage = "已切换到\(book.title)。"
+            actionMessage = "已经换成 \(book.title)。"
             preferencesStore.recordEvent(name: "theme_selected", detail: book.slug)
         } catch let error as ThemeAppearanceError {
             preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "appearance_theme")
@@ -263,7 +263,7 @@ struct ThemeCenterView: View {
             router.showMembershipPaywall(source: "theme_center_locked")
         } catch {
             modelContext.rollback()
-            actionMessage = "主题切换失败：\(error.localizedDescription)"
+            actionMessage = "这次没有换成功：\(error.localizedDescription)"
         }
     }
 }

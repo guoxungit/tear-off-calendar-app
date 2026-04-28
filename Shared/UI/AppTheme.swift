@@ -2,10 +2,10 @@ import SwiftUI
 
 enum AppTheme {
     enum Colors {
-        static let background = Color(appHex: "#F4F5FA") ?? Color(red: 0.957, green: 0.961, blue: 0.980)
-        static let surface = Color(appHex: "#FFFFFF") ?? .white
-        static let surfaceSoft = Color(appHex: "#F8F9FC") ?? Color(red: 0.973, green: 0.976, blue: 0.988)
-        static let surfaceMuted = Color(appHex: "#EEF1F7") ?? Color(red: 0.933, green: 0.945, blue: 0.969)
+        static let background = Color(appHex: "#F6F3EC") ?? Color(red: 0.965, green: 0.953, blue: 0.925)
+        static let surface = Color(appHex: "#FFFDFC") ?? Color(red: 0.998, green: 0.992, blue: 0.988)
+        static let surfaceSoft = Color(appHex: "#FAF7F0") ?? Color(red: 0.980, green: 0.969, blue: 0.941)
+        static let surfaceMuted = Color(appHex: "#F1ECE1") ?? Color(red: 0.945, green: 0.925, blue: 0.882)
         static let primary = Color(appHex: "#1E44DB") ?? Color(red: 0.118, green: 0.267, blue: 0.859)
         static let primaryPressed = Color(appHex: "#1538C2") ?? Color(red: 0.082, green: 0.220, blue: 0.761)
         static let primarySoft = Color(red: 30 / 255, green: 68 / 255, blue: 219 / 255, opacity: 0.08)
@@ -13,16 +13,18 @@ enum AppTheme {
         static let textPrimary = Color(appHex: "#030304") ?? Color(red: 0.012, green: 0.012, blue: 0.016)
         static let textSecondary = Color(appHex: "#474C54") ?? Color(red: 0.278, green: 0.298, blue: 0.329)
         static let textTertiary = Color(appHex: "#A4ADBA") ?? Color(red: 0.643, green: 0.678, blue: 0.729)
-        static let divider = Color(red: 164 / 255, green: 173 / 255, blue: 186 / 255, opacity: 0.16)
-        static let borderSoft = Color(red: 164 / 255, green: 173 / 255, blue: 186 / 255, opacity: 0.10)
+        static let divider = Color(red: 164 / 255, green: 173 / 255, blue: 186 / 255, opacity: 0.12)
+        static let borderSoft = Color(red: 164 / 255, green: 173 / 255, blue: 186 / 255, opacity: 0.12)
         static let danger = Color(appHex: "#FF3B30") ?? Color(red: 1.0, green: 0.231, blue: 0.188)
         static let success = Color(appHex: "#2E8A5C") ?? Color(red: 0.180, green: 0.541, blue: 0.361)
         static let warning = Color(appHex: "#F28C28") ?? Color(red: 0.949, green: 0.549, blue: 0.157)
-        static let shadow = textPrimary.opacity(0.12)
+        static let shadow = textPrimary.opacity(0.09)
 
         static let card = surface
-        static let paper = surface
+        static let paper = Color(appHex: "#FFFDF8") ?? surface
+        static let paperLift = Color(appHex: "#FFF9F0") ?? surfaceSoft
         static let paperShadow = surfaceMuted
+        static let paperEdge = Color(appHex: "#EFE7D8") ?? borderSoft
         static let surfaceTint = surfaceSoft
         static let ink = textPrimary
         static let secondaryText = textSecondary
@@ -37,8 +39,15 @@ enum AppTheme {
 
     enum Metrics {
         static let pagePadding: CGFloat = 24
-        static let pageTop: CGFloat = 56
-        static let pageBottom: CGFloat = 112
+        static let statusReservedHeight: CGFloat = 62
+        static let headerHeight: CGFloat = 96
+        static let headerCompactHeight: CGFloat = 56
+        static let infoBarCompactHeight: CGFloat = 40
+        static let infoBarStandardHeight: CGFloat = 60
+        static let tagHeight: CGFloat = 28
+        static let bottomNavHeight: CGFloat = 62
+        static let pageTop: CGFloat = 18
+        static let pageBottom: CGFloat = 118
         static let sectionGap: CGFloat = 24
         static let cardGap: CGFloat = 16
         static let itemGap: CGFloat = 12

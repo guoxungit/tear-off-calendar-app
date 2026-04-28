@@ -18,7 +18,7 @@ struct ProgressCenterView: View {
             AppScaffold {
                 AppSectionHeader(
                     "完成页数",
-                    subtitle: "这里收拢累计完成、连续记录和关键埋点。"
+                    subtitle: "这里记录你已经亲手留下的那些日子。"
                 ) {
                     AppBadge("\(state?.completedPageCount ?? 0) 页", tone: .success, icon: "checkmark.seal.fill")
                 }
@@ -58,15 +58,15 @@ struct ProgressCenterView: View {
                         .font(AppTheme.Typography.ui(21, weight: .semibold))
                         .foregroundStyle(AppTheme.Colors.ink)
 
-                    Text(latestRecord.source == .today ? "当天完成" : "由补撕链路完成")
+                    Text(latestRecord.source == .today ? "当天留下" : "后来补回来的这一页")
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.Colors.secondaryText)
                 } else {
-                    Text("还没有完成记录")
+                    Text("还没有留下第一页")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppTheme.Colors.ink)
 
-                    Text("完成第一次撕页后，这里会显示最近一页。")
+                    Text("完成第一次撕页后，这里会出现最近留下的那一页。")
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.Colors.secondaryText)
                 }
@@ -77,12 +77,12 @@ struct ProgressCenterView: View {
     private var eventsCard: some View {
         AppSurfaceCard(background: AppTheme.Colors.card) {
             VStack(alignment: .leading, spacing: 10) {
-                Text("关键埋点")
+                Text("最近动静")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.Colors.secondaryText)
 
                 if preferencesStore.eventLog.isEmpty {
-                    Text("还没有关键事件记录。完成首次撕页、添加纪念日或开通会员后，这里会开始累积。")
+                    Text("这里还很安静。等你撕下第一页、添加纪念日或打开会员后，记录会慢慢出现。")
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.Colors.secondaryText)
                 } else {

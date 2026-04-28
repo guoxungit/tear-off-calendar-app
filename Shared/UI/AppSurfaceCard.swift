@@ -38,9 +38,28 @@ struct AppSurfaceCard<Content: View>: View {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .fill(background)
             )
+            .overlay {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(.white.opacity(0.18))
+                    .padding(1)
+                    .mask(alignment: .top) {
+                        LinearGradient(
+                            colors: [.white, .clear],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    }
+                    .allowsHitTesting(false)
+            }
+            .overlay {
+                PaperGrain(opacity: 0.04)
+                    .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+                    .allowsHitTesting(false)
+            }
             .overlay(
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .stroke(border, lineWidth: 1)
+                    .allowsHitTesting(false)
             )
             .shadow(
                 color: AppTheme.Colors.shadow.opacity(shadowOpacity),

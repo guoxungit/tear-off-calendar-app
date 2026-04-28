@@ -29,6 +29,152 @@ struct AppIconButton: View {
     }
 }
 
+struct AppPageHeader<Trailing: View>: View {
+    let title: String
+    let subtitle: String?
+    private let trailing: Trailing
+
+    init(
+        title: String,
+        subtitle: String? = nil,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(AppTheme.Typography.pageTitle)
+                    .foregroundStyle(AppTheme.Colors.textPrimary)
+                    .lineLimit(1)
+
+                if let subtitle {
+                    Text(subtitle)
+                        .font(AppTheme.Typography.pageSubtitle)
+                        .foregroundStyle(AppTheme.Colors.textTertiary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            trailing
+                .frame(maxHeight: 36, alignment: .topTrailing)
+        }
+        .frame(height: subtitle == nil ? AppTheme.Metrics.headerCompactHeight : AppTheme.Metrics.headerHeight, alignment: .top)
+    }
+}
+
+extension AppPageHeader where Trailing == EmptyView {
+    init(title: String, subtitle: String? = nil) {
+        self.init(title: title, subtitle: subtitle) {
+            EmptyView()
+        }
+    }
+}
+
+struct AppInfoBar<Trailing: View>: View {
+    enum Size {
+        case compact
+        case standard
+
+        var height: CGFloat {
+            switch self {
+            case .compact:
+                return AppTheme.Metrics.infoBarCompactHeight
+            case .standard:
+                return AppTheme.Metrics.infoBarStandardHeight
+            }
+        }
+    }
+
+    let title: String
+    let subtitle: String?
+    var size: Size = .standard
+    var tone: AppBadge.Tone = .muted
+    private let trailing: Trailing
+
+    init(
+        title: String,
+        subtitle: String? = nil,
+        size: Size = .standard,
+        tone: AppBadge.Tone = .muted,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.size = size
+        self.tone = tone
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Circle()
+                .fill(tone.foreground)
+                .frame(width: size == .compact ? 6 : 8, height: size == .compact ? 6 : 8)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(size == .compact ? AppTheme.Typography.label : AppTheme.Typography.bodyMedium)
+                    .foregroundStyle(AppTheme.Colors.textPrimary)
+                    .lineLimit(1)
+
+                if let subtitle, size == .standard {
+                    Text(subtitle)
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Colors.textTertiary)
+                        .lineLimit(1)
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            trailing
+        }
+        .padding(.horizontal, size == .compact ? 14 : 16)
+        .frame(maxWidth: .infinity)
+        .frame(height: size.height)
+        .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.smallCardRadius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Metrics.smallCardRadius, style: .continuous)
+                .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+        )
+    }
+}
+
+extension AppInfoBar where Trailing == EmptyView {
+    init(
+        title: String,
+        subtitle: String? = nil,
+        size: Size = .standard,
+        tone: AppBadge.Tone = .muted
+    ) {
+        self.init(title: title, subtitle: subtitle, size: size, tone: tone) {
+            EmptyView()
+        }
+    }
+}
+
+struct AppPill: View {
+    let title: String
+    var tone: AppBadge.Tone = .muted
+
+    var body: some View {
+        Text(title)
+            .font(AppTheme.Typography.label)
+            .foregroundStyle(tone.foreground)
+            .lineLimit(1)
+            .padding(.horizontal, 12)
+            .frame(height: AppTheme.Metrics.tagHeight)
+            .background(tone.background, in: Capsule())
+    }
+}
+
 struct AppBottomTabBar: View {
     @Binding var selectedTab: AppTab
     @Namespace private var liquidGlassNamespace
@@ -46,34 +192,25 @@ struct AppBottomTabBar: View {
             }
         }
         .padding(.horizontal, 8)
-        .padding(.vertical, 8)
+        .frame(height: AppTheme.Metrics.bottomNavHeight)
         .background(
             ZStack {
                 RoundedRectangle(cornerRadius: AppTheme.Metrics.tabBarRadius, style: .continuous)
-                    .fill(.thinMaterial)
+                    .fill(.ultraThinMaterial)
 
                 RoundedRectangle(cornerRadius: AppTheme.Metrics.tabBarRadius, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                AppTheme.Colors.surface.opacity(0.52),
-                                AppTheme.Colors.surfaceSoft.opacity(0.24)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                    .fill(AppTheme.Colors.surface.opacity(0.72))
 
                 RoundedRectangle(cornerRadius: AppTheme.Metrics.tabBarRadius, style: .continuous)
-                    .strokeBorder(.white.opacity(0.28), lineWidth: 0.8)
+                    .strokeBorder(.white.opacity(0.24), lineWidth: 0.8)
             }
         )
         .overlay(
             RoundedRectangle(cornerRadius: AppTheme.Metrics.tabBarRadius, style: .continuous)
                 .stroke(AppTheme.Colors.borderSoft.opacity(0.8), lineWidth: 0.8)
         )
-        .shadow(color: AppTheme.Colors.shadow.opacity(0.10), radius: 14, x: 0, y: 6)
-        .shadow(color: .white.opacity(0.08), radius: 5, x: 0, y: -1)
+        .shadow(color: AppTheme.Colors.shadow.opacity(0.07), radius: 12, x: 0, y: 6)
+        .shadow(color: .white.opacity(0.05), radius: 4, x: 0, y: -1)
         .padding(.horizontal, AppTheme.Metrics.pagePadding)
         .padding(.bottom, 10)
     }
@@ -89,26 +226,12 @@ struct AppBottomTabBar: View {
             VStack(spacing: 4) {
                 ZStack {
                     if isSelected {
-                        RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .fill(.thinMaterial)
+                        Capsule(style: .continuous)
+                            .fill(AppTheme.Colors.surfaceSoft)
                             .overlay(
-                                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                    .fill(
-                                        LinearGradient(
-                                            colors: [
-                                                .white.opacity(0.18),
-                                                AppTheme.Colors.surface.opacity(0.08)
-                                            ],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        )
-                                    )
+                                Capsule(style: .continuous)
+                                    .stroke(AppTheme.Colors.borderSoft, lineWidth: 0.8)
                             )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                    .stroke(.white.opacity(0.24), lineWidth: 0.8)
-                            )
-                            .shadow(color: AppTheme.Colors.shadow.opacity(0.06), radius: 7, x: 0, y: 3)
                             .matchedGeometryEffect(id: "liquid-glass-highlight", in: liquidGlassNamespace)
                     }
 
@@ -116,7 +239,7 @@ struct AppBottomTabBar: View {
                         .font(.system(size: isSelected ? 18 : 17, weight: isSelected ? .semibold : .medium))
                         .scaleEffect(isSelected ? 1.03 : 1)
                 }
-                .frame(height: 38)
+                .frame(width: 56, height: 28)
 
                 Text(item.title)
                     .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
@@ -124,7 +247,7 @@ struct AppBottomTabBar: View {
             }
             .foregroundStyle(isSelected ? AppTheme.Colors.textPrimary : AppTheme.Colors.textTertiary)
             .frame(maxWidth: .infinity)
-            .frame(height: 56)
+            .frame(height: 52)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
