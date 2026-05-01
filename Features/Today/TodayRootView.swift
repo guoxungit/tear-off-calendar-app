@@ -104,7 +104,6 @@ struct TodayRootView: View {
                 completedRewardContent
             } else {
                 todayHeader
-                todayInfoBar
 
                 if let actionErrorMessage {
                     errorBanner(actionErrorMessage)
@@ -123,9 +122,10 @@ struct TodayRootView: View {
     }
 
     private var todayHeader: some View {
-        AppPageHeader(title: "今天", subtitle: "亲手撕掉今天，留下这一页") {
+        AppPageHeader(title: "今天") {
             AppBadge(statusBadgeTitle, tone: .brand)
         }
+        .padding(.bottom, -14)
     }
 
     private var completedHeader: some View {
@@ -149,16 +149,6 @@ struct TodayRootView: View {
                     .foregroundStyle(AppTheme.Colors.warning)
             }
             .buttonStyle(.plain)
-        }
-    }
-
-    private var todayInfoBar: some View {
-        AppInfoBar(
-            title: statusBadgeTitle,
-            subtitle: tearFlowSnapshot.status == .catchUp ? "从最早漏掉的那一页开始补撕" : "拖拽右上角纸角完成今天这一页",
-            tone: tearFlowSnapshot.status == .catchUp ? .warning : .brand
-        ) {
-            AppPill(title: dayContent.monthDayText, tone: .muted)
         }
     }
 
@@ -286,71 +276,22 @@ struct TodayRootView: View {
 
     private var todaySecondaryContent: some View {
         VStack(spacing: 16) {
-            almanacPanel
-            quoteSection
             anniversaryPanel
+            almanacPanel
         }
     }
 
     private var almanacPanel: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("今日宜忌")
-                .font(AppTheme.Typography.sectionTitle)
-                .foregroundStyle(AppTheme.Colors.textTertiary)
-
-            if canUseEnhancedDateContent {
-                HStack(spacing: 8) {
-                    ForEach(almanacGoodItems, id: \.self) { item in
-                        almanacTag(title: item, tone: .brand)
-                    }
-
-                    ForEach(almanacAvoidItems, id: \.self) { item in
-                        almanacTag(title: item, tone: .muted)
-                    }
-
-                    Spacer(minLength: 0)
-                }
-            } else {
-                lockedInlineFeature("会员会把农历、节气、黄历和每日一句一起带回来。")
-            }
+        AlmanacSummaryCard(
+            date: paperDate,
+            dayContent: dayContent,
+            calendar: calendar,
+            isUnlocked: canUseEnhancedDateContent,
+            lockedMessage: "会员会把农历、节气和黄历宜忌一起带回来。"
+        ) {
+            preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "enhanced_content")
+            router.showMembershipPaywall(source: "today_locked_inline")
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
-                .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
-        )
-        .shadow(color: AppTheme.Colors.shadow.opacity(0.42), radius: 16, x: 0, y: 8)
-    }
-
-    private func almanacTag(title: String, tone: AppBadge.Tone) -> some View {
-        AppBadge(title, tone: tone)
-    }
-
-    private var quoteSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(canUseEnhancedDateContent ? "文案一句" : "会员内容")
-                .font(AppTheme.Typography.sectionTitle)
-                .foregroundStyle(AppTheme.Colors.textTertiary)
-
-            if canUseEnhancedDateContent {
-                Text(dayContent.quote.text)
-                .font(.system(size: 16, weight: .regular))
-                    .foregroundStyle(AppTheme.Colors.textSecondary)
-                    .lineSpacing(4)
-            } else {
-                lockedInlineFeature("会员会继续把每日一句、节气和传统节日留在这一页里。")
-            }
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
-                .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
-        )
-        .shadow(color: AppTheme.Colors.shadow.opacity(0.42), radius: 16, x: 0, y: 8)
     }
 
     @ViewBuilder
@@ -600,9 +541,8 @@ struct TodayRootView: View {
                 .font(AppTheme.Typography.sectionTitle)
                 .foregroundStyle(AppTheme.Colors.textTertiary)
 
-            almanacPanel
-            quoteSection
             anniversaryPanel
+            almanacPanel
         }
     }
 
@@ -654,31 +594,6 @@ struct TodayRootView: View {
         }
 
         return "这一页先保留基础日期，完整内容会慢一点回来"
-    }
-
-    private var almanacGoodItems: [String] {
-        splitAlmanac(dayContent.almanac.good, limit: 2)
-    }
-
-    private var almanacAvoidItems: [String] {
-        splitAlmanac(dayContent.almanac.avoid, limit: 1)
-    }
-
-    private func splitAlmanac(_ text: String, limit: Int) -> [String] {
-        let parts = text
-            .replacingOccurrences(of: "、", with: " ")
-            .replacingOccurrences(of: "，", with: " ")
-            .replacingOccurrences(of: ",", with: " ")
-            .replacingOccurrences(of: "/", with: " ")
-            .split(separator: " ")
-            .map(String.init)
-            .filter { $0.isEmpty == false }
-
-        if parts.isEmpty {
-            return [text]
-        }
-
-        return Array(parts.prefix(limit))
     }
 
     private func countdownNumber(from headline: String) -> String {

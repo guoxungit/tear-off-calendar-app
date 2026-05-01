@@ -38,6 +38,7 @@
 		737BAB5C27C4FE6109934ACF /* ContentEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E430312B9D2DC921C1B703CC /* ContentEngineTests.swift */; };
 		760DF201FAFA7B7FE0516D67 /* DayContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C2AA1D4627F3D046CF2B549 /* DayContent.swift */; };
 		7848B8BE47701393B433B05E /* CalendarDashboardSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B91F2D3B0D67F7CCFADFA0D /* CalendarDashboardSnapshot.swift */; };
+		79222F03A5F518E5A8CD026A /* AlmanacSummaryCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1895C51D82987292E809B5C7 /* AlmanacSummaryCard.swift */; };
 		7BE0A8F2AD7E60EABD05FBDE /* MembershipAccessService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E59C36183FAA50DFADE1D44A /* MembershipAccessService.swift */; };
 		7C92684AD2AA889F3D288B1D /* TearFlowServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6F59FE3DC8F12AF0EE063F7 /* TearFlowServiceTests.swift */; };
 		7D96AC092E78F025CC1F5686 /* TearOffCalendarApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B589302BF7F1CD3EE6FBD0C /* TearOffCalendarApp.swift */; };
@@ -94,6 +95,7 @@
 		0C6C98F9E24445B4E1E61026 /* RedeemCodeServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedeemCodeServiceTests.swift; sourceTree = "<group>"; };
 		0FD533984E8A03B637502DB2 /* AppPreferencesStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPreferencesStore.swift; sourceTree = "<group>"; };
 		11E7D76A958944596C108C29 /* CalendarBrowseServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarBrowseServiceTests.swift; sourceTree = "<group>"; };
+		1895C51D82987292E809B5C7 /* AlmanacSummaryCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlmanacSummaryCard.swift; sourceTree = "<group>"; };
 		1A84AF38785CB9D9D623BAC2 /* CalendarFoundationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarFoundationTests.swift; sourceTree = "<group>"; };
 		1B8055701CA3982B4F95EA24 /* HolidayDataProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HolidayDataProvider.swift; sourceTree = "<group>"; };
 		1FC6A29421D6DD79408B9F91 /* TearOffCalendar.storekit */ = {isa = PBXFileReference; path = TearOffCalendar.storekit; sourceTree = "<group>"; };
@@ -361,6 +363,7 @@
 		FDF1B6F7FA7BD0D79D66CC8A /* UI */ = {
 			isa = PBXGroup;
 			children = (
+				1895C51D82987292E809B5C7 /* AlmanacSummaryCard.swift */,
 				41CF2656DA0A85AC733A6D24 /* AppBadge.swift */,
 				ED52F5F1DB1DD4DA50EF465E /* AppChrome.swift */,
 				62C93A7585660068C13FC611 /* AppScaffold.swift */,
@@ -467,6 +470,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				79222F03A5F518E5A8CD026A /* AlmanacSummaryCard.swift in Sources */,
 				F48C12CA97A47EBC32AE15E4 /* Anniversary.swift in Sources */,
 				108C990965750E102C565566 /* AnniversaryCenterView.swift in Sources */,
 				E9185F4912E52ECE5AC4192A /* AppBadge.swift in Sources */,

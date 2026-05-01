@@ -14,116 +14,57 @@ struct MembershipPaywallView: View {
     @State private var isSubmitting = false
 
     private let benefits = [
-        MembershipBenefit(
-            icon: "hands.sparkles",
-            title: "把断掉的日子也补回来",
-            body: "不断签也能继续补撕，不会因为忙了几天就失去这本日历的连续感。"
-        ),
-        MembershipBenefit(
-            icon: "calendar.badge.clock",
-            title: "把每天的信息看完整",
-            body: "完整保留农历、节气、节假日和日历浏览，不只剩下一张孤零零的日期页。"
-        ),
-        MembershipBenefit(
-            icon: "swatchpalette",
-            title: "把日历换成你更想留住的样子",
-            body: "全部主题外观都能切换，纪念日和提醒也会一起留在你的日常里。"
-        )
+        MembershipBenefit(icon: "checkmark", title: "补撕漏掉的日子"),
+        MembershipBenefit(icon: "checkmark", title: "完整日历、农历、节假日"),
+        MembershipBenefit(icon: "checkmark", title: "主题、纪念日和提醒")
     ]
 
     var body: some View {
         NavigationStack {
-            AppScaffold {
-                VStack(alignment: .leading, spacing: 18) {
-                    AppBadge("会员中心", tone: .brand)
+            ZStack {
+                AppTheme.Colors.background
+                    .ignoresSafeArea()
 
-                    Text("把每天都过成一页值得留下的日历。")
-                        .font(AppTheme.Typography.pageTitle)
-                        .foregroundStyle(AppTheme.Colors.textPrimary)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        heroSection
+                        benefitsSection
+                        plansSection
 
-                    Text("会员不只是多几个功能，而是把补撕、完整农历节气和全部主题外观一起还给你。")
-                        .font(AppTheme.Typography.pageSubtitle)
-                        .foregroundStyle(AppTheme.Colors.textTertiary)
-
-                    if let hintMessage {
-                        Text(hintMessage)
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(AppTheme.Colors.textSecondary)
-                            .padding(14)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(AppTheme.Colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    }
-
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("你会得到的完整体验")
-                            .font(AppTheme.Typography.sectionTitle)
-                            .foregroundStyle(AppTheme.Colors.textTertiary)
-
-                        ForEach(benefits, id: \.title) { benefit in
-                            benefitCard(benefit)
+                        if let hintMessage {
+                            hintBanner(hintMessage)
                         }
+
+                        Color.clear.frame(height: 120)
                     }
-
-                    VStack(spacing: 10) {
-                        planCard(
-                            plan: .monthly,
-                            title: "月会员",
-                            price: monthlyPriceText,
-                            subtitle: "先按月继续用，适合短期体验"
-                        )
-                        planCard(
-                            plan: .yearly,
-                            title: "年会员",
-                            price: yearlyPriceText,
-                            subtitle: "把一年四季都留在这本日历里",
-                            highlight: true
-                        )
-                    }
-
-                    Button {
-                        Task {
-                            await purchaseSelectedPlan()
-                        }
-                    } label: {
-                        Text(isSubmitting ? "处理中..." : (selectedPlan == .monthly ? "开通月会员" : "开通年会员"))
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 52)
-                            .background(AppTheme.Colors.primary, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.buttonRadius, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(isSubmitting)
-
-                    HStack(spacing: 16) {
-                        Button("输入兑换码") {
-                            router.showRedeemCode(source: "paywall_\(source)")
-                        }
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(AppTheme.Colors.textTertiary)
-
-                        Spacer()
-
-                        Button("恢复购买") {
-                            Task {
-                                await restorePurchases()
-                            }
-                        }
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(AppTheme.Colors.textTertiary)
-                        .disabled(isSubmitting)
-                    }
-                    .padding(.horizontal, 4)
-
-                    Text("会员支持自动续费，可在系统订阅设置中随时关闭。继续即代表你同意会员服务条款与隐私说明。")
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Colors.textTertiary)
-                        .lineSpacing(3)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 24)
                 }
-
-                Color.clear.frame(height: 12)
+                .scrollIndicators(.hidden)
+            }
+            .safeAreaInset(edge: .bottom) {
+                bottomPurchaseBar
             }
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(AppTheme.Colors.textSecondary)
+                            .frame(width: 34, height: 34)
+                            .background(AppTheme.Colors.surface, in: Circle())
+                            .overlay(
+                                Circle()
+                                    .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("关闭")
+                }
+            }
             .onAppear {
                 preferencesStore.recordEvent(name: "paywall_view", detail: source)
                 if membershipStore.productsByPlan.isEmpty {
@@ -132,133 +73,208 @@ struct MembershipPaywallView: View {
                     }
                 }
             }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("关闭") {
-                        dismiss()
-                    }
-                    .font(.system(size: 15, weight: .semibold))
-                }
-            }
         }
     }
 
-    private func planCard(
+    private var heroSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            AppBadge("可撕日历会员", tone: .brand)
+
+            Text("解锁完整日历体验")
+                .font(.system(size: 32, weight: .bold))
+                .foregroundStyle(AppTheme.Colors.textPrimary)
+                .tracking(-0.8)
+
+            Text("补撕、完整日历内容和全部主题，一次打开。")
+                .font(.system(size: 16, weight: .regular))
+                .foregroundStyle(AppTheme.Colors.textSecondary)
+                .lineSpacing(3)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 8)
+    }
+
+    private var benefitsSection: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            ForEach(benefits, id: \.title) { benefit in
+                HStack(spacing: 12) {
+                    Image(systemName: benefit.icon)
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 22, height: 22)
+                        .background(AppTheme.Colors.primary, in: Circle())
+
+                    Text(benefit.title)
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(AppTheme.Colors.textPrimary)
+                }
+            }
+        }
+        .padding(18)
+        .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+        )
+    }
+
+    private var plansSection: some View {
+        VStack(spacing: 12) {
+            planOption(
+                plan: .yearly,
+                title: "年会员",
+                price: yearlyPriceText,
+                subtitle: "最适合长期使用",
+                badge: "推荐"
+            )
+
+            planOption(
+                plan: .monthly,
+                title: "月会员",
+                price: monthlyPriceText,
+                subtitle: "按月续费，可随时取消"
+            )
+        }
+    }
+
+    private func planOption(
         plan: MembershipPlan,
         title: String,
         price: String,
         subtitle: String,
-        highlight: Bool = false
+        badge: String? = nil
     ) -> some View {
         let isSelected = selectedPlan == plan
-        let isRecommended = highlight
 
         return Button {
-            selectedPlan = plan
+            withAnimation(.spring(response: 0.22, dampingFraction: 0.82)) {
+                selectedPlan = plan
+            }
         } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 7) {
+                    HStack(spacing: 8) {
                         Text(title)
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(AppTheme.Colors.textPrimary)
 
-                        if highlight {
-                            AppBadge("推荐", tone: .warning)
+                        if let badge {
+                            Text(badge)
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(AppTheme.Colors.primary)
+                                .padding(.horizontal, 8)
+                                .frame(height: 22)
+                                .background(AppTheme.Colors.primarySoft, in: Capsule())
                         }
                     }
 
-                    Text(price)
-                        .font(.system(size: isRecommended ? 20 : 18, weight: .bold))
-                        .foregroundStyle(isRecommended ? AppTheme.Colors.primary : AppTheme.Colors.textPrimary)
-
                     Text(subtitle)
                         .font(AppTheme.Typography.caption)
-                        .foregroundStyle(isRecommended ? AppTheme.Colors.textSecondary : AppTheme.Colors.textTertiary)
+                        .foregroundStyle(AppTheme.Colors.textTertiary)
                 }
 
                 Spacer()
 
-                Circle()
-                    .stroke(isSelected ? AppTheme.Colors.primary : AppTheme.Colors.borderSoft, lineWidth: 2)
-                    .frame(width: 22, height: 22)
-                    .overlay {
-                        if isSelected {
-                            Circle()
-                                .fill(AppTheme.Colors.primary)
-                                .frame(width: 10, height: 10)
-                        }
-                    }
+                VStack(alignment: .trailing, spacing: 8) {
+                    Text(price)
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                    selectionMark(isSelected: isSelected)
+                }
             }
             .padding(18)
-            .background(planCardBackground(isRecommended: isRecommended, isSelected: isSelected), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(isSelected ? AppTheme.Colors.surface : AppTheme.Colors.surfaceSoft)
+            )
             .overlay(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(planCardBorderColor(isRecommended: isRecommended, isSelected: isSelected), lineWidth: isRecommended ? 1.8 : 1.2)
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .stroke(isSelected ? AppTheme.Colors.primary : AppTheme.Colors.borderSoft, lineWidth: isSelected ? 2 : 1)
             )
-            .shadow(
-                color: isRecommended ? AppTheme.Colors.primary.opacity(isSelected ? 0.12 : 0.08) : .clear,
-                radius: isRecommended ? 18 : 0,
-                x: 0,
-                y: isRecommended ? 10 : 0
-            )
+            .shadow(color: AppTheme.Colors.shadow.opacity(isSelected ? 0.7 : 0.18), radius: isSelected ? 22 : 10, x: 0, y: isSelected ? 10 : 4)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(title)，\(price)")
     }
 
-    private func planCardBackground(isRecommended: Bool, isSelected: Bool) -> some ShapeStyle {
-        if isRecommended {
-            return AnyShapeStyle(
-                LinearGradient(
-                    colors: [
-                        AppTheme.Colors.primarySoft.opacity(isSelected ? 1 : 0.82),
-                        AppTheme.Colors.surface
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-        }
-
-        return AnyShapeStyle(AppTheme.Colors.surface)
-    }
-
-    private func planCardBorderColor(isRecommended: Bool, isSelected: Bool) -> Color {
-        if isSelected {
-            return AppTheme.Colors.primary
-        }
-
-        if isRecommended {
-            return AppTheme.Colors.primary.opacity(0.28)
-        }
-
-        return AppTheme.Colors.borderSoft
-    }
-
-    private func benefitCard(_ benefit: MembershipBenefit) -> some View {
-        HStack(alignment: .top, spacing: 12) {
+    private func selectionMark(isSelected: Bool) -> some View {
+        ZStack {
             Circle()
-                .fill(AppTheme.Colors.primarySoft)
-                .frame(width: 34, height: 34)
-                .overlay {
-                    Image(systemName: benefit.icon)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(AppTheme.Colors.primary)
-                }
+                .stroke(isSelected ? AppTheme.Colors.primary : AppTheme.Colors.textTertiary.opacity(0.35), lineWidth: 2)
+                .frame(width: 22, height: 22)
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(benefit.title)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(AppTheme.Colors.textPrimary)
-
-                Text(benefit.body)
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(AppTheme.Colors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            if isSelected {
+                Circle()
+                    .fill(AppTheme.Colors.primary)
+                    .frame(width: 12, height: 12)
+                    .transition(.scale.combined(with: .opacity))
             }
         }
-        .padding(16)
-        .background(AppTheme.Colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private var bottomPurchaseBar: some View {
+        VStack(spacing: 12) {
+            Button {
+                Task {
+                    await purchaseSelectedPlan()
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    if isSubmitting {
+                        ProgressView()
+                            .tint(.white)
+                    }
+
+                    Text(isSubmitting ? "处理中..." : primaryActionTitle)
+                        .font(.system(size: 16, weight: .semibold))
+                }
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 54)
+                .background(AppTheme.Colors.primary, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .disabled(isSubmitting)
+
+            HStack(spacing: 18) {
+                Button("恢复购买") {
+                    Task {
+                        await restorePurchases()
+                    }
+                }
+                .disabled(isSubmitting)
+
+                Button("兑换码") {
+                    router.showRedeemCode(source: "paywall_\(source)")
+                }
+
+                Text("自动续费，可在系统设置取消")
+            }
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(AppTheme.Colors.textTertiary)
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 14)
+        .padding(.bottom, 10)
+        .background(.ultraThinMaterial)
+    }
+
+    private func hintBanner(_ text: String) -> some View {
+        Text(text)
+            .font(AppTheme.Typography.caption)
+            .foregroundStyle(AppTheme.Colors.textSecondary)
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+            )
+    }
+
+    private var primaryActionTitle: String {
+        selectedPlan == .monthly ? "继续开通月会员" : "继续开通年会员"
     }
 
     private var monthlyPriceText: String {
@@ -288,7 +304,7 @@ struct MembershipPaywallView: View {
 
         if purchased {
             preferencesStore.recordEvent(name: "membership_purchase_success", detail: selectedPlan.rawValue)
-            hintMessage = "这本日历已经完整交还给你了。"
+            hintMessage = "会员已开通，完整日历体验已解锁。"
         } else {
             preferencesStore.recordEvent(name: "membership_purchase_fail", detail: selectedPlan.rawValue)
             hintMessage = membershipStore.lastErrorMessage ?? "这次没有顺利打开，稍后再试一次。"
@@ -312,9 +328,9 @@ struct MembershipPaywallView: View {
 
         if restored {
             preferencesStore.recordEvent(name: "restore_purchase_success", detail: source)
-            hintMessage = "之前留下的会员权益已经回来了。"
+            hintMessage = "之前的会员权益已恢复。"
         } else {
-            hintMessage = membershipStore.lastErrorMessage ?? "暂时还没有找到可带回来的会员记录。"
+            hintMessage = membershipStore.lastErrorMessage ?? "暂时没有找到可恢复的会员记录。"
         }
     }
 }
@@ -322,5 +338,4 @@ struct MembershipPaywallView: View {
 private struct MembershipBenefit {
     let icon: String
     let title: String
-    let body: String
 }

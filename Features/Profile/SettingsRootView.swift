@@ -2,8 +2,16 @@ import SwiftUI
 
 struct SettingsRootView: View {
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var dependencies: AppDependencies
     @EnvironmentObject private var router: AppRouter
     @EnvironmentObject private var preferencesStore: AppPreferencesStore
+
+    private var membershipSnapshot: MembershipAccessSnapshot {
+        preferencesStore.currentMembershipSnapshot(
+            now: dependencies.dateProvider.now(),
+            accessService: dependencies.membershipAccessService
+        )
+    }
 
     var body: some View {
         NavigationStack {
@@ -20,7 +28,7 @@ struct SettingsRootView: View {
                             ? String(format: "每日 %02d:%02d", preferencesStore.reminderHour, preferencesStore.reminderMinute)
                             : "每日 08:00"
                     ) {
-                        router.showReminderCenter()
+                        openReminderCenter()
                     }
 
                     rowDivider
@@ -29,7 +37,9 @@ struct SettingsRootView: View {
 
                     rowDivider
 
-                    settingsButton(icon: "circle.lefthalf.filled", title: "外观设置", trailing: nil) {}
+                    settingsButton(icon: "circle.lefthalf.filled", title: "外观主题", trailing: nil) {
+                        router.showThemeCenter()
+                    }
 
                     rowDivider
 
@@ -107,5 +117,14 @@ struct SettingsRootView: View {
             .fill(AppTheme.Colors.divider)
             .frame(height: 1)
             .padding(.leading, 56)
+    }
+
+    private func openReminderCenter() {
+        if dependencies.membershipAccessService.canUseReminder(snapshot: membershipSnapshot) {
+            router.showReminderCenter()
+        } else {
+            preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "reminder")
+            router.showMembershipPaywall(source: "settings_reminder_locked")
+        }
     }
 }
