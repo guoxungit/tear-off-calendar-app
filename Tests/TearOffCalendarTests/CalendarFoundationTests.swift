@@ -5,6 +5,24 @@ import XCTest
 
 @MainActor
 final class CalendarFoundationTests: XCTestCase {
+    func testModelContainerFactoryCreatesApplicationSupportDirectory() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tear-off-calendar-\(UUID().uuidString)", isDirectory: true)
+        let supportDirectory = root.appendingPathComponent("Application Support", isDirectory: true)
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: supportDirectory.path))
+
+        try AppModelContainerFactory.ensureApplicationSupportDirectoryExists(
+            applicationSupportDirectory: supportDirectory
+        )
+
+        var isDirectory: ObjCBool = false
+        XCTAssertTrue(FileManager.default.fileExists(atPath: supportDirectory.path, isDirectory: &isDirectory))
+        XCTAssertTrue(isDirectory.boolValue)
+
+        try? FileManager.default.removeItem(at: root)
+    }
+
     func testBootstrapSeedsDefaultBooksAndState() throws {
         let container = try makeInMemoryContainer()
         let context = container.mainContext

@@ -55,6 +55,7 @@
 		BADCADE76D5A56E7703D0433 /* Color+Hex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CC0F6F5005BFB087BF81447 /* Color+Hex.swift */; };
 		BDE43FB5648CB3CBBE68B7FE /* RedeemCodeServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C6C98F9E24445B4E1E61026 /* RedeemCodeServiceTests.swift */; };
 		C65133D20E1F3FA6F1F7565D /* FeaturedAnniversary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9548C84A2008B0E2C39B8AB8 /* FeaturedAnniversary.swift */; };
+		C6FB5CC4B70726006E9A253B /* AppModelContainerFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 718A761FC24D6DCE57B282AB /* AppModelContainerFactory.swift */; };
 		C82849C08DF410E072DAE5CD /* ThemeAppearanceServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B1C0F61B54FA86350DD981D /* ThemeAppearanceServiceTests.swift */; };
 		C85CBCD70489946362043B56 /* RedeemCodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B08EFCE7BB085BA46B163295 /* RedeemCodeView.swift */; };
 		C8767EDFE161B71EB02AE114 /* CalendarBrowseService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D1473159E770CFE3AAEBB90 /* CalendarBrowseService.swift */; };
@@ -116,6 +117,7 @@
 		6CC0F6F5005BFB087BF81447 /* Color+Hex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Color+Hex.swift"; sourceTree = "<group>"; };
 		6ED80895FADD810F4F709395 /* ProgressCenterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressCenterView.swift; sourceTree = "<group>"; };
 		6FC67935487E1A8130D17DD2 /* DefaultBookSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefaultBookSeed.swift; sourceTree = "<group>"; };
+		718A761FC24D6DCE57B282AB /* AppModelContainerFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelContainerFactory.swift; sourceTree = "<group>"; };
 		732262016045F7D1F40F0C0D /* MembershipMigrationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MembershipMigrationServiceTests.swift; sourceTree = "<group>"; };
 		736C593FE40239752C358E61 /* TearPageRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TearPageRecord.swift; sourceTree = "<group>"; };
 		7C2AA1D4627F3D046CF2B549 /* DayContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayContent.swift; sourceTree = "<group>"; };
@@ -314,6 +316,7 @@
 			isa = PBXGroup;
 			children = (
 				BB2DB1011E862A3869DD5C1F /* AppDependencies.swift */,
+				718A761FC24D6DCE57B282AB /* AppModelContainerFactory.swift */,
 				0FD533984E8A03B637502DB2 /* AppPreferencesStore.swift */,
 				FC5936038B7739FFC3BB372A /* AppRootView.swift */,
 				4BDD16B0B5B17657FF2866E0 /* AppRouter.swift */,
@@ -470,6 +473,7 @@
 				D9789C835186F725B60B480A /* AppChrome.swift in Sources */,
 				066518A1316921EC022D51D9 /* AppDateFormatting.swift in Sources */,
 				B713E4EBF2003200772C3011 /* AppDependencies.swift in Sources */,
+				C6FB5CC4B70726006E9A253B /* AppModelContainerFactory.swift in Sources */,
 				A8A46379198C82BD86529826 /* AppPreferencesStore.swift in Sources */,
 				30A134342666FBDBFBE425E2 /* AppRootView.swift in Sources */,
 				CAD53CD4ADEAE3F3BA9E8B77 /* AppRouter.swift in Sources */,

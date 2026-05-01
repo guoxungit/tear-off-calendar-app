@@ -2,6 +2,8 @@ import SwiftData
 import SwiftUI
 
 struct AppRootView: View {
+    let persistenceWarning: String?
+
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var dependencies: AppDependencies
     @EnvironmentObject private var router: AppRouter
@@ -11,6 +13,10 @@ struct AppRootView: View {
 
     @State private var hasBootstrapped = false
     @State private var bootstrapError: String?
+
+    init(persistenceWarning: String? = nil) {
+        self.persistenceWarning = persistenceWarning
+    }
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -51,8 +57,8 @@ struct AppRootView: View {
             await preferencesStore.refreshReminderAuthorizationStatus()
         }
         .overlay(alignment: .bottom) {
-            if let bootstrapError {
-                Text(bootstrapError)
+            if let statusMessage {
+                Text(statusMessage)
                     .font(AppTheme.Typography.caption)
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
@@ -95,6 +101,10 @@ struct AppRootView: View {
         }
 
         return preferencesStore.onboardingStage == .welcome && state.lastTearOffDate == nil
+    }
+
+    private var statusMessage: String? {
+        bootstrapError ?? persistenceWarning
     }
 
     private func welcomeOverlay(state: UserCalendarState) -> some View {

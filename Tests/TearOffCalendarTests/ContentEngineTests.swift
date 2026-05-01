@@ -76,6 +76,14 @@ final class ContentEngineTests: XCTestCase {
         XCTAssertEqual(content.specialMoment.title, "元旦")
     }
 
+    func testHolidayDataProviderDocumentsCoveredYears() {
+        let provider = HolidayDataProvider()
+
+        XCTAssertTrue(provider.hasStaticData(forYear: 2024))
+        XCTAssertTrue(provider.hasStaticData(forYear: 2026))
+        XCTAssertFalse(provider.hasStaticData(forYear: 2027))
+    }
+
     func testFeaturedAnniversaryPrefersPinnedUpcomingDate() {
         let service = FeaturedAnniversaryService(calendar: calendar)
         let currentDate = fixedDate(year: 2026, month: 4, day: 24)

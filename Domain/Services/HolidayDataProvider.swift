@@ -1,6 +1,12 @@
 import Foundation
 
 struct HolidayDataProvider {
+    static let coveredYears: ClosedRange<Int> = 2024...2026
+
+    func hasStaticData(forYear year: Int) -> Bool {
+        Self.coveredYears.contains(year)
+    }
+
     func holiday(forDayKey dayKey: String) -> DayHolidayInfo? {
         guard let entry = Self.entries[dayKey] else {
             return nil
