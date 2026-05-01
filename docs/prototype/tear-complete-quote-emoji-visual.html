@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>撕完日历完成态视觉稿</title>
+  <style>
+    :root {
+      --paper: #fffefa;
+      --paper-soft: #f8f4ec;
+      --ink: #080808;
+      --muted: #aeb6c4;
+      --text-soft: #5f6671;
+      --blue: #2850e6;
+      --sand: #f2eee4;
+      --line: rgba(27, 28, 31, 0.08);
+      --shadow: 0 22px 52px rgba(51, 43, 30, 0.13);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 50% 8%, rgba(255, 255, 255, 0.96), transparent 32%),
+        linear-gradient(135deg, #ede9df 0%, #faf8f1 52%, #ebe4d6 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
+      color: var(--ink);
+    }
+
+    .phone {
+      width: 430px;
+      height: 932px;
+      overflow: hidden;
+      position: relative;
+      background:
+        radial-gradient(circle at 25% 12%, rgba(255, 255, 255, 0.95), transparent 30%),
+        linear-gradient(180deg, #fffdf8 0%, #f3efe6 100%);
+      border-radius: 54px;
+      box-shadow: 0 30px 80px rgba(25, 24, 20, 0.2);
+    }
+
+    .dynamic-island {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      width: 134px;
+      height: 38px;
+      transform: translateX(-50%);
+      border-radius: 22px;
+      background: #050505;
+      z-index: 5;
+    }
+
+    .status {
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 48px;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .signal {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+      font-size: 18px;
+    }
+
+    .page {
+      padding: 68px 28px 0;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 36px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 42px;
+      letter-spacing: -1.4px;
+      line-height: 1;
+    }
+
+    .done-pill {
+      padding: 12px 18px;
+      border-radius: 999px;
+      color: var(--blue);
+      background: #eef1ff;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+
+    .complete-card {
+      position: relative;
+      padding: 28px 30px 28px;
+      border-radius: 32px;
+      background:
+        radial-gradient(circle at 50% 20%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.56) 52%, rgba(255, 252, 245, 0.92) 100%),
+        var(--paper);
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255, 255, 255, 0.74);
+    }
+
+    .confetti {
+      position: absolute;
+      top: 22px;
+      left: 50%;
+      width: 130px;
+      height: 58px;
+      transform: translateX(-50%);
+      opacity: 0.86;
+    }
+
+    .dot {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #c7cfdf;
+    }
+
+    .dot:nth-child(1) { left: 10px; top: 16px; background: #d9ddff; }
+    .dot:nth-child(2) { left: 42px; top: 46px; background: #c4cad6; }
+    .dot:nth-child(3) { left: 70px; top: 6px; background: #dfe2ff; }
+    .dot:nth-child(4) { left: 108px; top: 29px; background: #c6cedd; }
+    .dot:nth-child(5) { left: 62px; top: 28px; background: #b8c1cf; }
+
+    .hero-copy {
+      position: relative;
+      text-align: center;
+      padding-top: 54px;
+    }
+
+    .hero-copy h2 {
+      margin: 0;
+      font-size: 34px;
+      line-height: 1.18;
+      letter-spacing: -0.8px;
+    }
+
+    .hero-copy p {
+      margin: 16px auto 0;
+      max-width: 300px;
+      color: var(--text-soft);
+      font-size: 19px;
+      line-height: 1.55;
+      font-weight: 500;
+    }
+
+    .keepsake {
+      position: relative;
+      width: 116px;
+      height: 116px;
+      margin: 18px auto 18px;
+      display: grid;
+      place-items: center;
+      border-radius: 34px;
+      background:
+        linear-gradient(150deg, rgba(255, 255, 255, 0.95), rgba(248, 241, 225, 0.78)),
+        var(--sand);
+      border: 1px solid rgba(13, 14, 17, 0.06);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        0 18px 42px rgba(74, 61, 38, 0.12);
+    }
+
+    .emoji {
+      font-size: 58px;
+      line-height: 1;
+      filter: drop-shadow(0 10px 18px rgba(44, 39, 30, 0.14));
+      transform: rotate(-5deg);
+    }
+
+    .check {
+      position: absolute;
+      right: -28px;
+      top: -26px;
+      width: 60px;
+      height: 60px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--blue);
+      color: white;
+      font-size: 36px;
+      font-weight: 800;
+      box-shadow: 0 14px 28px rgba(40, 80, 230, 0.3);
+    }
+
+    .quote-card {
+      margin: 0 auto 18px;
+      padding: 14px 18px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--line);
+    }
+
+    .quote-label {
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .quote {
+      margin: 0;
+      color: #4c535d;
+      font-size: 21px;
+      line-height: 1.5;
+      font-weight: 650;
+      text-align: center;
+      letter-spacing: -0.2px;
+    }
+
+    .cta {
+      display: grid;
+      place-items: center;
+      height: 58px;
+      border-radius: 22px;
+      background: var(--blue);
+      color: #fff;
+      font-size: 22px;
+      font-weight: 800;
+      box-shadow: 0 14px 28px rgba(40, 80, 230, 0.22);
+    }
+
+    .section-title {
+      margin: 34px 0 18px;
+      color: var(--muted);
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .anniversary {
+      height: 106px;
+      padding: 22px 28px;
+      border-radius: 28px;
+      background: #f1f4f9;
+      border: 1px solid rgba(34, 65, 129, 0.05);
+      box-shadow: 0 14px 32px rgba(31, 41, 58, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .anniversary span {
+      display: block;
+      color: var(--muted);
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .anniversary strong {
+      display: block;
+      font-size: 23px;
+      letter-spacing: -0.3px;
+    }
+
+    .anniversary small {
+      display: block;
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .count {
+      color: var(--blue);
+      font-size: 28px;
+      font-weight: 900;
+    }
+
+    .tabbar {
+      position: absolute;
+      left: 28px;
+      right: 28px;
+      bottom: 18px;
+      height: 76px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      box-shadow: 0 18px 50px rgba(51, 43, 30, 0.14);
+    }
+
+    .tab {
+      width: 92px;
+      height: 58px;
+      display: grid;
+      place-items: center;
+      gap: 3px;
+      color: #aab3c0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .tab.active {
+      color: #050505;
+      border-radius: 999px;
+      background: rgba(250, 247, 238, 0.9);
+      box-shadow: inset 0 1px 0 white, 0 8px 20px rgba(45, 40, 29, 0.08);
+    }
+
+    .tab-icon {
+      font-size: 25px;
+      line-height: 1;
+    }
+  </style>
+</head>
+<body>
+  <main class="phone" aria-label="撕完日历完成态视觉稿">
+    <div class="dynamic-island"></div>
+    <div class="status">
+      <span>21:18</span>
+      <span class="signal">•••• ᯤ ▰</span>
+    </div>
+
+    <section class="page">
+      <header class="topbar">
+        <h1>今天</h1>
+        <div class="done-pill">今日完成</div>
+      </header>
+
+      <article class="complete-card">
+        <div class="confetti" aria-hidden="true">
+          <i class="dot"></i>
+          <i class="dot"></i>
+          <i class="dot"></i>
+          <i class="dot"></i>
+          <i class="dot"></i>
+        </div>
+
+        <div class="hero-copy">
+          <h2>今天已经被你留下</h2>
+          <p>这一页已经被认真翻过，也被好好保存。</p>
+
+          <div class="keepsake" aria-label="随机苹果原生表情图案">
+            <div class="emoji">🌤️</div>
+            <div class="check">✓</div>
+          </div>
+
+          <div class="quote-card">
+            <div class="quote-label">今日一句</div>
+            <p class="quote">“行到水穷处，坐看云起时。”</p>
+          </div>
+        </div>
+
+        <div class="cta">查看日历</div>
+      </article>
+
+      <h3 class="section-title">今天的留存</h3>
+      <div class="anniversary">
+        <div>
+          <span>主倒数日</span>
+          <strong>五一假期</strong>
+          <small>2026 年 5 月 1 日 星期五</small>
+        </div>
+        <div class="count">-- 天</div>
+      </div>
+    </section>
+
+    <nav class="tabbar">
+      <div class="tab active"><div class="tab-icon">⌂</div><div>今天</div></div>
+      <div class="tab"><div class="tab-icon">▦</div><div>日历</div></div>
+      <div class="tab"><div class="tab-icon">♙</div><div>我的</div></div>
+    </nav>
+  </main>
+</body>
+</html>

@@ -29,6 +29,20 @@ final class ContentEngineTests: XCTestCase {
         XCTAssertFalse(content.almanac.avoid.isEmpty)
     }
 
+    func testDayContentUsesGeneratedRealAlmanacData() {
+        let service = DayContentService(calendar: calendar)
+        let content = service.makeContent(for: fixedDate(year: 2026, month: 4, day: 24))
+
+        XCTAssertEqual(content.almanac.good, "祭祀 修饰垣墙 馀事勿取")
+        XCTAssertEqual(content.almanac.avoid, "开光 修造 动土 破土")
+        XCTAssertEqual(content.almanac.yearGanZhi, "丙午")
+        XCTAssertEqual(content.almanac.monthGanZhi, "壬辰")
+        XCTAssertEqual(content.almanac.dayGanZhi, "戊辰")
+        XCTAssertEqual(content.almanac.conflict, "(壬戌)狗")
+        XCTAssertEqual(content.almanac.sha, "南")
+        XCTAssertEqual(content.almanac.heavenlyOfficerType, "黄道")
+    }
+
     func testDayContentProvidesSolarTermWhenDateMatchesTermSeed() {
         let service = DayContentService(calendar: calendar)
         let content = service.makeContent(for: fixedDate(year: 2026, month: 4, day: 20))
@@ -58,6 +72,25 @@ final class ContentEngineTests: XCTestCase {
         XCTAssertFalse(first.text.isEmpty)
     }
 
+    func testDayContentUsesPublicDomainQuoteDataset() {
+        let provider = DailyQuoteDataProvider()
+
+        XCTAssertEqual(provider.quoteCount, 10_000)
+        XCTAssertEqual(provider.quote(forDayKey: "2024-01-01"), provider.quote(forDayKey: "2024-01-01"))
+        XCTAssertFalse(provider.quote(forDayKey: "2026-04-24")?.text.isEmpty ?? true)
+    }
+
+    func testDayContentProvidesStableCompletionEmoji() {
+        let service = DayContentService(calendar: calendar)
+        let date = fixedDate(year: 2026, month: 4, day: 24)
+
+        let first = service.makeContent(for: date).completionEmoji
+        let second = service.makeContent(for: date).completionEmoji
+
+        XCTAssertEqual(first, second)
+        XCTAssertFalse(first.isEmpty)
+    }
+
     func testDayContentFormatsRealLunarTextAndShortLabel() {
         let service = DayContentService(calendar: calendar)
         let content = service.makeContent(for: fixedDate(year: 2026, month: 4, day: 24))
@@ -78,6 +111,14 @@ final class ContentEngineTests: XCTestCase {
 
     func testHolidayDataProviderDocumentsCoveredYears() {
         let provider = HolidayDataProvider()
+
+        XCTAssertTrue(provider.hasStaticData(forYear: 2024))
+        XCTAssertTrue(provider.hasStaticData(forYear: 2026))
+        XCTAssertFalse(provider.hasStaticData(forYear: 2027))
+    }
+
+    func testAlmanacDataProviderDocumentsCoveredYears() {
+        let provider = AlmanacDataProvider()
 
         XCTAssertTrue(provider.hasStaticData(forYear: 2024))
         XCTAssertTrue(provider.hasStaticData(forYear: 2026))

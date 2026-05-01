@@ -27,6 +27,7 @@
 		3AD7470593229EFB22F1C40D /* RedeemCodeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4382EB15B0064A7DC5F26D23 /* RedeemCodeService.swift */; };
 		3DD73D5C8E110BE35D275BB1 /* HolidayDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B8055701CA3982B4F95EA24 /* HolidayDataProvider.swift */; };
 		493CBBF5962D68A425B9EF1A /* FeaturedAnniversaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E416DCF5521715603F76EA5F /* FeaturedAnniversaryService.swift */; };
+		4B80488193647E6D5A66080D /* daily-quotes-public-domain.json in Resources */ = {isa = PBXBuildFile; fileRef = B935195444708F91AC27E3E5 /* daily-quotes-public-domain.json */; };
 		4C72A469CCFE4D0F76BC2CB5 /* AppSheetContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD4949D91C1FA064C863B05D /* AppSheetContainer.swift */; };
 		57D48A9E50E08227B98EA01F /* ProgressCenterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ED80895FADD810F4F709395 /* ProgressCenterView.swift */; };
 		5B9E510A5A2E916BFCA1C1C3 /* MembershipStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC7E253B20BC917D7EE0C882 /* MembershipStore.swift */; };
@@ -47,6 +48,7 @@
 		9683D69004414BF9187C43DD /* DefaultBookSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FC67935487E1A8130D17DD2 /* DefaultBookSeed.swift */; };
 		97B5A4C41DF18CDA311ECC85 /* TodayRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAC820790CA8B0942F985E4E /* TodayRootView.swift */; };
 		99DF21970C7C7083EAA4F55E /* ThemeCenterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F04874DA889E7FFE0C603690 /* ThemeCenterView.swift */; };
+		9A6CE22FF57F69791442B78D /* almanac-2024-2026.json in Resources */ = {isa = PBXBuildFile; fileRef = CCF60EDF372468FAAD31C35B /* almanac-2024-2026.json */; };
 		9B353348C3A0A6377B8E0DB0 /* DateProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2943CE4FB95D345FC17E9E7A /* DateProvider.swift */; };
 		9DA2A282825C3B635FB87EF1 /* ThemeAppearanceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A67392810C1CE6108D2653F7 /* ThemeAppearanceService.swift */; };
 		A8A46379198C82BD86529826 /* AppPreferencesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FD533984E8A03B637502DB2 /* AppPreferencesStore.swift */; };
@@ -68,9 +70,11 @@
 		D7D3D0F6B0BCAD7F592D1AE5 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B410270012C82ABEFD6E6380 /* AppTheme.swift */; };
 		D8C7ABB889C772DF0F07CA1A /* TrialState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 037E3A36B1DF2C353BC6791D /* TrialState.swift */; };
 		D9789C835186F725B60B480A /* AppChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED52F5F1DB1DD4DA50EF465E /* AppChrome.swift */; };
+		DAC9B908646A92EB8A5F3B6D /* AlmanacDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9709FAE447229DA0A65C1AE /* AlmanacDataProvider.swift */; };
 		DB746D2C54E04BB30521832F /* CalendarFoundationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A84AF38785CB9D9D623BAC2 /* CalendarFoundationTests.swift */; };
 		DB9F3E29B76F10A0E228E4EF /* CalendarDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCCDDC8F188790EDDB6FA846 /* CalendarDay.swift */; };
 		E9185F4912E52ECE5AC4192A /* AppBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41CF2656DA0A85AC733A6D24 /* AppBadge.swift */; };
+		EF0A3311894626E357C7C1F9 /* DailyQuoteDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F5C9770F9924F043786548 /* DailyQuoteDataProvider.swift */; };
 		F364334E0A99E1748CE9118C /* TearPageRecordSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93A0E6E74DA23429AF415D90 /* TearPageRecordSource.swift */; };
 		F48C12CA97A47EBC32AE15E4 /* Anniversary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 301D57A2395BA91A07C7E314 /* Anniversary.swift */; };
 		F49BD8F8DE62D685728C31EA /* MembershipPaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFBE4B04130F2D7F41BE3311 /* MembershipPaywallView.swift */; };
@@ -120,6 +124,7 @@
 		6ED80895FADD810F4F709395 /* ProgressCenterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressCenterView.swift; sourceTree = "<group>"; };
 		6FC67935487E1A8130D17DD2 /* DefaultBookSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefaultBookSeed.swift; sourceTree = "<group>"; };
 		718A761FC24D6DCE57B282AB /* AppModelContainerFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelContainerFactory.swift; sourceTree = "<group>"; };
+		71F5C9770F9924F043786548 /* DailyQuoteDataProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyQuoteDataProvider.swift; sourceTree = "<group>"; };
 		732262016045F7D1F40F0C0D /* MembershipMigrationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MembershipMigrationServiceTests.swift; sourceTree = "<group>"; };
 		736C593FE40239752C358E61 /* TearPageRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TearPageRecord.swift; sourceTree = "<group>"; };
 		7C2AA1D4627F3D046CF2B549 /* DayContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayContent.swift; sourceTree = "<group>"; };
@@ -142,10 +147,12 @@
 		B08EFCE7BB085BA46B163295 /* RedeemCodeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedeemCodeView.swift; sourceTree = "<group>"; };
 		B410270012C82ABEFD6E6380 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
 		B6F59FE3DC8F12AF0EE063F7 /* TearFlowServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TearFlowServiceTests.swift; sourceTree = "<group>"; };
+		B935195444708F91AC27E3E5 /* daily-quotes-public-domain.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "daily-quotes-public-domain.json"; sourceTree = "<group>"; };
 		BB2DB1011E862A3869DD5C1F /* AppDependencies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDependencies.swift; sourceTree = "<group>"; };
 		BC7410320CD355A87C61CD9B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		BCCDDC8F188790EDDB6FA846 /* CalendarDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarDay.swift; sourceTree = "<group>"; };
 		C814DB0559591171D02316EE /* TrialStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrialStateTests.swift; sourceTree = "<group>"; };
+		CCF60EDF372468FAAD31C35B /* almanac-2024-2026.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "almanac-2024-2026.json"; sourceTree = "<group>"; };
 		D20D3CCADBAE7CDAEA4F111F /* CalendarStateQueryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarStateQueryService.swift; sourceTree = "<group>"; };
 		D558E186E908FD25F023DBE4 /* ReminderSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderSettingsView.swift; sourceTree = "<group>"; };
 		DFBE4B04130F2D7F41BE3311 /* MembershipPaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MembershipPaywallView.swift; sourceTree = "<group>"; };
@@ -153,6 +160,7 @@
 		E416DCF5521715603F76EA5F /* FeaturedAnniversaryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeaturedAnniversaryService.swift; sourceTree = "<group>"; };
 		E430312B9D2DC921C1B703CC /* ContentEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentEngineTests.swift; sourceTree = "<group>"; };
 		E59C36183FAA50DFADE1D44A /* MembershipAccessService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MembershipAccessService.swift; sourceTree = "<group>"; };
+		E9709FAE447229DA0A65C1AE /* AlmanacDataProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlmanacDataProvider.swift; sourceTree = "<group>"; };
 		EAAF485F0FDD2DC2D482D98F /* MembershipAccessServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MembershipAccessServiceTests.swift; sourceTree = "<group>"; };
 		EC7E253B20BC917D7EE0C882 /* MembershipStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MembershipStore.swift; sourceTree = "<group>"; };
 		ED52F5F1DB1DD4DA50EF465E /* AppChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppChrome.swift; sourceTree = "<group>"; };
@@ -261,6 +269,7 @@
 		8921315E5E70510FE190A917 /* Data */ = {
 			isa = PBXGroup;
 			children = (
+				ABC01AE9267F0A2CC684E382 /* Generated */,
 				2F88EE366AB11DD197A5B3F9 /* Seed */,
 			);
 			path = Data;
@@ -329,6 +338,17 @@
 				38A159F337F1C46F018A5B21 /* StoreKit */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		ABC01AE9267F0A2CC684E382 /* Generated */ = {
+			isa = PBXGroup;
+			children = (
+				CCF60EDF372468FAAD31C35B /* almanac-2024-2026.json */,
+				E9709FAE447229DA0A65C1AE /* AlmanacDataProvider.swift */,
+				B935195444708F91AC27E3E5 /* daily-quotes-public-domain.json */,
+				71F5C9770F9924F043786548 /* DailyQuoteDataProvider.swift */,
+			);
+			path = Generated;
 			sourceTree = "<group>";
 		};
 		AFA2945F2FCD8A5B79D13B4E /* Models */ = {
@@ -460,6 +480,8 @@
 			files = (
 				21FB14CA301623C1EB12FD0C /* Assets.xcassets in Resources */,
 				C8E703ADC843A55C1D5BF290 /* TearOffCalendar.storekit in Resources */,
+				9A6CE22FF57F69791442B78D /* almanac-2024-2026.json in Resources */,
+				4B80488193647E6D5A66080D /* daily-quotes-public-domain.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -470,6 +492,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DAC9B908646A92EB8A5F3B6D /* AlmanacDataProvider.swift in Sources */,
 				79222F03A5F518E5A8CD026A /* AlmanacSummaryCard.swift in Sources */,
 				F48C12CA97A47EBC32AE15E4 /* Anniversary.swift in Sources */,
 				108C990965750E102C565566 /* AnniversaryCenterView.swift in Sources */,
@@ -497,6 +520,7 @@
 				25AE97F5D3C23C530785ACA5 /* CalendarRootView.swift in Sources */,
 				15FAFA5281F75746C09C6A16 /* CalendarStateQueryService.swift in Sources */,
 				BADCADE76D5A56E7703D0433 /* Color+Hex.swift in Sources */,
+				EF0A3311894626E357C7C1F9 /* DailyQuoteDataProvider.swift in Sources */,
 				9B353348C3A0A6377B8E0DB0 /* DateProvider.swift in Sources */,
 				760DF201FAFA7B7FE0516D67 /* DayContent.swift in Sources */,
 				3585840BD3101EC9D99166F1 /* DayContentService.swift in Sources */,

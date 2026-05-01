@@ -4,14 +4,20 @@ struct DayContentService {
     private let calendar: Calendar
     private let chineseCalendar: Calendar
     private let holidayDataProvider: HolidayDataProvider
+    private let almanacDataProvider: AlmanacDataProvider
+    private let quoteDataProvider: DailyQuoteDataProvider
     private let lunarYearFormatter: DateFormatter
 
     init(
         calendar: Calendar = .appGregorian,
-        holidayDataProvider: HolidayDataProvider = HolidayDataProvider()
+        holidayDataProvider: HolidayDataProvider = HolidayDataProvider(),
+        almanacDataProvider: AlmanacDataProvider = AlmanacDataProvider(),
+        quoteDataProvider: DailyQuoteDataProvider = DailyQuoteDataProvider()
     ) {
         self.calendar = calendar
         self.holidayDataProvider = holidayDataProvider
+        self.almanacDataProvider = almanacDataProvider
+        self.quoteDataProvider = quoteDataProvider
 
         var chineseCalendar = Calendar(identifier: .chinese)
         chineseCalendar.locale = Locale(identifier: "zh_Hans_CN")
@@ -31,10 +37,12 @@ struct DayContentService {
         let components = calendar.dateComponents([.year, .month, .day], from: normalizedDate)
         let dayKey = CalendarDay.dayKey(for: normalizedDate, calendar: calendar)
         let ordinalDay = calendar.ordinality(of: .day, in: .year, for: normalizedDate) ?? 1
-        let almanacIndex = max(0, (ordinalDay - 1) % Self.almanacPairs.count)
         let quoteIndex = max(0, (ordinalDay - 1) % Self.quotes.count)
         let lunarInfo = lunarInfo(for: normalizedDate)
         let holiday = holidayDataProvider.holiday(forDayKey: dayKey)
+        let almanac = almanacDataProvider.almanac(forDayKey: dayKey)
+            ?? fallbackAlmanac(for: normalizedDate, ordinalDay: ordinalDay)
+        let quote = quoteDataProvider.quote(forDayKey: dayKey) ?? Self.quotes[quoteIndex]
 
         return DayContent(
             date: normalizedDate,
@@ -48,12 +56,50 @@ struct DayContentService {
             lunarDayText: lunarInfo.shortText,
             specialMoment: specialMoment(for: normalizedDate, holiday: holiday),
             holiday: holiday,
-            almanac: DayAlmanac(
-                good: Self.almanacPairs[almanacIndex].good,
-                avoid: Self.almanacPairs[almanacIndex].avoid
-            ),
-            quote: Self.quotes[quoteIndex]
+            almanac: almanac,
+            quote: quote,
+            completionEmoji: completionEmoji(forDayKey: dayKey)
         )
+    }
+
+    private func fallbackAlmanac(for date: Date, ordinalDay: Int) -> DayAlmanac {
+        let almanacIndex = max(0, (ordinalDay - 1) % Self.almanacPairs.count)
+        let lunarComponents = chineseCalendar.dateComponents([.year, .month, .day], from: date)
+        let lunarMonth = lunarComponents.month ?? 1
+        let lunarDay = lunarComponents.day ?? 1
+
+        return DayAlmanac(
+            good: Self.almanacPairs[almanacIndex].good,
+            avoid: Self.almanacPairs[almanacIndex].avoid,
+            yearGanZhi: lunarYearFormatter.string(from: date),
+            monthGanZhi: "\(lunarMonth)月",
+            dayGanZhi: "\(lunarDay)日",
+            pengZu: "",
+            luckyGods: [],
+            unluckyGods: [],
+            joyDirection: "",
+            blessingDirection: "",
+            wealthDirection: "",
+            fetusGod: "",
+            conflict: "",
+            sha: "",
+            naYin: "",
+            star: "",
+            heavenlyOfficer: "",
+            heavenlyOfficerType: ""
+        )
+    }
+
+    private func completionEmoji(forDayKey dayKey: String) -> String {
+        Self.completionEmojis[stableIndex(for: dayKey, count: Self.completionEmojis.count)]
+    }
+
+    private func stableIndex(for dayKey: String, count: Int) -> Int {
+        var value: UInt64 = 0
+        for scalar in dayKey.unicodeScalars {
+            value = value &* 31 &+ UInt64(scalar.value)
+        }
+        return Int(value % UInt64(count))
     }
 
     private func yearText(for year: Int) -> String {
@@ -224,5 +270,10 @@ struct DayContentService {
         DailyQuote(text: "再平常的日子，被认真对待以后都会发光。", author: "可撕日历"),
         DailyQuote(text: "把今天收好，明天会更轻一点。", author: "可撕日历"),
         DailyQuote(text: "生活不是赶路，是一页一页地翻到自己喜欢的样子。", author: "可撕日历")
+    ]
+
+    private static let completionEmojis = [
+        "🌤️", "🌙", "🌱", "🍀", "🌻", "🍎", "🍵", "🪴",
+        "☁️", "⭐️", "🌈", "🫧", "🕊️", "🍊", "🧸", "📮"
     ]
 }

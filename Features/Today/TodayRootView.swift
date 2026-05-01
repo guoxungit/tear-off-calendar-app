@@ -472,46 +472,24 @@ struct TodayRootView: View {
     }
 
     private var completedStateCard: some View {
-        VStack(spacing: 22) {
+        VStack(spacing: 18) {
             completedConfetti
 
             Text("今天已经被你留下")
-                .font(.system(size: 24, weight: .bold))
+                .font(.system(size: 25, weight: .bold))
                 .foregroundStyle(AppTheme.Colors.textPrimary)
+                .tracking(-0.6)
 
             Text(completionMessage ?? "这一天已经被认真翻过，也被好好保存。")
                 .font(AppTheme.Typography.pageSubtitle)
                 .foregroundStyle(AppTheme.Colors.textSecondary)
                 .multilineTextAlignment(.center)
+                .lineSpacing(3)
 
-            ZStack(alignment: .topTrailing) {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(AppTheme.Colors.surfaceSoft)
-                    .frame(width: 96, height: 112)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
-                    )
-                    .overlay(alignment: .topTrailing) {
-                        TornCorner(size: 28, color: AppTheme.Colors.surface)
-                    }
+            completionKeepsakeSticker
+                .padding(.vertical, 2)
 
-                Circle()
-                    .fill(AppTheme.Colors.primary)
-                    .frame(width: 56, height: 56)
-                    .overlay {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 24, weight: .bold))
-                            .foregroundStyle(.white)
-                    }
-                    .offset(x: 18, y: -12)
-            }
-            .padding(.trailing, 18)
-
-            Text("“把今天认真过完，就是给时间留下一个清晰的折痕。”")
-                .font(AppTheme.Typography.body)
-                .foregroundStyle(AppTheme.Colors.textSecondary)
-                .multilineTextAlignment(.center)
+            completionQuoteCard
 
             Button {
                 router.selectedTab = .calendar
@@ -525,7 +503,9 @@ struct TodayRootView: View {
             }
             .buttonStyle(.plain)
         }
-        .padding(28)
+        .padding(.horizontal, 28)
+        .padding(.top, 28)
+        .padding(.bottom, 28)
         .frame(maxWidth: .infinity)
         .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous))
         .overlay(
@@ -535,15 +515,80 @@ struct TodayRootView: View {
         .shadow(color: AppTheme.Colors.shadow.opacity(0.95), radius: 32, x: 0, y: 12)
     }
 
-    private var completedRewardContent: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("今天的留存")
-                .font(AppTheme.Typography.sectionTitle)
-                .foregroundStyle(AppTheme.Colors.textTertiary)
+    private var completionKeepsakeSticker: some View {
+        ZStack(alignment: .topTrailing) {
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            AppTheme.Colors.surface,
+                            AppTheme.Colors.surfaceSoft,
+                            AppTheme.Colors.surfaceMuted.opacity(0.62)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .frame(width: 116, height: 116)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+                )
+                .shadow(color: AppTheme.Colors.shadow.opacity(0.42), radius: 24, x: 0, y: 12)
+                .overlay {
+                    Text(dayContent.completionEmoji)
+                        .font(.system(size: 58))
+                        .minimumScaleFactor(0.8)
+                        .shadow(color: AppTheme.Colors.shadow.opacity(0.18), radius: 10, x: 0, y: 8)
+                        .accessibilityHidden(true)
+                }
 
+            Circle()
+                .fill(AppTheme.Colors.primary)
+                .frame(width: 60, height: 60)
+                .overlay {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 28, weight: .bold))
+                        .foregroundStyle(.white)
+                }
+                .shadow(color: AppTheme.Colors.primary.opacity(0.28), radius: 16, x: 0, y: 10)
+                .offset(x: 22, y: -18)
+        }
+        .padding(.trailing, 18)
+        .accessibilityLabel("今日完成留存图案")
+    }
+
+    private var completionQuoteCard: some View {
+        VStack(spacing: 8) {
+            Text("今日一句")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(AppTheme.Colors.textTertiary)
+                .tracking(1.4)
+
+            Text("“\(dayContent.quote.text)”")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(AppTheme.Colors.textSecondary)
+                .multilineTextAlignment(.center)
+                .lineSpacing(3)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity)
+        .background(AppTheme.Colors.surface.opacity(0.72), in: RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
+                .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+        )
+    }
+
+    private var completedRewardContent: some View {
+        VStack(alignment: .leading, spacing: 10) {
             anniversaryPanel
             almanacPanel
         }
+        .padding(.top, -4)
     }
 
     private var completedConfetti: some View {

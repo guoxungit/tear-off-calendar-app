@@ -14,6 +14,7 @@ struct DayContent: Equatable {
     let holiday: DayHolidayInfo?
     let almanac: DayAlmanac
     let quote: DailyQuote
+    let completionEmoji: String
 }
 
 struct DaySpecialMoment: Equatable {
@@ -39,9 +40,25 @@ enum DaySpecialMomentKind: Equatable {
     }
 }
 
-struct DayAlmanac: Equatable {
+struct DayAlmanac: Equatable, Codable {
     let good: String
     let avoid: String
+    let yearGanZhi: String
+    let monthGanZhi: String
+    let dayGanZhi: String
+    let pengZu: String
+    let luckyGods: [String]
+    let unluckyGods: [String]
+    let joyDirection: String
+    let blessingDirection: String
+    let wealthDirection: String
+    let fetusGod: String
+    let conflict: String
+    let sha: String
+    let naYin: String
+    let star: String
+    let heavenlyOfficer: String
+    let heavenlyOfficerType: String
 }
 
 struct DayHolidayInfo: Equatable {

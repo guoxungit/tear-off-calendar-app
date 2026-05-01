@@ -176,17 +176,17 @@ struct AlmanacSummaryCard: View {
 
     private var almanacDateChips: [String] {
         [
-            almanacYearChip,
-            almanacMonthChip,
-            almanacDayChip
-        ]
+            dayContent.almanac.yearGanZhi.isEmpty ? nil : "\(dayContent.almanac.yearGanZhi)年",
+            dayContent.almanac.monthGanZhi.isEmpty ? nil : "\(dayContent.almanac.monthGanZhi)月",
+            dayContent.almanac.dayGanZhi.isEmpty ? nil : "\(dayContent.almanac.dayGanZhi)日"
+        ].compactMap { $0 }
     }
 
     private var almanacConflictChips: [String] {
         [
-            "冲\(zodiacConflict)",
-            "煞\(shaDirection)"
-        ]
+            dayContent.almanac.conflict.isEmpty ? nil : "冲\(dayContent.almanac.conflict)",
+            dayContent.almanac.sha.isEmpty ? nil : "煞\(dayContent.almanac.sha)"
+        ].compactMap { $0 }
     }
 
     private func splitAlmanac(_ text: String, limit: Int) -> [String] {
@@ -214,89 +214,6 @@ struct AlmanacSummaryCard: View {
         }
 
         return Array(result.prefix(5))
-    }
-
-    private var almanacYearChip: String {
-        let lunarYear = dayContent.lunarText
-            .replacingOccurrences(of: "农历 ", with: "")
-            .split(separator: "年")
-            .first
-            .map(String.init) ?? ""
-
-        return lunarYear.isEmpty ? "\(sexagenaryName(for: almanacYearIndex))年" : "\(lunarYear)年"
-    }
-
-    private var almanacMonthChip: String {
-        let lunarMonth = lunarDateComponents.month ?? 1
-        let yearStemIndex = almanacYearIndex % Self.heavenlyStems.count
-        let firstMonthStemIndex: Int
-
-        switch yearStemIndex {
-        case 0, 5:
-            firstMonthStemIndex = 2
-        case 1, 6:
-            firstMonthStemIndex = 4
-        case 2, 7:
-            firstMonthStemIndex = 6
-        case 3, 8:
-            firstMonthStemIndex = 8
-        default:
-            firstMonthStemIndex = 0
-        }
-
-        let stemIndex = (firstMonthStemIndex + lunarMonth - 1) % Self.heavenlyStems.count
-        let branchIndex = (lunarMonth + 1) % Self.earthlyBranches.count
-        return "\(Self.heavenlyStems[stemIndex])\(Self.earthlyBranches[branchIndex])月"
-    }
-
-    private var almanacDayChip: String {
-        "\(sexagenaryName(for: almanacDayIndex))日"
-    }
-
-    private var zodiacConflict: String {
-        let conflictBranchIndex = (almanacDayIndex % Self.earthlyBranches.count + 6) % Self.earthlyBranches.count
-        return Self.zodiacNames[conflictBranchIndex]
-    }
-
-    private var shaDirection: String {
-        let directions = ["北", "西", "南", "东"]
-        return directions[(almanacDayIndex / 3) % directions.count]
-    }
-
-    private var almanacYearIndex: Int {
-        let components = calendar.dateComponents([.year], from: date)
-        return positiveModulo((components.year ?? 2024) - 4, Self.heavenlyStems.count * Self.earthlyBranches.count)
-    }
-
-    private var almanacDayIndex: Int {
-        positiveModulo(julianDayNumber(for: date) + 49, Self.heavenlyStems.count * Self.earthlyBranches.count)
-    }
-
-    private var lunarDateComponents: DateComponents {
-        var chineseCalendar = Calendar(identifier: .chinese)
-        chineseCalendar.locale = Locale(identifier: "zh_Hans_CN")
-        chineseCalendar.timeZone = calendar.timeZone
-        return chineseCalendar.dateComponents([.month, .day], from: date)
-    }
-
-    private func sexagenaryName(for index: Int) -> String {
-        "\(Self.heavenlyStems[positiveModulo(index, Self.heavenlyStems.count)])\(Self.earthlyBranches[positiveModulo(index, Self.earthlyBranches.count)])"
-    }
-
-    private func julianDayNumber(for date: Date) -> Int {
-        let components = calendar.dateComponents([.year, .month, .day], from: date)
-        let year = components.year ?? 2000
-        let month = components.month ?? 1
-        let day = components.day ?? 1
-        let a = (14 - month) / 12
-        let y = year + 4800 - a
-        let m = month + 12 * a - 3
-        return day + (153 * m + 2) / 5 + 365 * y + y / 4 - y / 100 + y / 400 - 32045
-    }
-
-    private func positiveModulo(_ value: Int, _ divisor: Int) -> Int {
-        let remainder = value % divisor
-        return remainder >= 0 ? remainder : remainder + divisor
     }
 
     private func almanacGoodIcon(for item: String) -> String {
@@ -332,8 +249,4 @@ struct AlmanacSummaryCard: View {
             return "exclamationmark.triangle"
         }
     }
-
-    private static let heavenlyStems = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"]
-    private static let earthlyBranches = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"]
-    private static let zodiacNames = ["鼠", "牛", "虎", "兔", "龙", "蛇", "马", "羊", "猴", "鸡", "狗", "猪"]
 }

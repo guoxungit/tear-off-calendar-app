@@ -37,17 +37,7 @@ struct SettingsRootView: View {
 
                     rowDivider
 
-                    settingsButton(icon: "circle.lefthalf.filled", title: "外观主题", trailing: nil) {
-                        router.showThemeCenter()
-                    }
-
-                    rowDivider
-
                     settingsButton(icon: "questionmark.circle", title: "帮助与反馈", trailing: nil) {}
-
-                    rowDivider
-
-                    settingsButton(icon: "info.circle", title: "关于我们", trailing: "1.0.0") {}
                 }
                 .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous))
                 .overlay(
