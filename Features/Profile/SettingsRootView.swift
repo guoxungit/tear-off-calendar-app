@@ -1,7 +1,9 @@
+import StoreKit
 import SwiftUI
 
 struct SettingsRootView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.requestReview) private var requestReview
     @EnvironmentObject private var dependencies: AppDependencies
     @EnvironmentObject private var router: AppRouter
     @EnvironmentObject private var preferencesStore: AppPreferencesStore
@@ -33,11 +35,19 @@ struct SettingsRootView: View {
 
                     rowDivider
 
-                    settingsButton(icon: "speaker.wave.2", title: "声音与震动", trailing: "开启") {}
+                    settingsButton(
+                        icon: preferencesStore.soundAndHapticsEnabled ? "speaker.wave.2" : "speaker.slash",
+                        title: "声音与震动",
+                        trailing: preferencesStore.soundAndHapticsEnabled ? "开启" : "关闭"
+                    ) {
+                        toggleSoundAndHaptics()
+                    }
 
                     rowDivider
 
-                    settingsButton(icon: "questionmark.circle", title: "帮助与反馈", trailing: nil) {}
+                    settingsButton(icon: "star", title: "给我们好评", trailing: nil) {
+                        requestAppReview()
+                    }
                 }
                 .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous))
                 .overlay(
@@ -116,5 +126,18 @@ struct SettingsRootView: View {
             preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "reminder")
             router.showMembershipPaywall(source: "settings_reminder_locked")
         }
+    }
+
+    private func toggleSoundAndHaptics() {
+        Task {
+            await preferencesStore.updateSoundAndHaptics(
+                enabled: preferencesStore.soundAndHapticsEnabled == false
+            )
+        }
+    }
+
+    private func requestAppReview() {
+        preferencesStore.recordEvent(name: "app_review_request_click", detail: "settings")
+        requestReview()
     }
 }

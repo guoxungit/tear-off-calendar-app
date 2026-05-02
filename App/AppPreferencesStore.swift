@@ -52,6 +52,7 @@ final class AppPreferencesStore: ObservableObject {
     @Published var reminderEnabled: Bool
     @Published var reminderHour: Int
     @Published var reminderMinute: Int
+    @Published private(set) var soundAndHapticsEnabled: Bool
     @Published private(set) var eventLog: [AnalyticsEvent]
 
     private let defaults: UserDefaults
@@ -62,6 +63,7 @@ final class AppPreferencesStore: ObservableObject {
         static let reminderEnabled = "app_preferences.reminder_enabled"
         static let reminderHour = "app_preferences.reminder_hour"
         static let reminderMinute = "app_preferences.reminder_minute"
+        static let soundAndHapticsEnabled = "app_preferences.sound_and_haptics_enabled"
         static let eventLog = "app_preferences.event_log"
         static let membershipEntitlement = "app_preferences.membership_entitlement"
         static let trialState = "app_preferences.trial_state"
@@ -82,6 +84,7 @@ final class AppPreferencesStore: ObservableObject {
         self.reminderEnabled = defaults.bool(forKey: Keys.reminderEnabled)
         self.reminderHour = defaults.object(forKey: Keys.reminderHour) as? Int ?? 21
         self.reminderMinute = defaults.object(forKey: Keys.reminderMinute) as? Int ?? 0
+        self.soundAndHapticsEnabled = defaults.object(forKey: Keys.soundAndHapticsEnabled) as? Bool ?? true
         self.eventLog = Self.loadEvents(from: defaults)
     }
 
@@ -214,6 +217,16 @@ final class AppPreferencesStore: ObservableObject {
         }
     }
 
+    func updateSoundAndHaptics(enabled: Bool) async {
+        soundAndHapticsEnabled = enabled
+        defaults.set(enabled, forKey: Keys.soundAndHapticsEnabled)
+        recordEvent(name: "sound_haptics_toggle", detail: enabled ? "on" : "off")
+
+        if reminderEnabled {
+            await scheduleDailyReminder()
+        }
+    }
+
     func recordEvent(name: String, detail: String? = nil, timestamp: Date = .now) {
         eventLog.insert(AnalyticsEvent(name: name, detail: detail, timestamp: timestamp), at: 0)
         eventLog = Array(eventLog.prefix(40))
@@ -229,7 +242,7 @@ final class AppPreferencesStore: ObservableObject {
         let content = UNMutableNotificationContent()
         content.title = "可撕日历"
         content.body = "今天这一页还没有翻开，留一点时间给自己。"
-        content.sound = .default
+        content.sound = soundAndHapticsEnabled ? .default : nil
 
         var dateComponents = DateComponents()
         dateComponents.hour = reminderHour

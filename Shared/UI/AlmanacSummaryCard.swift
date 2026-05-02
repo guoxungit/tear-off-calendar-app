@@ -61,18 +61,6 @@ struct AlmanacSummaryCard: View {
 
     private var unlockedContent: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 8) {
-                ForEach(almanacDateChips, id: \.self) { chip in
-                    almanacMetaChip(chip)
-                }
-
-                Spacer(minLength: 0)
-
-                ForEach(almanacConflictChips, id: \.self) { chip in
-                    almanacMetaChip(chip, isWarning: true)
-                }
-            }
-
             HStack(alignment: .top, spacing: 12) {
                 almanacListPanel(
                     marker: "宜",
@@ -108,20 +96,6 @@ struct AlmanacSummaryCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .onTapGesture(perform: onLockedTap)
-    }
-
-    private func almanacMetaChip(_ title: String, isWarning: Bool = false) -> some View {
-        Text(title)
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(isWarning ? (Color(appHex: "#9F4F38") ?? AppTheme.Colors.warning) : (Color(appHex: "#6F533C") ?? AppTheme.Colors.textSecondary))
-            .lineLimit(1)
-            .minimumScaleFactor(0.82)
-            .padding(.horizontal, 12)
-            .frame(height: 30)
-            .background(
-                Capsule()
-                    .fill(isWarning ? (Color(appHex: "#FBF1EC") ?? AppTheme.Colors.surfaceSoft) : (Color(appHex: "#F7F0E7") ?? AppTheme.Colors.surfaceMuted))
-            )
     }
 
     private func almanacListPanel(
@@ -172,21 +146,6 @@ struct AlmanacSummaryCard: View {
     private var almanacAvoidItems: [String] {
         let items = splitAlmanac(dayContent.almanac.avoid, limit: 5)
         return normalizedAlmanacItems(items, fallback: ["开仓", "动土", "争执", "远行", "熬夜"])
-    }
-
-    private var almanacDateChips: [String] {
-        [
-            dayContent.almanac.yearGanZhi.isEmpty ? nil : "\(dayContent.almanac.yearGanZhi)年",
-            dayContent.almanac.monthGanZhi.isEmpty ? nil : "\(dayContent.almanac.monthGanZhi)月",
-            dayContent.almanac.dayGanZhi.isEmpty ? nil : "\(dayContent.almanac.dayGanZhi)日"
-        ].compactMap { $0 }
-    }
-
-    private var almanacConflictChips: [String] {
-        [
-            dayContent.almanac.conflict.isEmpty ? nil : "冲\(dayContent.almanac.conflict)",
-            dayContent.almanac.sha.isEmpty ? nil : "煞\(dayContent.almanac.sha)"
-        ].compactMap { $0 }
     }
 
     private func splitAlmanac(_ text: String, limit: Int) -> [String] {

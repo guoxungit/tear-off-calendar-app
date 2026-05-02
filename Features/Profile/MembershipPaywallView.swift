@@ -125,7 +125,7 @@ struct MembershipPaywallView: View {
                 plan: .yearly,
                 title: "年会员",
                 price: yearlyPriceText,
-                subtitle: "最适合长期使用",
+                subtitle: "折合约 ¥2.4 / 月",
                 badge: "推荐"
             )
 
@@ -279,11 +279,11 @@ struct MembershipPaywallView: View {
     }
 
     private var monthlyPriceText: String {
-        "\(membershipStore.displayPrice(for: .monthly, fallback: "¥4.9")) / 月"
+        "\(membershipStore.displayPrice(for: .monthly, fallback: "¥3")) / 月"
     }
 
     private var yearlyPriceText: String {
-        "\(membershipStore.displayPrice(for: .yearly, fallback: "¥49.9")) / 年"
+        "\(membershipStore.displayPrice(for: .yearly, fallback: "¥28.9")) / 年"
     }
 
     private func purchaseSelectedPlan() async {

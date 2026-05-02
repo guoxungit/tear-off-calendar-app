@@ -774,6 +774,10 @@ struct TodayRootView: View {
     }
 
     private func playTearFeedback(isCompletingToday: Bool) {
+        guard preferencesStore.soundAndHapticsEnabled else {
+            return
+        }
+
         let generator = UIImpactFeedbackGenerator(style: isCompletingToday ? .medium : .light)
         generator.prepare()
         generator.impactOccurred()
