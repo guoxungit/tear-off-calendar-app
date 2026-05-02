@@ -789,7 +789,11 @@ struct CalendarRootView: View {
             return .completed
         }
 
-        if let lastTearOffDate = snapshot.lastTearOffDate, normalizedDate <= lastTearOffDate {
+        if dependencies.stateQueryService.isDateInCompletedTearRange(
+            normalizedDate,
+            trackingStartDate: snapshot.trackingStartDate,
+            lastTearOffDate: snapshot.lastTearOffDate
+        ) {
             return .completed
         }
 

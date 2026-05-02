@@ -63,5 +63,21 @@ struct CalendarStateQueryService {
         let pendingDays = calendar.dateComponents([.day], from: firstPendingDate, to: normalizedCurrentDate).day ?? 0
         return max(0, pendingDays + 1)
     }
-}
 
+    func isDateInCompletedTearRange(
+        _ date: Date,
+        trackingStartDate: Date,
+        lastTearOffDate: Date?
+    ) -> Bool {
+        guard let lastTearOffDate else {
+            return false
+        }
+
+        let normalizedDate = calendar.startOfDay(for: date)
+        let normalizedTrackingStartDate = calendar.startOfDay(for: trackingStartDate)
+        let normalizedLastTearOffDate = calendar.startOfDay(for: lastTearOffDate)
+
+        return normalizedDate >= normalizedTrackingStartDate
+            && normalizedDate <= normalizedLastTearOffDate
+    }
+}

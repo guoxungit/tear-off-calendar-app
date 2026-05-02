@@ -118,6 +118,34 @@ final class CalendarFoundationTests: XCTestCase {
         )
     }
 
+    func testCompletedTearRangeDoesNotMarkDatesBeforeTrackingStart() {
+        let service = CalendarStateQueryService(calendar: .appGregorian)
+        let trackingStartDate = fixedDate(year: 2026, month: 5, day: 2)
+        let lastTearOffDate = fixedDate(year: 2026, month: 5, day: 2)
+
+        XCTAssertFalse(
+            service.isDateInCompletedTearRange(
+                fixedDate(year: 2026, month: 5, day: 1),
+                trackingStartDate: trackingStartDate,
+                lastTearOffDate: lastTearOffDate
+            )
+        )
+        XCTAssertFalse(
+            service.isDateInCompletedTearRange(
+                fixedDate(year: 2026, month: 4, day: 30),
+                trackingStartDate: trackingStartDate,
+                lastTearOffDate: lastTearOffDate
+            )
+        )
+        XCTAssertTrue(
+            service.isDateInCompletedTearRange(
+                trackingStartDate,
+                trackingStartDate: trackingStartDate,
+                lastTearOffDate: lastTearOffDate
+            )
+        )
+    }
+
     private func makeInMemoryContainer() throws -> ModelContainer {
         let schema = Schema([
             CalendarBook.self,
