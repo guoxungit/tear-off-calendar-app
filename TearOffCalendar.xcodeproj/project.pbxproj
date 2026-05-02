@@ -102,7 +102,7 @@
 		1895C51D82987292E809B5C7 /* AlmanacSummaryCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlmanacSummaryCard.swift; sourceTree = "<group>"; };
 		1A84AF38785CB9D9D623BAC2 /* CalendarFoundationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarFoundationTests.swift; sourceTree = "<group>"; };
 		1B8055701CA3982B4F95EA24 /* HolidayDataProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HolidayDataProvider.swift; sourceTree = "<group>"; };
-		1FC6A29421D6DD79408B9F91 /* TearOffCalendar.storekit */ = {isa = PBXFileReference; path = TearOffCalendar.storekit; sourceTree = "<group>"; };
+		1FC6A29421D6DD79408B9F91 /* TearOffCalendar.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = TearOffCalendar.storekit; sourceTree = "<group>"; };
 		250D3AC1F34DD5671E8D88CA /* DayContentService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayContentService.swift; sourceTree = "<group>"; };
 		271F07387153A16817EC690B /* CalendarBootstrapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarBootstrapper.swift; sourceTree = "<group>"; };
 		27BF4236316D6E7860DF891A /* AnniversaryCenterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnniversaryCenterView.swift; sourceTree = "<group>"; };
@@ -132,12 +132,12 @@
 		7D1473159E770CFE3AAEBB90 /* CalendarBrowseService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarBrowseService.swift; sourceTree = "<group>"; };
 		8827C02618BDBD84B06B4EDC /* MembershipMigrationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MembershipMigrationService.swift; sourceTree = "<group>"; };
 		89F382939F8D208ED2D080E4 /* AppDateFormatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDateFormatting.swift; sourceTree = "<group>"; };
-		8EFDFA75E6DE9B76DF9E66F1 /* TearOffCalendarTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TearOffCalendarTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8EFDFA75E6DE9B76DF9E66F1 /* TearOffCalendarTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TearOffCalendarTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		93719B1436C033FEE3BECA38 /* BookVisualTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookVisualTheme.swift; sourceTree = "<group>"; };
 		93A0E6E74DA23429AF415D90 /* TearPageRecordSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TearPageRecordSource.swift; sourceTree = "<group>"; };
 		94E153B3A040820D7507ABE4 /* MembershipStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MembershipStoreTests.swift; sourceTree = "<group>"; };
 		9548C84A2008B0E2C39B8AB8 /* FeaturedAnniversary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeaturedAnniversary.swift; sourceTree = "<group>"; };
-		957FD081CDD7A53EFB1EF39B /* TearOffCalendar.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TearOffCalendar.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		957FD081CDD7A53EFB1EF39B /* TearOffCalendar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TearOffCalendar.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9B589302BF7F1CD3EE6FBD0C /* TearOffCalendarApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TearOffCalendarApp.swift; sourceTree = "<group>"; };
 		A67392810C1CE6108D2653F7 /* ThemeAppearanceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeAppearanceService.swift; sourceTree = "<group>"; };
 		A95D0B80D08466D3862C8D76 /* TearFlowSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TearFlowSnapshot.swift; sourceTree = "<group>"; };
@@ -441,14 +441,13 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1430;
+				LastUpgradeCheck = 2640;
 				TargetAttributes = {
 					29A2137E14DBC4B3D215097A = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
 					630212D8ADE4303908432B56 = {
-						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -587,8 +586,10 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = WARP39YT3U;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "可撕日历";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -608,8 +609,10 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = WARP39YT3U;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "可撕日历";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -662,6 +665,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -682,6 +686,7 @@
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
@@ -745,6 +750,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -758,6 +764,7 @@
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 6.0;
