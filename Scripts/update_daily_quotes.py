@@ -14,10 +14,13 @@ DEFAULT_SOURCE = REPO_ROOT / "10000_sentences_public_domain_original.md"
 OUTPUT_DIR = REPO_ROOT / "Data" / "Generated"
 OUTPUT_PATH = OUTPUT_DIR / "daily-quotes-public-domain.json"
 PREFIX_PATTERN = re.compile(r"^(?:风格化原创短句|歌词感原创短句)\s+[^：:]+[：:]\s*")
+REMINDER_SUFFIX_PATTERN = re.compile(r"（第\d+次提醒）")
 
 
 def normalize_quote(text: str) -> str:
-    return PREFIX_PATTERN.sub("", text).strip()
+    text = PREFIX_PATTERN.sub("", text)
+    text = REMINDER_SUFFIX_PATTERN.sub("", text)
+    return text.strip()
 
 
 def parse_quotes(source: pathlib.Path) -> list[str]:

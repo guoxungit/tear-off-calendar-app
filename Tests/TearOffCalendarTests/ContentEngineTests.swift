@@ -80,6 +80,18 @@ final class ContentEngineTests: XCTestCase {
         XCTAssertFalse(provider.quote(forDayKey: "2026-04-24")?.text.isEmpty ?? true)
     }
 
+    func testDailyQuoteDatasetDoesNotExposeReminderSuffixes() {
+        let quotes = loadDailyQuoteDatasetForTest()
+
+        XCTAssertEqual(quotes.count, 10_000)
+        for quote in quotes {
+            XCTAssertFalse(
+                quote.range(of: #"（第\d+次提醒）"#, options: .regularExpression) != nil,
+                "Quote still contains reminder suffix: \(quote)"
+            )
+        }
+    }
+
     func testDayContentProvidesStableCompletionEmoji() {
         let service = DayContentService(calendar: calendar)
         let date = fixedDate(year: 2026, month: 4, day: 24)
@@ -175,5 +187,23 @@ final class ContentEngineTests: XCTestCase {
         components.day = day
         components.hour = 12
         return components.date.map { calendar.startOfDay(for: $0) } ?? .distantPast
+    }
+
+    private func loadDailyQuoteDatasetForTest() -> [String] {
+        let bundles = [Bundle.main] + Bundle.allBundles + Bundle.allFrameworks
+        guard let url = bundles.lazy.compactMap({ bundle in
+            bundle.url(forResource: "daily-quotes-public-domain", withExtension: "json")
+        }).first else {
+            XCTFail("Missing daily quote dataset resource")
+            return []
+        }
+
+        do {
+            let data = try Data(contentsOf: url)
+            return try JSONDecoder().decode([String].self, from: data)
+        } catch {
+            XCTFail("Failed to load daily quote dataset: \(error.localizedDescription)")
+            return []
+        }
     }
 }
