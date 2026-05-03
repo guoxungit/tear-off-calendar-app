@@ -84,7 +84,7 @@ struct ProfileRootView: View {
             router.showMembershipPaywall(source: "profile_membership_card")
         } label: {
             HStack(spacing: 14) {
-                calendarAvatar
+                membershipAvatar
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(membershipTitle)
@@ -117,38 +117,8 @@ struct ProfileRootView: View {
         .buttonStyle(.plain)
     }
 
-    private var calendarAvatar: some View {
-        RoundedRectangle(cornerRadius: 18, style: .continuous)
-            .fill(
-                LinearGradient(
-                    colors: [
-                        AppTheme.Colors.surfaceSoft,
-                        AppTheme.Colors.primaryLight.opacity(0.36)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-            .frame(width: 52, height: 52)
-            .overlay(alignment: .topTrailing) {
-                TornCorner(size: 18, color: AppTheme.Colors.surfaceSoft)
-                    .padding(1)
-            }
-            .overlay {
-                VStack(spacing: 2) {
-                    Text("31")
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(AppTheme.Colors.textPrimary)
-
-                    HStack(spacing: 3) {
-                        ForEach(0..<3, id: \.self) { index in
-                            Circle()
-                                .fill(index == 2 ? AppTheme.Colors.primary : AppTheme.Colors.textTertiary.opacity(0.3))
-                                .frame(width: 4, height: 4)
-                        }
-                    }
-                }
-            }
+    private var membershipAvatar: some View {
+        MembershipStatusAvatar(isActive: membershipSnapshot.entitlement.isActive)
     }
 
     private var statsCard: some View {
@@ -197,6 +167,12 @@ struct ProfileRootView: View {
         VStack(spacing: 0) {
             profileMenuButton(icon: "sparkles", title: "会员与订阅") {
                 router.showMembershipPaywall(source: "profile_menu")
+            }
+
+            rowDivider
+
+            profileMenuButton(icon: "app.badge", title: "个性图标") {
+                openAppIconCenter()
             }
 
             rowDivider
@@ -315,6 +291,15 @@ struct ProfileRootView: View {
         }
     }
 
+    private func openAppIconCenter() {
+        if dependencies.membershipAccessService.hasFullAccess(snapshot: membershipSnapshot) {
+            router.showAppIconCenter()
+        } else {
+            preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "app_icon")
+            router.showMembershipPaywall(source: "profile_app_icon_locked")
+        }
+    }
+
     private func openReminderCenter() {
         if dependencies.membershipAccessService.canUseReminder(snapshot: membershipSnapshot) {
             router.showReminderCenter()
@@ -322,5 +307,68 @@ struct ProfileRootView: View {
             preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "reminder")
             router.showMembershipPaywall(source: "profile_reminder_locked")
         }
+    }
+}
+
+private struct MembershipStatusAvatar: View {
+    let isActive: Bool
+
+    private var symbolName: String {
+        isActive ? "crown.fill" : "person.fill"
+    }
+
+    private var symbolSize: CGFloat {
+        isActive ? 25 : 23
+    }
+
+    private var symbolColor: Color {
+        isActive ? Color(red: 0.95, green: 0.62, blue: 0.10) : AppTheme.Colors.textSecondary
+    }
+
+    private var glowColor: Color {
+        isActive ? Color(red: 1.00, green: 0.76, blue: 0.18) : AppTheme.Colors.textTertiary
+    }
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            AppTheme.Colors.surface,
+                            AppTheme.Colors.surfaceSoft,
+                            glowColor.opacity(isActive ? 0.18 : 0.08)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(.white.opacity(0.92), lineWidth: 1)
+                )
+
+            Circle()
+                .fill(glowColor.opacity(isActive ? 0.18 : 0.08))
+                .frame(width: 38, height: 38)
+                .blur(radius: 1)
+
+            Image(systemName: symbolName)
+                .font(.system(size: symbolSize, weight: .semibold))
+                .foregroundStyle(symbolColor)
+                .shadow(color: glowColor.opacity(isActive ? 0.28 : 0.12), radius: 6, x: 0, y: 4)
+
+            Circle()
+                .fill(isActive ? AppTheme.Colors.primary : AppTheme.Colors.textTertiary.opacity(0.45))
+                .frame(width: 7, height: 7)
+                .overlay(
+                    Circle()
+                        .stroke(.white.opacity(0.95), lineWidth: 1.4)
+                )
+                .offset(x: 17, y: 18)
+        }
+        .frame(width: 52, height: 52)
+        .shadow(color: AppTheme.Colors.shadow.opacity(0.24), radius: 10, x: 0, y: 6)
+        .accessibilityLabel(isActive ? "会员皇冠" : "非会员头像")
     }
 }

@@ -9,6 +9,7 @@ enum FeatureGate: Equatable {
     case enhancedDateContent
     case historyBrowse
     case appearanceTheme
+    case appIcon
 }
 
 struct MembershipAccessSnapshot: Equatable {
@@ -88,7 +89,7 @@ struct MembershipAccessService {
             return canUseAnniversary(snapshot: snapshot) == false
         case .reminder:
             return canUseReminder(snapshot: snapshot) == false
-        case .enhancedDateContent, .historyBrowse, .appearanceTheme:
+        case .enhancedDateContent, .historyBrowse, .appearanceTheme, .appIcon:
             return hasFullAccess(snapshot: snapshot) == false
         }
     }
