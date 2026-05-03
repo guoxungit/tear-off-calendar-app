@@ -38,7 +38,7 @@ struct AppIconCenterView: View {
                         AppBadge(canUseAppIcon ? "会员可用" : "会员功能", tone: canUseAppIcon ? .success : .warning)
                     }
 
-                    Text("选择一个喜欢的桌面图标。默认使用 01 白色款，切换后会由 iOS 系统展示确认提示。")
+                    Text("选择一个喜欢的桌面图标。默认使用 04 蓝色 3D 款，切换后会由 iOS 系统展示确认提示。")
                         .font(AppTheme.Typography.caption)
                         .foregroundStyle(AppTheme.Colors.textSecondary)
                         .lineSpacing(3)
@@ -168,10 +168,11 @@ struct AppIconCenterView: View {
 }
 
 private enum AppIconOption: CaseIterable, Identifiable {
-    case white
-    case red
-    case paper
-    case premium
+    case blue3D
+    case blueFlat
+    case minimalLine
+    case cartoonDoodle
+    case orange3D
 
     var id: String {
         analyticsName
@@ -179,66 +180,76 @@ private enum AppIconOption: CaseIterable, Identifiable {
 
     var alternateIconName: String? {
         switch self {
-        case .white:
+        case .blue3D:
             return nil
-        case .red:
+        case .blueFlat:
+            return "AppIcon01"
+        case .minimalLine:
             return "AppIcon02"
-        case .paper:
-            return "AppIcon04"
-        case .premium:
+        case .cartoonDoodle:
+            return "AppIcon03"
+        case .orange3D:
             return "AppIcon05"
         }
     }
 
     var previewImageName: String {
         switch self {
-        case .white:
-            return "IconPreview01"
-        case .red:
-            return "IconPreview02"
-        case .paper:
+        case .blue3D:
             return "IconPreview04"
-        case .premium:
+        case .blueFlat:
+            return "IconPreview01"
+        case .minimalLine:
+            return "IconPreview02"
+        case .cartoonDoodle:
+            return "IconPreview03"
+        case .orange3D:
             return "IconPreview05"
         }
     }
 
     var title: String {
         switch self {
-        case .white:
-            return "01 白色款"
-        case .red:
-            return "02 红白款"
-        case .paper:
-            return "04 暖纸款"
-        case .premium:
-            return "05 深色高级"
+        case .blue3D:
+            return "04 蓝色 3D"
+        case .blueFlat:
+            return "01 蓝色扁平"
+        case .minimalLine:
+            return "02 极简线稿"
+        case .cartoonDoodle:
+            return "03 手绘涂鸦"
+        case .orange3D:
+            return "05 橙色 3D"
         }
     }
 
     var subtitle: String {
         switch self {
-        case .white:
-            return "默认图标，稳妥清爽"
-        case .red:
-            return "高识别，桌面更醒目"
-        case .paper:
-            return "偏纸张质感，更日历"
-        case .premium:
-            return "深色质感，会员感更强"
+        case .blue3D:
+            return "默认图标，立体清爽"
+        case .blueFlat:
+            return "蓝色扁平，识别稳定"
+        case .minimalLine:
+            return "线条克制，干净轻量"
+        case .cartoonDoodle:
+            return "更活泼，有手绘感"
+        case .orange3D:
+            return "橙色立体，更温暖醒目"
         }
     }
 
     var analyticsName: String {
         switch self {
-        case .white:
-            return "01_white"
-        case .red:
-            return "02_red"
-        case .paper:
-            return "04_paper"
-        case .premium:
-            return "05_premium"
+        case .blue3D:
+            return "04_blue_3d"
+        case .blueFlat:
+            return "01_blue_flat"
+        case .minimalLine:
+            return "02_minimal_line"
+        case .cartoonDoodle:
+            return "03_cartoon_doodle"
+        case .orange3D:
+            return "05_orange_3d"
         }
     }
 }

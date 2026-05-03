@@ -25,6 +25,7 @@
 		30A134342666FBDBFBE425E2 /* AppRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC5936038B7739FFC3BB372A /* AppRootView.swift */; };
 		3585840BD3101EC9D99166F1 /* DayContentService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 250D3AC1F34DD5671E8D88CA /* DayContentService.swift */; };
 		363D88DBEB37D6D8DE3108B8 /* IconPreview02.png in Resources */ = {isa = PBXBuildFile; fileRef = 8D7F617874A8C7CAE06CA564 /* IconPreview02.png */; };
+		3B5F5CE7D2B24B0F9A04A703 /* IconPreview03.png in Resources */ = {isa = PBXBuildFile; fileRef = 68C84858B98B4AD7A0E5A79E /* IconPreview03.png */; };
 		3AD7470593229EFB22F1C40D /* RedeemCodeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4382EB15B0064A7DC5F26D23 /* RedeemCodeService.swift */; };
 		3DD73D5C8E110BE35D275BB1 /* HolidayDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B8055701CA3982B4F95EA24 /* HolidayDataProvider.swift */; };
 		493CBBF5962D68A425B9EF1A /* FeaturedAnniversaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E416DCF5521715603F76EA5F /* FeaturedAnniversaryService.swift */; };
@@ -124,6 +125,7 @@
 		4BDD16B0B5B17657FF2866E0 /* AppRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRouter.swift; sourceTree = "<group>"; };
 		4D84927866C4075B093D7AD8 /* ProfileRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileRootView.swift; sourceTree = "<group>"; };
 		5D2495443C248FD9B1A8E4BC /* IconPreview04.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = IconPreview04.png; sourceTree = "<group>"; };
+		68C84858B98B4AD7A0E5A79E /* IconPreview03.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = IconPreview03.png; sourceTree = "<group>"; };
 		5D3B2B535F815F842AEAB47B /* MembershipSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MembershipSource.swift; sourceTree = "<group>"; };
 		5E3263CA0BE165EDB6089ED6 /* SettingsRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsRootView.swift; sourceTree = "<group>"; };
 		62C93A7585660068C13FC611 /* AppScaffold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppScaffold.swift; sourceTree = "<group>"; };
@@ -226,6 +228,7 @@
 			children = (
 				8F29AF0AF41B23A80F321C68 /* IconPreview01.png */,
 				8D7F617874A8C7CAE06CA564 /* IconPreview02.png */,
+				68C84858B98B4AD7A0E5A79E /* IconPreview03.png */,
 				5D2495443C248FD9B1A8E4BC /* IconPreview04.png */,
 				D5880E5D802AA0369C96229F /* IconPreview05.png */,
 			);
@@ -503,6 +506,7 @@
 				21FB14CA301623C1EB12FD0C /* Assets.xcassets in Resources */,
 				E30BB57275BF0CCB662C76EA /* IconPreview01.png in Resources */,
 				363D88DBEB37D6D8DE3108B8 /* IconPreview02.png in Resources */,
+				3B5F5CE7D2B24B0F9A04A703 /* IconPreview03.png in Resources */,
 				D64ECB1A156F28533FAAE583 /* IconPreview04.png in Resources */,
 				B6F5327D3B19916952E55352 /* IconPreview05.png in Resources */,
 				C8E703ADC843A55C1D5BF290 /* TearOffCalendar.storekit in Resources */,
@@ -611,7 +615,7 @@
 		3BCD3AB2D87F9664F07DF9EC /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon02 AppIcon04 AppIcon05";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon01 AppIcon02 AppIcon03 AppIcon05";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
@@ -634,7 +638,7 @@
 		66C8C6D3A1D119EC9C321EC5 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon02 AppIcon04 AppIcon05";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon01 AppIcon02 AppIcon03 AppIcon05";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
