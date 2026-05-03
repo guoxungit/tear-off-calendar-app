@@ -357,15 +357,6 @@ private struct MembershipStatusAvatar: View {
                 .font(.system(size: symbolSize, weight: .semibold))
                 .foregroundStyle(symbolColor)
                 .shadow(color: glowColor.opacity(isActive ? 0.28 : 0.12), radius: 6, x: 0, y: 4)
-
-            Circle()
-                .fill(isActive ? AppTheme.Colors.primary : AppTheme.Colors.textTertiary.opacity(0.45))
-                .frame(width: 7, height: 7)
-                .overlay(
-                    Circle()
-                        .stroke(.white.opacity(0.95), lineWidth: 1.4)
-                )
-                .offset(x: 17, y: 18)
         }
         .frame(width: 52, height: 52)
         .shadow(color: AppTheme.Colors.shadow.opacity(0.24), radius: 10, x: 0, y: 6)

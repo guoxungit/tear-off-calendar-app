@@ -170,7 +170,6 @@ struct AppIconCenterView: View {
 private enum AppIconOption: CaseIterable, Identifiable {
     case white
     case red
-    case minimal
     case paper
     case premium
 
@@ -184,8 +183,6 @@ private enum AppIconOption: CaseIterable, Identifiable {
             return nil
         case .red:
             return "AppIcon02"
-        case .minimal:
-            return "AppIcon03"
         case .paper:
             return "AppIcon04"
         case .premium:
@@ -199,8 +196,6 @@ private enum AppIconOption: CaseIterable, Identifiable {
             return "IconPreview01"
         case .red:
             return "IconPreview02"
-        case .minimal:
-            return "IconPreview03"
         case .paper:
             return "IconPreview04"
         case .premium:
@@ -214,8 +209,6 @@ private enum AppIconOption: CaseIterable, Identifiable {
             return "01 白色款"
         case .red:
             return "02 红白款"
-        case .minimal:
-            return "03 极简黑白"
         case .paper:
             return "04 暖纸款"
         case .premium:
@@ -229,8 +222,6 @@ private enum AppIconOption: CaseIterable, Identifiable {
             return "默认图标，稳妥清爽"
         case .red:
             return "高识别，桌面更醒目"
-        case .minimal:
-            return "黑白克制，安静高级"
         case .paper:
             return "偏纸张质感，更日历"
         case .premium:
@@ -244,8 +235,6 @@ private enum AppIconOption: CaseIterable, Identifiable {
             return "01_white"
         case .red:
             return "02_red"
-        case .minimal:
-            return "03_minimal"
         case .paper:
             return "04_paper"
         case .premium:

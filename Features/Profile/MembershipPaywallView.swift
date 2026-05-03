@@ -17,6 +17,7 @@ struct MembershipPaywallView: View {
         MembershipBenefit(icon: "checkmark", title: "补撕漏掉的日子"),
         MembershipBenefit(icon: "checkmark", title: "完整日历、农历、节假日"),
         MembershipBenefit(icon: "checkmark", title: "每日一句和随机表情包留存"),
+        MembershipBenefit(icon: "checkmark", title: "自定义个性图标"),
         MembershipBenefit(icon: "checkmark", title: "纪念日和提醒")
     ]
 
@@ -86,7 +87,7 @@ struct MembershipPaywallView: View {
                 .foregroundStyle(AppTheme.Colors.textPrimary)
                 .tracking(-0.8)
 
-            Text("补撕、完整日历内容、每日一句、随机表情包留存和纪念日提醒，一次打开。")
+            Text("补撕、完整日历内容、每日一句、随机表情包留存、个性图标和纪念日提醒，一次打开。")
                 .font(.system(size: 16, weight: .regular))
                 .foregroundStyle(AppTheme.Colors.textSecondary)
                 .lineSpacing(3)
