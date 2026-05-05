@@ -16,7 +16,7 @@ struct ProfileRootView: View {
     }
 
     private var currentDate: Date {
-        calendar.startOfDay(for: dependencies.dateProvider.now())
+        calendar.startOfDay(for: dependencies.currentDate)
     }
 
     private var membershipSnapshot: MembershipAccessSnapshot {

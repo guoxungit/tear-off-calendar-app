@@ -5,6 +5,33 @@ import XCTest
 
 @MainActor
 final class CalendarFoundationTests: XCTestCase {
+    func testAppDependenciesRefreshesCurrentDateWhenProviderCrossesDay() {
+        let provider = MutableDateProvider(currentNow: fixedDate(year: 2026, month: 5, day: 4))
+        let dependencies = AppDependencies(dateProvider: provider)
+
+        XCTAssertEqual(dependencies.currentDate, fixedDate(year: 2026, month: 5, day: 4))
+
+        provider.currentNow = fixedDate(year: 2026, month: 5, day: 5)
+
+        XCTAssertTrue(dependencies.refreshCurrentDate())
+        XCTAssertEqual(dependencies.currentDate, fixedDate(year: 2026, month: 5, day: 5))
+    }
+
+    func testAppDependenciesKeepsCurrentDateStableWithinSameDay() {
+        let provider = MutableDateProvider(currentNow: fixedDate(year: 2026, month: 5, day: 4))
+        let dependencies = AppDependencies(dateProvider: provider)
+
+        provider.currentNow = Calendar.appGregorian.date(
+            bySettingHour: 23,
+            minute: 30,
+            second: 0,
+            of: fixedDate(year: 2026, month: 5, day: 4)
+        ) ?? fixedDate(year: 2026, month: 5, day: 4)
+
+        XCTAssertFalse(dependencies.refreshCurrentDate())
+        XCTAssertEqual(dependencies.currentDate, fixedDate(year: 2026, month: 5, day: 4))
+    }
+
     func testModelContainerFactoryCreatesApplicationSupportDirectory() throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("tear-off-calendar-\(UUID().uuidString)", isDirectory: true)
@@ -180,4 +207,16 @@ final class CalendarFoundationTests: XCTestCase {
 
 private enum TestFailure: Error {
     case missingState
+}
+
+private final class MutableDateProvider: DateProviding {
+    var currentNow: Date
+
+    init(currentNow: Date) {
+        self.currentNow = currentNow
+    }
+
+    func now() -> Date {
+        currentNow
+    }
 }

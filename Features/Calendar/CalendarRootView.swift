@@ -44,7 +44,7 @@ struct CalendarRootView: View {
 
     private var snapshot: CalendarDashboardSnapshot {
         dependencies.stateQueryService.makeSnapshot(
-            currentDate: dependencies.dateProvider.now(),
+            currentDate: dependencies.currentDate,
             state: states.first,
             books: books
         )
@@ -108,6 +108,9 @@ struct CalendarRootView: View {
         .task {
             displayedMonthDate = browseService.startOfMonth(for: currentDate)
             selectedDate = currentDate
+        }
+        .onChange(of: currentDate) { oldDate, newDate in
+            refreshVisibleDateIfFollowingToday(from: oldDate, to: newDate)
         }
         .sheet(isPresented: $isShowingMonthJump) {
             MonthJumpSheet(
@@ -878,6 +881,15 @@ struct CalendarRootView: View {
             selectedDate = targetDate
             displayMode = .year
         }
+    }
+
+    private func refreshVisibleDateIfFollowingToday(from oldDate: Date, to newDate: Date) {
+        guard calendar.isDate(selectedDate, inSameDayAs: oldDate) else {
+            return
+        }
+
+        displayedMonthDate = browseService.startOfMonth(for: newDate)
+        selectedDate = calendar.startOfDay(for: newDate)
     }
 
     private func handleQuickAnniversaryTap() {

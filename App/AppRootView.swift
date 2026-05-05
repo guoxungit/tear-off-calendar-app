@@ -1,10 +1,12 @@
 import SwiftData
 import SwiftUI
+import UIKit
 
 struct AppRootView: View {
     let persistenceWarning: String?
 
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var dependencies: AppDependencies
     @EnvironmentObject private var router: AppRouter
     @EnvironmentObject private var preferencesStore: AppPreferencesStore
@@ -38,6 +40,7 @@ struct AppRootView: View {
         .tint(AppTheme.Colors.primary)
         .background(AppTheme.Colors.background.ignoresSafeArea())
         .task {
+            dependencies.refreshCurrentDate()
             await bootstrapIfNeeded()
             _ = preferencesStore.ensureTrialInitialized(now: dependencies.dateProvider.now())
             await dependencies.membershipStore.refreshEntitlement(
@@ -55,6 +58,16 @@ struct AppRootView: View {
             }
             await dependencies.membershipStore.prepare()
             await preferencesStore.refreshReminderAuthorizationStatus()
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            guard newPhase == .active else {
+                return
+            }
+
+            refreshAfterTimeBoundaryChange()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            refreshAfterTimeBoundaryChange()
         }
         .overlay(alignment: .bottom) {
             if let statusMessage {
@@ -75,6 +88,18 @@ struct AppRootView: View {
         .sheet(item: $router.presentedSheet) { destination in
             AppSheetContainer(destination: destination)
                 .presentationDragIndicator(.visible)
+        }
+    }
+
+    private func refreshAfterTimeBoundaryChange() {
+        dependencies.refreshCurrentDate()
+
+        Task { @MainActor in
+            await dependencies.membershipStore.refreshEntitlement(
+                now: dependencies.dateProvider.now(),
+                preferencesStore: preferencesStore
+            )
+            await preferencesStore.refreshReminderAuthorizationStatus()
         }
     }
 
@@ -109,7 +134,7 @@ struct AppRootView: View {
 
     private func welcomeOverlay(state: UserCalendarState) -> some View {
         let membershipSnapshot = preferencesStore.currentMembershipSnapshot(
-            now: dependencies.dateProvider.now(),
+            now: dependencies.currentDate,
             accessService: dependencies.membershipAccessService
         )
 

@@ -17,7 +17,7 @@ struct AnniversaryCenterView: View {
     private let calendar = Calendar.appGregorian
 
     private var currentDate: Date {
-        calendar.startOfDay(for: dependencies.dateProvider.now())
+        calendar.startOfDay(for: dependencies.currentDate)
     }
 
     var body: some View {

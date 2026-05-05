@@ -125,7 +125,7 @@ struct ProgressCenterView: View {
     }
 
     private var recentSevenDayCount: Int {
-        let today = Calendar.appGregorian.startOfDay(for: dependencies.dateProvider.now())
+        let today = Calendar.appGregorian.startOfDay(for: dependencies.currentDate)
         let recentKeys = (0..<7).compactMap {
             Calendar.appGregorian.date(byAdding: .day, value: -$0, to: today)
         }.map {

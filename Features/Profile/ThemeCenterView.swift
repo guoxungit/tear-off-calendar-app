@@ -17,7 +17,7 @@ struct ThemeCenterView: View {
 
     private var membershipSnapshot: MembershipAccessSnapshot {
         preferencesStore.currentMembershipSnapshot(
-            now: dependencies.dateProvider.now(),
+            now: dependencies.currentDate,
             accessService: dependencies.membershipAccessService
         )
     }
