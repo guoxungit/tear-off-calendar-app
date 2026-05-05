@@ -3,7 +3,70 @@ import SwiftData
 import SwiftUI
 import UIKit
 
+private enum TearInteractionPhase: Equatable {
+    case idle
+    case dragging
+    case committing
+    case settling
+}
+
+private struct TearTriggerGuide: View {
+    let size: CGFloat
+    let progress: Double
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            TearTriggerHotZoneShape()
+                .fill(AppTheme.Colors.primary.opacity(0.001))
+
+            TearTriggerCurve()
+                .trim(from: 0, to: 1)
+                .stroke(
+                    AppTheme.Colors.primary.opacity(0.58 + min(0.22, progress * 0.22)),
+                    style: StrokeStyle(
+                        lineWidth: 2,
+                        lineCap: .round,
+                        lineJoin: .round,
+                        dash: [6, 6]
+                    )
+                )
+                .shadow(color: AppTheme.Colors.primary.opacity(0.12), radius: 5, x: 0, y: 1)
+        }
+        .frame(width: size, height: size)
+        .contentShape(TearTriggerHotZoneShape())
+    }
+}
+
+private struct TearTriggerCurve: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.width * 0.26, y: 0))
+        path.addCurve(
+            to: CGPoint(x: rect.width, y: rect.height * 0.82),
+            control1: CGPoint(x: rect.width * 0.42, y: rect.height * 0.28),
+            control2: CGPoint(x: rect.width * 0.78, y: rect.height * 0.52)
+        )
+        return path
+    }
+}
+
+private struct TearTriggerHotZoneShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.width * 0.26, y: 0))
+        path.addCurve(
+            to: CGPoint(x: rect.width, y: rect.height * 0.82),
+            control1: CGPoint(x: rect.width * 0.42, y: rect.height * 0.28),
+            control2: CGPoint(x: rect.width * 0.78, y: rect.height * 0.52)
+        )
+        path.addLine(to: CGPoint(x: rect.width, y: 0))
+        path.closeSubpath()
+        return path
+    }
+}
+
 struct TodayRootView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var dependencies: AppDependencies
     @EnvironmentObject private var router: AppRouter
@@ -17,6 +80,8 @@ struct TodayRootView: View {
     @State private var dragTranslation: CGSize = .zero
     @State private var isTearAnimating = false
     @State private var isHintBreathing = false
+    @State private var tearPhase: TearInteractionPhase = .idle
+    @State private var hasPlayedThresholdFeedback = false
     @State private var completionMessage: String?
     @State private var actionErrorMessage: String?
 
@@ -57,7 +122,59 @@ struct TodayRootView: View {
     }
 
     private var tearProgress: Double {
-        min(1, (abs(dragTranslation.width) + abs(dragTranslation.height)) / 140)
+        tearProgress(for: dragTranslation)
+    }
+
+    private var isTearCommitting: Bool {
+        tearPhase == .committing
+    }
+
+    private var frontPaperOffset: CGSize {
+        if reduceMotion {
+            return .zero
+        }
+
+        if isTearCommitting {
+            return CGSize(width: -260, height: 138)
+        }
+
+        return CGSize(
+            width: min(28, max(-148, dragTranslation.width * 0.58)),
+            height: min(136, max(-18, dragTranslation.height * 0.58))
+        )
+    }
+
+    private var frontPaperRotation: Double {
+        if reduceMotion {
+            return 0
+        }
+
+        if isTearCommitting {
+            return -10
+        }
+
+        let rawRotation = dragTranslation.width * 0.035 - dragTranslation.height * 0.018
+        return min(7, max(-11, rawRotation))
+    }
+
+    private var frontPaperScale: CGFloat {
+        if reduceMotion {
+            return 1
+        }
+
+        if isTearCommitting {
+            return 0.965
+        }
+
+        return 1 - CGFloat(tearProgress) * 0.035
+    }
+
+    private var frontPaperOpacity: Double {
+        if reduceMotion {
+            return isTearCommitting ? 0 : 1
+        }
+
+        return isTearCommitting ? 0.02 : 1
     }
 
     private var yearMonthText: String {
@@ -154,44 +271,23 @@ struct TodayRootView: View {
 
     private var paperCard: some View {
         ZStack(alignment: .topTrailing) {
-            RoundedRectangle(cornerRadius: AppTheme.Metrics.paperRadius, style: .continuous)
-                .fill(AppTheme.Colors.surfaceSoft)
-                .frame(maxWidth: .infinity)
-                .offset(y: 10)
-                .padding(.horizontal, 20)
-                .shadow(color: AppTheme.Colors.shadow.opacity(0.45), radius: 18, x: 0, y: 8)
-
-            RoundedRectangle(cornerRadius: AppTheme.Metrics.paperRadius, style: .continuous)
-                .fill(AppTheme.Colors.surfaceSoft.opacity(0.92))
-                .frame(maxWidth: .infinity)
-                .offset(y: 4)
-                .padding(.horizontal, 10)
-                .shadow(color: AppTheme.Colors.shadow.opacity(0.24), radius: 12, x: 0, y: 6)
+            stackedPaperLayer(depth: 2)
+            stackedPaperLayer(depth: 1)
 
             paperFront
-                .offset(
-                    x: isTearAnimating ? -220 : dragTranslation.width * 0.12,
-                    y: isTearAnimating ? 120 : max(0, dragTranslation.height * 0.08)
+                .offset(frontPaperOffset)
+                .rotationEffect(.degrees(frontPaperRotation), anchor: .topTrailing)
+                .scaleEffect(frontPaperScale, anchor: .topTrailing)
+                .opacity(frontPaperOpacity)
+                .shadow(
+                    color: AppTheme.Colors.shadow.opacity(reduceMotion ? 0.75 : 0.75 + tearProgress * 0.24),
+                    radius: reduceMotion ? 42 : 42 + tearProgress * 18,
+                    x: 0,
+                    y: reduceMotion ? 18 : 18 + tearProgress * 8
                 )
-                .rotationEffect(.degrees(isTearAnimating ? -8 : -tearProgress * 4), anchor: .topTrailing)
-                .scaleEffect(isTearAnimating ? 0.985 : (1 - tearProgress * 0.015), anchor: .topTrailing)
-                .opacity(isTearAnimating ? 0.04 : 1)
-                .animation(.spring(response: 0.34, dampingFraction: 0.82), value: dragTranslation)
-                .animation(.easeInOut(duration: 0.36), value: isTearAnimating)
+                .animation(.interactiveSpring(response: 0.28, dampingFraction: 0.82), value: dragTranslation)
+                .animation(.easeOut(duration: reduceMotion ? 0.12 : 0.34), value: tearPhase)
 
-            TornCorner(size: 52, color: AppTheme.Colors.surfaceSoft)
-                .shadow(color: AppTheme.Colors.shadow.opacity(0.34), radius: 12, x: -6, y: 6)
-                .padding(.top, 1)
-                .scaleEffect(isHintBreathing ? 1.04 : 0.98, anchor: .topTrailing)
-                .opacity(isHintBreathing ? 1 : 0.88)
-                .offset(
-                    x: min(8, max(-88, dragTranslation.width * 0.55)),
-                    y: max(0, min(108, dragTranslation.height * 0.68))
-                )
-                .rotationEffect(.degrees(-14 * tearProgress), anchor: .topTrailing)
-                .opacity(tearFlowSnapshot.canTear ? 1 : 0.45)
-                .gesture(tearGesture)
-                .accessibilityLabel("拖拽右上角撕下这一页")
         }
         .padding(.top, 4)
         .onAppear {
@@ -203,6 +299,41 @@ struct TodayRootView: View {
                 isHintBreathing = true
             }
         }
+    }
+
+    private func stackedPaperLayer(depth: Int) -> some View {
+        let progress = reduceMotion ? 0 : tearProgress
+        let isBackLayer = depth == 2
+        let baseInset: CGFloat = isBackLayer ? 22 : 12
+        let baseOffsetY: CGFloat = isBackLayer ? 13 : 6
+        let revealX = CGFloat(progress) * (isBackLayer ? 18 : 10)
+        let revealY = CGFloat(progress) * (isBackLayer ? -4 : -3)
+        let rotation = (isBackLayer ? 3.6 : -2.4) + (isBackLayer ? -1.2 : 1.4) * progress
+        let opacity = (isBackLayer ? 0.52 : 0.74) + progress * (isBackLayer ? 0.08 : 0.12)
+
+        return RoundedRectangle(cornerRadius: AppTheme.Metrics.paperRadius, style: .continuous)
+            .fill(AppTheme.Colors.surfaceSoft.opacity(opacity))
+            .overlay(PaperGrain(opacity: isBackLayer ? 0.035 : 0.045))
+            .overlay(
+                RoundedRectangle(cornerRadius: AppTheme.Metrics.paperRadius, style: .continuous)
+                    .stroke(.white.opacity(isBackLayer ? 0.34 : 0.48), lineWidth: 1)
+            )
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, baseInset)
+            .offset(
+                x: isTearCommitting ? revealX * 1.4 : revealX,
+                y: baseOffsetY + revealY
+            )
+            .rotationEffect(.degrees(reduceMotion ? 0 : rotation), anchor: .top)
+            .scaleEffect(isBackLayer ? 0.976 : 0.988, anchor: .top)
+            .shadow(
+                color: AppTheme.Colors.shadow.opacity(isBackLayer ? 0.18 : 0.26),
+                radius: isBackLayer ? 14 : 18,
+                x: 0,
+                y: isBackLayer ? 8 : 10
+            )
+            .animation(.interactiveSpring(response: 0.32, dampingFraction: 0.84), value: dragTranslation)
+            .animation(.easeOut(duration: reduceMotion ? 0.12 : 0.28), value: tearPhase)
     }
 
     private var paperFront: some View {
@@ -242,7 +373,13 @@ struct TodayRootView: View {
             RoundedRectangle(cornerRadius: AppTheme.Metrics.paperRadius, style: .continuous)
                 .stroke(AppTheme.Colors.surface.opacity(0.85), lineWidth: 1)
         )
-        .shadow(color: AppTheme.Colors.shadow.opacity(0.75), radius: 42, x: 0, y: 18)
+        .overlay(alignment: .topTrailing) {
+            TearTriggerGuide(size: 126, progress: tearProgress)
+                .padding(.top, 1)
+                .opacity((isHintBreathing ? 1 : 0.88) * (tearFlowSnapshot.canTear ? 1 : 0.45))
+                .gesture(tearGesture)
+                .accessibilityLabel("拖拽右上角撕下这一页")
+        }
     }
 
     private var tearHintSection: some View {
@@ -670,11 +807,17 @@ struct TodayRootView: View {
     private var tearGesture: some Gesture {
         DragGesture(minimumDistance: 8)
             .onChanged { value in
-                guard tearFlowSnapshot.canTear, isTearAnimating == false else {
+                guard tearFlowSnapshot.canTear, isTearAnimating == false, tearPhase != .committing else {
                     return
                 }
 
+                tearPhase = .dragging
                 dragTranslation = value.translation
+
+                if hasPlayedThresholdFeedback == false, isPastTearThreshold(value.translation) {
+                    hasPlayedThresholdFeedback = true
+                    playTearThresholdFeedback()
+                }
             }
             .onEnded { value in
                 guard tearFlowSnapshot.canTear else {
@@ -691,9 +834,14 @@ struct TodayRootView: View {
     }
 
     private func isPastTearThreshold(_ translation: CGSize) -> Bool {
-        translation.width < -52
-            || translation.height > 66
-            || (abs(translation.width) + abs(translation.height)) > 108
+        tearProgress(for: translation) >= 0.35
+    }
+
+    private func tearProgress(for translation: CGSize) -> Double {
+        let leftPull = max(0, -translation.width) * 0.95
+        let downwardPull = max(0, translation.height) * 0.72
+        let freePull = max(0, abs(translation.width) - 18) * 0.18
+        return min(1, (leftPull + downwardPull + freePull) / 150)
     }
 
     private func performTearCompletion() {
@@ -711,6 +859,12 @@ struct TodayRootView: View {
             preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "catch_up_tear")
             router.showMembershipPaywall(source: "today_catch_up_locked")
             return
+        }
+
+        withAnimation(.easeOut(duration: reduceMotion ? 0.12 : 0.26)) {
+            actionErrorMessage = nil
+            tearPhase = .committing
+            isTearAnimating = true
         }
 
         do {
@@ -754,23 +908,42 @@ struct TodayRootView: View {
             ? "你已经坚持了 \(snapshot.completedPageCount + 1) 天"
             : "已补撕 \(AppDateFormatting.monthDay.string(from: completion.pageDate))"
 
-        withAnimation(.easeInOut(duration: 0.22)) {
-            actionErrorMessage = nil
-            isTearAnimating = true
-        }
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.34) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.12 : 0.42)) {
             withAnimation(.spring(response: 0.34, dampingFraction: 0.80)) {
+                tearPhase = .settling
                 isTearAnimating = false
                 dragTranslation = .zero
+                hasPlayedThresholdFeedback = false
+            }
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                tearPhase = .idle
             }
         }
     }
 
     private func resetDrag() {
         withAnimation(.spring(response: 0.28, dampingFraction: 0.78)) {
+            tearPhase = .settling
             dragTranslation = .zero
+            hasPlayedThresholdFeedback = false
         }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+            if isTearAnimating == false {
+                tearPhase = .idle
+            }
+        }
+    }
+
+    private func playTearThresholdFeedback() {
+        guard preferencesStore.soundAndHapticsEnabled else {
+            return
+        }
+
+        let generator = UIImpactFeedbackGenerator(style: .light)
+        generator.prepare()
+        generator.impactOccurred(intensity: 0.72)
     }
 
     private func playTearFeedback(isCompletingToday: Bool) {

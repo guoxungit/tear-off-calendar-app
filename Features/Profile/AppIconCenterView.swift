@@ -211,15 +211,15 @@ private enum AppIconOption: CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .blue3D:
-            return "04 蓝色 3D"
+            return "默认图标"
         case .blueFlat:
-            return "01 蓝色扁平"
+            return "蓝色极简风格"
         case .minimalLine:
-            return "02 极简线稿"
+            return "简笔画风格"
         case .cartoonDoodle:
-            return "03 手绘涂鸦"
+            return "手绘涂鸦风格"
         case .orange3D:
-            return "05 橙色 3D"
+            return "橙色极简风格"
         }
     }
 

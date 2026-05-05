@@ -127,7 +127,7 @@ struct ProfileRootView: View {
             metricDivider
             profileMetric(title: "连续", value: "\(streakCount)", suffix: "天")
             metricDivider
-            profileMetric(title: membershipSnapshot.entitlement.isActive ? "会员" : "体验", value: membershipMetricValue, suffix: membershipMetricSuffix)
+            membershipStat
         }
         .padding(.vertical, 18)
         .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous))
@@ -155,6 +155,31 @@ struct ProfileRootView: View {
                 .foregroundStyle(AppTheme.Colors.textTertiary)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private var membershipStat: some View {
+        if membershipSnapshot.entitlement.isActive {
+            VStack(spacing: 8) {
+                HStack(spacing: 5) {
+                    Image(systemName: "checkmark.seal.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                    Text("会员中")
+                        .font(.system(size: 14, weight: .semibold))
+                }
+                .foregroundStyle(AppTheme.Colors.primary)
+                .padding(.horizontal, 12)
+                .frame(height: 30)
+                .background(AppTheme.Colors.primarySoft, in: Capsule())
+
+                Text("已开通")
+                    .font(AppTheme.Typography.label)
+                    .foregroundStyle(AppTheme.Colors.textTertiary)
+            }
+            .frame(maxWidth: .infinity)
+        } else {
+            profileMetric(title: "体验", value: membershipMetricValue, suffix: membershipMetricSuffix)
+        }
     }
 
     private var metricDivider: some View {
