@@ -22,6 +22,27 @@ final class TearFlowServiceTests: XCTestCase {
         XCTAssertTrue(snapshot.canTear)
     }
 
+    func testInitialCompletionReportsOneCompletedPage() throws {
+        let service = TearFlowService(calendar: calendar)
+        let today = fixedDate(year: 2026, month: 4, day: 24)
+        let state = UserCalendarState(
+            selectedBookSlug: DefaultBookSeed.freeBookSlug,
+            trackingStartDate: today,
+            calendar: calendar
+        )
+
+        let completion = try service.completeNextPage(
+            state: state,
+            currentDate: today,
+            existingDayKeys: [],
+            tornAt: today
+        )
+
+        XCTAssertTrue(completion.isCompletingToday)
+        XCTAssertEqual(completion.completedPageCount, 1)
+        XCTAssertEqual(state.completedPageCount, 1)
+    }
+
     func testCatchUpSnapshotStartsFromFirstMissingDate() {
         let service = TearFlowService(calendar: calendar)
         let today = fixedDate(year: 2026, month: 4, day: 24)

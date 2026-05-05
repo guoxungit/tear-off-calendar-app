@@ -905,7 +905,7 @@ struct TodayRootView: View {
 
     private func showCompletionFeedback(for completion: TearCompletion) {
         completionMessage = completion.isCompletingToday
-            ? "你已经坚持了 \(snapshot.completedPageCount + 1) 天"
+            ? "你已经坚持了 \(completion.completedPageCount) 天"
             : "已补撕 \(AppDateFormatting.monthDay.string(from: completion.pageDate))"
 
         DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.12 : 0.42)) {

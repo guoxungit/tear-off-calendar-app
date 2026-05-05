@@ -23,6 +23,7 @@ struct TearCompletion: Equatable {
     let source: TearPageRecordSource
     let tornAt: Date
     let isCompletingToday: Bool
+    let completedPageCount: Int
     let remainingPendingCount: Int
 }
 

@@ -122,6 +122,7 @@ struct TearFlowService {
             source: source,
             tornAt: normalizedTornAt,
             isCompletingToday: source == .today,
+            completedPageCount: state.completedPageCount,
             remainingPendingCount: remainingSnapshot.pendingCount
         )
     }
