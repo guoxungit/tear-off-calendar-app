@@ -1,6 +1,7 @@
 name: TearOffCalendar
 options:
   createIntermediateGroups: true
+  developmentLanguage: zh-Hans
 settings:
   base:
     SWIFT_VERSION: 6.0

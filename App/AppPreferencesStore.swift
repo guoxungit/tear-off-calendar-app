@@ -53,6 +53,7 @@ final class AppPreferencesStore: ObservableObject {
     @Published var reminderHour: Int
     @Published var reminderMinute: Int
     @Published private(set) var soundAndHapticsEnabled: Bool
+    @Published private(set) var didSeedDefaultHolidayAnniversary: Bool
     @Published private(set) var eventLog: [AnalyticsEvent]
 
     private let defaults: UserDefaults
@@ -68,6 +69,7 @@ final class AppPreferencesStore: ObservableObject {
         static let membershipEntitlement = "app_preferences.membership_entitlement"
         static let trialState = "app_preferences.trial_state"
         static let trialExpiredEventLogged = "app_preferences.trial_expired_event_logged"
+        static let didSeedDefaultHolidayAnniversary = "app_preferences.did_seed_default_holiday_anniversary"
     }
 
     init(
@@ -85,6 +87,7 @@ final class AppPreferencesStore: ObservableObject {
         self.reminderHour = defaults.object(forKey: Keys.reminderHour) as? Int ?? 21
         self.reminderMinute = defaults.object(forKey: Keys.reminderMinute) as? Int ?? 0
         self.soundAndHapticsEnabled = defaults.object(forKey: Keys.soundAndHapticsEnabled) as? Bool ?? true
+        self.didSeedDefaultHolidayAnniversary = defaults.bool(forKey: Keys.didSeedDefaultHolidayAnniversary)
         self.eventLog = Self.loadEvents(from: defaults)
     }
 
@@ -225,6 +228,11 @@ final class AppPreferencesStore: ObservableObject {
         if reminderEnabled {
             await scheduleDailyReminder()
         }
+    }
+
+    func markDefaultHolidayAnniversarySeeded() {
+        didSeedDefaultHolidayAnniversary = true
+        defaults.set(true, forKey: Keys.didSeedDefaultHolidayAnniversary)
     }
 
     func recordEvent(name: String, detail: String? = nil, timestamp: Date = .now) {

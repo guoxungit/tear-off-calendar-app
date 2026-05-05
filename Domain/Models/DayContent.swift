@@ -95,6 +95,12 @@ struct DayHolidayInfo: Equatable {
     }
 }
 
+struct UpcomingHoliday: Equatable {
+    let date: Date
+    let dayKey: String
+    let info: DayHolidayInfo
+}
+
 struct DailyQuote: Equatable {
     let text: String
     let author: String?

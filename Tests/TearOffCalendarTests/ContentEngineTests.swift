@@ -129,6 +129,23 @@ final class ContentEngineTests: XCTestCase {
         XCTAssertFalse(provider.hasStaticData(forYear: 2027))
     }
 
+    func testHolidayDataProviderFindsNextOffDayAndSkipsMakeUpWorkday() {
+        let provider = HolidayDataProvider()
+        let holiday = provider.nextOffDay(on: fixedDate(year: 2026, month: 5, day: 6), calendar: calendar)
+
+        XCTAssertEqual(holiday?.dayKey, "2026-06-19")
+        XCTAssertEqual(holiday?.info.name, "端午节")
+        XCTAssertEqual(holiday?.info.isOffDay, true)
+    }
+
+    func testHolidayDataProviderReturnsTodayWhenTodayIsOffDay() {
+        let provider = HolidayDataProvider()
+        let holiday = provider.nextOffDay(on: fixedDate(year: 2026, month: 10, day: 1), calendar: calendar)
+
+        XCTAssertEqual(holiday?.dayKey, "2026-10-01")
+        XCTAssertEqual(holiday?.info.name, "国庆节")
+    }
+
     func testAlmanacDataProviderDocumentsCoveredYears() {
         let provider = AlmanacDataProvider()
 

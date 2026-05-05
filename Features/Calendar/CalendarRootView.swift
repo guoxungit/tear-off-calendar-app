@@ -993,7 +993,7 @@ private struct CalendarQuickAnniversarySheet: View {
                                 .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
                         )
 
-                    Toggle("设为主倒数日", isOn: $isPinned)
+                    Toggle("设为倒数日", isOn: $isPinned)
                         .font(AppTheme.Typography.bodyMedium)
                         .tint(AppTheme.Colors.primary)
                         .padding(.horizontal, 14)

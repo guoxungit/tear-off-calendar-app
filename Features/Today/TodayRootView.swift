@@ -63,6 +63,7 @@ struct TodayRootView: View {
 
     private let calendar = Calendar.appGregorian
     private let tearLineY: CGFloat = 62
+    private let holidayDataProvider = HolidayDataProvider()
 
     private var snapshot: CalendarDashboardSnapshot {
         dependencies.stateQueryService.makeSnapshot(
@@ -92,6 +93,15 @@ struct TodayRootView: View {
             from: anniversaries,
             on: paperDate
         )
+    }
+
+    private var defaultHolidayAnniversaryTaskID: String {
+        [
+            canUseAnniversary.description,
+            anniversaries.isEmpty.description,
+            preferencesStore.didSeedDefaultHolidayAnniversary.description,
+            CalendarDay.dayKey(for: snapshot.currentDate, calendar: calendar)
+        ].joined(separator: "-")
     }
 
     private var existingTearRecordKeys: Set<String> {
@@ -201,6 +211,9 @@ struct TodayRootView: View {
                 paperCard
                 todaySecondaryContent
             }
+        }
+        .task(id: defaultHolidayAnniversaryTaskID) {
+            seedDefaultHolidayAnniversaryIfNeeded()
         }
     }
 
@@ -450,7 +463,7 @@ struct TodayRootView: View {
         if canUseAnniversary, let featuredAnniversary {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("主倒数日")
+                    Text("倒数日")
                         .font(AppTheme.Typography.sectionTitle)
                         .foregroundStyle(AppTheme.Colors.textTertiary)
 
@@ -485,7 +498,7 @@ struct TodayRootView: View {
         } else if canUseAnniversary {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("主倒数日")
+                    Text("倒数日")
                         .font(AppTheme.Typography.sectionTitle)
                         .foregroundStyle(AppTheme.Colors.textTertiary)
 
@@ -529,6 +542,35 @@ struct TodayRootView: View {
                     RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
                         .stroke(AppTheme.Colors.primaryLight.opacity(0.22), lineWidth: 1)
                 )
+        }
+    }
+
+    private func seedDefaultHolidayAnniversaryIfNeeded() {
+        guard canUseAnniversary,
+              anniversaries.isEmpty,
+              preferencesStore.didSeedDefaultHolidayAnniversary == false,
+              let upcomingHoliday = holidayDataProvider.nextOffDay(on: snapshot.currentDate, calendar: calendar) else {
+            return
+        }
+
+        let anniversary = Anniversary(
+            title: upcomingHoliday.info.name,
+            targetDate: upcomingHoliday.date,
+            note: "系统自动添加的下一个节假日，可自行删除。",
+            isPinned: false,
+            createdAt: dependencies.dateProvider.now()
+        )
+
+        modelContext.insert(anniversary)
+
+        do {
+            try modelContext.save()
+            preferencesStore.markDefaultHolidayAnniversarySeeded()
+            preferencesStore.recordEvent(name: "default_holiday_anniversary_seeded", detail: upcomingHoliday.dayKey)
+            actionErrorMessage = nil
+        } catch {
+            modelContext.rollback()
+            actionErrorMessage = "默认倒数日没有保存成功：\(error.localizedDescription)"
         }
     }
 

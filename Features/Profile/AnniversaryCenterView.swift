@@ -72,7 +72,7 @@ struct AnniversaryCenterView: View {
 
     private var emptyState: some View {
         AppSurfaceCard {
-            Text("把重要日期先收进来，今天页会自动显示最近的主倒数日。")
+            Text("把重要日期先收进来，今天页会自动显示最近的倒数日。")
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
         }
@@ -136,7 +136,7 @@ struct AnniversaryCenterView: View {
                     DatePicker("日期", selection: $editorDraft.targetDate, displayedComponents: .date)
                         .datePickerStyle(.graphical)
 
-                    Toggle("设为主倒数日", isOn: $editorDraft.isPinned)
+                    Toggle("设为倒数日", isOn: $editorDraft.isPinned)
                         .tint(AppTheme.Colors.primary)
 
                     TextField("备注（可选）", text: $editorDraft.note, axis: .vertical)
