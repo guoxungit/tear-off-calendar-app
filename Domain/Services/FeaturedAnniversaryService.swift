@@ -87,3 +87,47 @@ private struct AnniversaryCandidate {
     let targetDate: Date
     let delta: Int
 }
+
+struct HolidaySuggestion: Equatable {
+    let title: String
+    let targetDate: Date
+    let dayKey: String
+    let daysUntil: Int
+}
+
+struct HolidaySuggestionService {
+    private let calendar: Calendar
+
+    init(calendar: Calendar = .appGregorian) {
+        self.calendar = calendar
+    }
+
+    func makeSuggestion(
+        upcomingHoliday: UpcomingHoliday?,
+        anniversaries: [Anniversary],
+        currentDate: Date,
+        acceptedDayKey: String?,
+        dismissedDayKey: String?
+    ) -> HolidaySuggestion? {
+        guard anniversaries.isEmpty,
+              let upcomingHoliday,
+              upcomingHoliday.dayKey != acceptedDayKey,
+              upcomingHoliday.dayKey != dismissedDayKey else {
+            return nil
+        }
+
+        let targetDate = calendar.startOfDay(for: upcomingHoliday.date)
+        let today = calendar.startOfDay(for: currentDate)
+        guard let daysUntil = calendar.dateComponents([.day], from: today, to: targetDate).day,
+              daysUntil >= 0 else {
+            return nil
+        }
+
+        return HolidaySuggestion(
+            title: upcomingHoliday.info.name,
+            targetDate: targetDate,
+            dayKey: upcomingHoliday.dayKey,
+            daysUntil: daysUntil
+        )
+    }
+}

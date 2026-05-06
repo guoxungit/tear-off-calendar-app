@@ -195,6 +195,60 @@ final class ContentEngineTests: XCTestCase {
         XCTAssertNil(featured)
     }
 
+    func testHolidaySuggestionAppearsForEmptyAnniversaryList() {
+        let service = HolidaySuggestionService(calendar: calendar)
+        let suggestion = service.makeSuggestion(
+            upcomingHoliday: upcomingHoliday(dayKey: "2026-06-19", name: "端午节"),
+            anniversaries: [],
+            currentDate: fixedDate(year: 2026, month: 5, day: 6),
+            acceptedDayKey: nil,
+            dismissedDayKey: nil
+        )
+
+        XCTAssertEqual(suggestion?.title, "端午节")
+        XCTAssertEqual(suggestion?.dayKey, "2026-06-19")
+        XCTAssertEqual(suggestion?.daysUntil, 44)
+    }
+
+    func testHolidaySuggestionHidesAfterUserAcceptedOrDismissedSameHoliday() {
+        let service = HolidaySuggestionService(calendar: calendar)
+        let holiday = upcomingHoliday(dayKey: "2026-06-19", name: "端午节")
+        let currentDate = fixedDate(year: 2026, month: 5, day: 6)
+
+        let accepted = service.makeSuggestion(
+            upcomingHoliday: holiday,
+            anniversaries: [],
+            currentDate: currentDate,
+            acceptedDayKey: "2026-06-19",
+            dismissedDayKey: nil
+        )
+        let dismissed = service.makeSuggestion(
+            upcomingHoliday: holiday,
+            anniversaries: [],
+            currentDate: currentDate,
+            acceptedDayKey: nil,
+            dismissedDayKey: "2026-06-19"
+        )
+
+        XCTAssertNil(accepted)
+        XCTAssertNil(dismissed)
+    }
+
+    func testHolidaySuggestionHidesWhenUserAlreadyHasAnniversary() {
+        let service = HolidaySuggestionService(calendar: calendar)
+        let suggestion = service.makeSuggestion(
+            upcomingHoliday: upcomingHoliday(dayKey: "2026-06-19", name: "端午节"),
+            anniversaries: [
+                Anniversary(title: "生日", targetDate: fixedDate(year: 2026, month: 8, day: 10))
+            ],
+            currentDate: fixedDate(year: 2026, month: 5, day: 6),
+            acceptedDayKey: nil,
+            dismissedDayKey: nil
+        )
+
+        XCTAssertNil(suggestion)
+    }
+
     private func fixedDate(year: Int, month: Int, day: Int) -> Date {
         var components = DateComponents()
         components.calendar = calendar
@@ -204,6 +258,14 @@ final class ContentEngineTests: XCTestCase {
         components.day = day
         components.hour = 12
         return components.date.map { calendar.startOfDay(for: $0) } ?? .distantPast
+    }
+
+    private func upcomingHoliday(dayKey: String, name: String) -> UpcomingHoliday {
+        UpcomingHoliday(
+            date: CalendarDay.date(forDayKey: dayKey, calendar: calendar) ?? .distantPast,
+            dayKey: dayKey,
+            info: DayHolidayInfo(name: name, isOffDay: true)
+        )
     }
 
     private func loadDailyQuoteDatasetForTest() -> [String] {

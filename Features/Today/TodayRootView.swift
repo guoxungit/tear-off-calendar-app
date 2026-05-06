@@ -64,6 +64,7 @@ struct TodayRootView: View {
     private let calendar = Calendar.appGregorian
     private let tearLineY: CGFloat = 62
     private let holidayDataProvider = HolidayDataProvider()
+    private let holidaySuggestionService = HolidaySuggestionService()
 
     private var snapshot: CalendarDashboardSnapshot {
         dependencies.stateQueryService.makeSnapshot(
@@ -95,13 +96,14 @@ struct TodayRootView: View {
         )
     }
 
-    private var defaultHolidayAnniversaryTaskID: String {
-        [
-            canUseAnniversary.description,
-            anniversaries.isEmpty.description,
-            preferencesStore.didSeedDefaultHolidayAnniversary.description,
-            CalendarDay.dayKey(for: snapshot.currentDate, calendar: calendar)
-        ].joined(separator: "-")
+    private var holidaySuggestion: HolidaySuggestion? {
+        holidaySuggestionService.makeSuggestion(
+            upcomingHoliday: holidayDataProvider.nextOffDay(on: snapshot.currentDate, calendar: calendar),
+            anniversaries: anniversaries,
+            currentDate: snapshot.currentDate,
+            acceptedDayKey: preferencesStore.acceptedHolidaySuggestionDayKey,
+            dismissedDayKey: preferencesStore.dismissedHolidaySuggestionDayKey
+        )
     }
 
     private var existingTearRecordKeys: Set<String> {
@@ -211,9 +213,6 @@ struct TodayRootView: View {
                 paperCard
                 todaySecondaryContent
             }
-        }
-        .task(id: defaultHolidayAnniversaryTaskID) {
-            seedDefaultHolidayAnniversaryIfNeeded()
         }
     }
 
@@ -495,6 +494,69 @@ struct TodayRootView: View {
                 RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
                     .stroke(AppTheme.Colors.primaryLight.opacity(0.22), lineWidth: 1)
             )
+        } else if canUseAnniversary, let holidaySuggestion {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("倒数日")
+                        .font(AppTheme.Typography.sectionTitle)
+                        .foregroundStyle(AppTheme.Colors.textTertiary)
+
+                    Text("下一个假期：\(holidaySuggestion.title)")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                    Text("\(AppDateFormatting.yearMonthDay.string(from: holidaySuggestion.targetDate)) \(AppDateFormatting.weekday.string(from: holidaySuggestion.targetDate))")
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Colors.textTertiary)
+                }
+
+                Spacer(minLength: 8)
+
+                VStack(alignment: .trailing, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline, spacing: 3) {
+                        Text("\(holidaySuggestion.daysUntil)")
+                            .font(.system(size: 26, weight: .bold))
+                        Text("天")
+                            .font(AppTheme.Typography.label)
+                    }
+                    .foregroundStyle(AppTheme.Colors.primary)
+
+                    HStack(spacing: 8) {
+                        Button {
+                            dismissHolidaySuggestion(holidaySuggestion)
+                        } label: {
+                            Text("不需要")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(AppTheme.Colors.textTertiary)
+                                .padding(.horizontal, 10)
+                                .frame(height: 28)
+                                .background(AppTheme.Colors.surfaceSoft, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            addHolidaySuggestion(holidaySuggestion)
+                        } label: {
+                            Text("添加")
+                                .font(AppTheme.Typography.label)
+                                .foregroundStyle(AppTheme.Colors.primary)
+                                .padding(.horizontal, 12)
+                                .frame(height: 28)
+                                .background(AppTheme.Colors.primarySoft, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .padding(16)
+            .background(
+                RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
+                    .fill(AppTheme.Colors.primaryLight.opacity(0.18))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
+                    .stroke(AppTheme.Colors.primaryLight.opacity(0.22), lineWidth: 1)
+            )
         } else if canUseAnniversary {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
@@ -545,18 +607,11 @@ struct TodayRootView: View {
         }
     }
 
-    private func seedDefaultHolidayAnniversaryIfNeeded() {
-        guard canUseAnniversary,
-              anniversaries.isEmpty,
-              preferencesStore.didSeedDefaultHolidayAnniversary == false,
-              let upcomingHoliday = holidayDataProvider.nextOffDay(on: snapshot.currentDate, calendar: calendar) else {
-            return
-        }
-
+    private func addHolidaySuggestion(_ suggestion: HolidaySuggestion) {
         let anniversary = Anniversary(
-            title: upcomingHoliday.info.name,
-            targetDate: upcomingHoliday.date,
-            note: "系统自动添加的下一个节假日，可自行删除。",
+            title: suggestion.title,
+            targetDate: suggestion.targetDate,
+            note: "智能推荐的下一个节假日倒数日，可自行删除。",
             isPinned: false,
             createdAt: dependencies.dateProvider.now()
         )
@@ -565,13 +620,18 @@ struct TodayRootView: View {
 
         do {
             try modelContext.save()
-            preferencesStore.markDefaultHolidayAnniversarySeeded()
-            preferencesStore.recordEvent(name: "default_holiday_anniversary_seeded", detail: upcomingHoliday.dayKey)
+            preferencesStore.acceptHolidaySuggestion(dayKey: suggestion.dayKey)
+            preferencesStore.recordEvent(name: "holiday_suggestion_added", detail: suggestion.dayKey)
             actionErrorMessage = nil
         } catch {
             modelContext.rollback()
-            actionErrorMessage = "默认倒数日没有保存成功：\(error.localizedDescription)"
+            actionErrorMessage = "节假日倒数日没有保存成功：\(error.localizedDescription)"
         }
+    }
+
+    private func dismissHolidaySuggestion(_ suggestion: HolidaySuggestion) {
+        preferencesStore.dismissHolidaySuggestion(dayKey: suggestion.dayKey)
+        preferencesStore.recordEvent(name: "holiday_suggestion_dismissed", detail: suggestion.dayKey)
     }
 
     private var lockedStateCard: some View {
