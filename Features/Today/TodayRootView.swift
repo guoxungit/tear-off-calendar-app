@@ -58,7 +58,6 @@ struct TodayRootView: View {
     @State private var isHintBreathing = false
     @State private var tearPhase: TearInteractionPhase = .idle
     @State private var hasPlayedThresholdFeedback = false
-    @State private var completionMessage: String?
     @State private var actionErrorMessage: String?
 
     private let calendar = Calendar.appGregorian
@@ -725,115 +724,95 @@ struct TodayRootView: View {
     }
 
     private var completedStateCard: some View {
-        VStack(spacing: 18) {
-            completedConfetti
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            AppTheme.Colors.surface,
+                            AppTheme.Colors.surface.opacity(0.96),
+                            AppTheme.Colors.surfaceSoft.opacity(0.72)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
 
-            Text("今天已经被你留下")
-                .font(.system(size: 25, weight: .bold))
-                .foregroundStyle(AppTheme.Colors.textPrimary)
-                .tracking(-0.6)
+            RoundedRectangle(cornerRadius: 42, style: .continuous)
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            Color(red: 0.89, green: 0.96, blue: 0.91).opacity(0.78),
+                            Color(red: 0.98, green: 0.92, blue: 0.78).opacity(0.42),
+                            .clear
+                        ],
+                        center: .center,
+                        startRadius: 12,
+                        endRadius: 172
+                    )
+                )
+                .frame(maxWidth: .infinity)
+                .frame(height: 236)
+                .padding(.horizontal, 26)
+                .offset(y: 38)
+                .accessibilityHidden(true)
 
-            Text(completionMessage ?? "这一天已经被认真翻过，也被好好保存。")
-                .font(AppTheme.Typography.pageSubtitle)
-                .foregroundStyle(AppTheme.Colors.textSecondary)
-                .multilineTextAlignment(.center)
-                .lineSpacing(3)
+            Image("CompletionBotanical")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 336, height: 238)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .offset(y: 44)
+                .shadow(color: AppTheme.Colors.shadow.opacity(0.12), radius: 22, x: 0, y: 18)
+                .accessibilityHidden(true)
 
-            completionKeepsakeSticker
-                .padding(.vertical, 2)
+            VStack(alignment: .leading, spacing: 5) {
+                Text("今日一句")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(AppTheme.Colors.textTertiary)
 
-            completionQuoteCard
+                Text("“\(dayContent.quote.text)”")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(AppTheme.Colors.textSecondary)
+                    .lineSpacing(3)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.white.opacity(0.62), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(.white.opacity(0.54), lineWidth: 1)
+            }
+            .padding(.horizontal, 28)
+            .offset(y: 262)
 
             Button {
                 router.selectedTab = .calendar
             } label: {
                 Text("查看日历")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 52)
+                    .frame(height: 58)
                     .background(AppTheme.Colors.primary, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.buttonRadius, style: .continuous))
+                    .shadow(color: AppTheme.Colors.primary.opacity(0.18), radius: 24, x: 0, y: 14)
             }
             .buttonStyle(.plain)
+            .padding(.horizontal, 28)
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .padding(.bottom, 26)
         }
-        .padding(.horizontal, 28)
-        .padding(.top, 28)
-        .padding(.bottom, 28)
         .frame(maxWidth: .infinity)
-        .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous))
+        .frame(height: 452)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous)
                 .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
         )
         .shadow(color: AppTheme.Colors.shadow.opacity(0.95), radius: 32, x: 0, y: 12)
-    }
-
-    private var completionKeepsakeSticker: some View {
-        ZStack(alignment: .topTrailing) {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            AppTheme.Colors.surface,
-                            AppTheme.Colors.surfaceSoft,
-                            AppTheme.Colors.surfaceMuted.opacity(0.62)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .frame(width: 116, height: 116)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 26, style: .continuous)
-                        .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
-                )
-                .shadow(color: AppTheme.Colors.shadow.opacity(0.42), radius: 24, x: 0, y: 12)
-                .overlay {
-                    Text(dayContent.completionEmoji)
-                        .font(.system(size: 58))
-                        .minimumScaleFactor(0.8)
-                        .shadow(color: AppTheme.Colors.shadow.opacity(0.18), radius: 10, x: 0, y: 8)
-                        .accessibilityHidden(true)
-                }
-
-            Circle()
-                .fill(AppTheme.Colors.primary)
-                .frame(width: 60, height: 60)
-                .overlay {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 28, weight: .bold))
-                        .foregroundStyle(.white)
-                }
-                .shadow(color: AppTheme.Colors.primary.opacity(0.28), radius: 16, x: 0, y: 10)
-                .offset(x: 22, y: -18)
-        }
-        .padding(.trailing, 18)
-        .accessibilityLabel("今日完成留存图案")
-    }
-
-    private var completionQuoteCard: some View {
-        VStack(spacing: 8) {
-            Text("今日一句")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(AppTheme.Colors.textTertiary)
-                .tracking(1.4)
-
-            Text("“\(dayContent.quote.text)”")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(AppTheme.Colors.textSecondary)
-                .multilineTextAlignment(.center)
-                .lineSpacing(3)
-                .lineLimit(3)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity)
-        .background(AppTheme.Colors.surface.opacity(0.72), in: RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
-                .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
-        )
     }
 
     private var completedRewardContent: some View {
@@ -842,19 +821,6 @@ struct TodayRootView: View {
             almanacPanel
         }
         .padding(.top, -4)
-    }
-
-    private var completedConfetti: some View {
-        ZStack {
-            ForEach(0..<6, id: \.self) { index in
-                RoundedRectangle(cornerRadius: 2, style: .continuous)
-                    .fill(confettiColor(for: index))
-                    .frame(width: 4, height: 4)
-                    .rotationEffect(.degrees(Double(index) * 14))
-                    .offset(confettiOffset(for: index))
-            }
-        }
-        .frame(height: 18)
     }
 
     private func errorBanner(_ message: String) -> some View {
@@ -897,27 +863,6 @@ struct TodayRootView: View {
     private func countdownNumber(from headline: String) -> String {
         let digits = headline.filter(\.isNumber)
         return digits.isEmpty ? "--" : digits
-    }
-
-    private func confettiColor(for index: Int) -> Color {
-        let palette: [Color] = [
-            AppTheme.Colors.primaryLight,
-            AppTheme.Colors.textTertiary,
-            AppTheme.Colors.primary.opacity(0.22)
-        ]
-        return palette[index % palette.count].opacity(0.7)
-    }
-
-    private func confettiOffset(for index: Int) -> CGSize {
-        let offsets: [CGSize] = [
-            CGSize(width: -52, height: -2),
-            CGSize(width: -28, height: -14),
-            CGSize(width: 22, height: -18),
-            CGSize(width: 48, height: -6),
-            CGSize(width: 30, height: 10),
-            CGSize(width: -36, height: 12)
-        ]
-        return offsets[index % offsets.count]
     }
 
     private var tearGesture: some Gesture {
@@ -1018,11 +963,7 @@ struct TodayRootView: View {
         }
     }
 
-    private func showCompletionFeedback(for completion: TearCompletion) {
-        completionMessage = completion.isCompletingToday
-            ? "你已经坚持了 \(completion.completedPageCount) 天"
-            : "已补撕 \(AppDateFormatting.monthDay.string(from: completion.pageDate))"
-
+    private func showCompletionFeedback(for _: TearCompletion) {
         DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.12 : 0.42)) {
             withAnimation(.spring(response: 0.34, dampingFraction: 0.80)) {
                 tearPhase = .settling
