@@ -36,7 +36,6 @@ struct CalendarRootView: View {
     @State private var monthJumpMonth = 4
     @State private var quickAnniversaryTitle = ""
     @State private var quickAnniversaryNote = ""
-    @State private var quickAnniversaryPinned = false
     @State private var actionErrorMessage: String?
 
     private let calendar = Calendar.appGregorian
@@ -134,7 +133,6 @@ struct CalendarRootView: View {
                 date: selectedDate,
                 title: $quickAnniversaryTitle,
                 note: $quickAnniversaryNote,
-                isPinned: $quickAnniversaryPinned,
                 onCancel: {
                     isShowingQuickAnniversary = false
                 },
@@ -906,7 +904,6 @@ struct CalendarRootView: View {
 
         quickAnniversaryTitle = defaultAnniversaryTitle(for: selectedDate)
         quickAnniversaryNote = ""
-        quickAnniversaryPinned = false
         actionErrorMessage = nil
         isShowingQuickAnniversary = true
     }
@@ -923,15 +920,10 @@ struct CalendarRootView: View {
             return
         }
 
-        if quickAnniversaryPinned {
-            anniversaries.forEach { $0.isPinned = false }
-        }
-
         let anniversary = Anniversary(
             title: title,
             targetDate: calendar.startOfDay(for: selectedDate),
-            note: quickAnniversaryNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : quickAnniversaryNote,
-            isPinned: quickAnniversaryPinned
+            note: quickAnniversaryNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : quickAnniversaryNote
         )
         modelContext.insert(anniversary)
 
@@ -951,7 +943,6 @@ private struct CalendarQuickAnniversarySheet: View {
     let date: Date
     @Binding var title: String
     @Binding var note: String
-    @Binding var isPinned: Bool
 
     let onCancel: () -> Void
     let onSave: () -> Void
@@ -992,13 +983,6 @@ private struct CalendarQuickAnniversarySheet: View {
                             RoundedRectangle(cornerRadius: 16, style: .continuous)
                                 .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
                         )
-
-                    Toggle("设为倒数日", isOn: $isPinned)
-                        .font(AppTheme.Typography.bodyMedium)
-                        .tint(AppTheme.Colors.primary)
-                        .padding(.horizontal, 14)
-                        .frame(height: 48)
-                        .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
 
                 Spacer(minLength: 0)

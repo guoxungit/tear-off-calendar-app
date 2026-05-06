@@ -136,9 +136,6 @@ struct AnniversaryCenterView: View {
                     DatePicker("日期", selection: $editorDraft.targetDate, displayedComponents: .date)
                         .datePickerStyle(.graphical)
 
-                    Toggle("设为倒数日", isOn: $editorDraft.isPinned)
-                        .tint(AppTheme.Colors.primary)
-
                     TextField("备注（可选）", text: $editorDraft.note, axis: .vertical)
                         .textFieldStyle(.roundedBorder)
                 }
@@ -187,22 +184,16 @@ struct AnniversaryCenterView: View {
         let note = editorDraft.note.isEmpty ? nil : editorDraft.note
         let addedEventTitle: String?
 
-        if editorDraft.isPinned {
-            anniversaries.filter { $0.id != editingAnniversary?.id }.forEach { $0.isPinned = false }
-        }
-
         if let editingAnniversary {
             editingAnniversary.title = trimmedTitle
             editingAnniversary.targetDate = editorDraft.targetDate
             editingAnniversary.note = note
-            editingAnniversary.isPinned = editorDraft.isPinned
             addedEventTitle = nil
         } else {
             let anniversary = Anniversary(
                 title: trimmedTitle,
                 targetDate: editorDraft.targetDate,
-                note: note,
-                isPinned: editorDraft.isPinned
+                note: note
             )
             modelContext.insert(anniversary)
             addedEventTitle = anniversary.title
@@ -242,7 +233,6 @@ private struct AnniversaryDraft {
     var title: String = ""
     var targetDate: Date
     var note: String = ""
-    var isPinned: Bool = false
 
     init(targetDate: Date = .now) {
         self.targetDate = targetDate
@@ -252,6 +242,5 @@ private struct AnniversaryDraft {
         self.title = anniversary.title
         self.targetDate = anniversary.targetDate
         self.note = anniversary.note ?? ""
-        self.isPinned = anniversary.isPinned
     }
 }
