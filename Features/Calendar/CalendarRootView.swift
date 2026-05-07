@@ -17,6 +17,7 @@ struct CalendarRootView: View {
         case future
     }
 
+    @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var dependencies: AppDependencies
     @EnvironmentObject private var router: AppRouter
     @EnvironmentObject private var preferencesStore: AppPreferencesStore
@@ -24,17 +25,25 @@ struct CalendarRootView: View {
     @Query private var states: [UserCalendarState]
     @Query(sort: \CalendarBook.sortOrder) private var books: [CalendarBook]
     @Query(sort: \TearPageRecord.date, order: .forward) private var tearRecords: [TearPageRecord]
+    @Query(sort: \Anniversary.targetDate) private var anniversaries: [Anniversary]
 
     @State private var displayMode: DisplayMode = .month
     @State private var displayedMonthDate: Date = Calendar.appGregorian.startOfDay(for: .now)
     @State private var selectedDate: Date = Calendar.appGregorian.startOfDay(for: .now)
+    @State private var isShowingMonthJump = false
+    @State private var isShowingQuickAnniversary = false
+    @State private var monthJumpYear = 2026
+    @State private var monthJumpMonth = 4
+    @State private var quickAnniversaryTitle = ""
+    @State private var quickAnniversaryNote = ""
+    @State private var actionErrorMessage: String?
 
     private let calendar = Calendar.appGregorian
     private let browseService = CalendarBrowseService(calendar: .appGregorian)
 
     private var snapshot: CalendarDashboardSnapshot {
         dependencies.stateQueryService.makeSnapshot(
-            currentDate: dependencies.dateProvider.now(),
+            currentDate: dependencies.currentDate,
             state: states.first,
             books: books
         )
@@ -52,6 +61,12 @@ struct CalendarRootView: View {
         Set(tearRecords.map(\.dayKey))
     }
 
+    private var anniversaryByDayKey: [String: [Anniversary]] {
+        Dictionary(grouping: anniversaries) { anniversary in
+            CalendarDay.dayKey(for: anniversary.targetDate, calendar: calendar)
+        }
+    }
+
     private var monthGrid: [Date?] {
         browseService.monthGrid(for: displayedMonthAnchor)
     }
@@ -67,6 +82,10 @@ struct CalendarRootView: View {
         )
     }
 
+    private var canUseEnhancedDateContent: Bool {
+        dependencies.membershipAccessService.canUseEnhancedDateContent(snapshot: membershipSnapshot)
+    }
+
     var body: some View {
         AppScaffold {
             header
@@ -78,6 +97,7 @@ struct CalendarRootView: View {
                     monthBoard
                     selectedInfoCard
                 } else {
+                    yearSwitcher
                     yearBoard
                 }
             } else {
@@ -88,16 +108,45 @@ struct CalendarRootView: View {
             displayedMonthDate = browseService.startOfMonth(for: currentDate)
             selectedDate = currentDate
         }
+        .onChange(of: currentDate) { oldDate, newDate in
+            refreshVisibleDateIfFollowingToday(from: oldDate, to: newDate)
+        }
+        .sheet(isPresented: $isShowingMonthJump) {
+            MonthJumpSheet(
+                year: $monthJumpYear,
+                month: $monthJumpMonth,
+                currentYear: calendar.component(.year, from: currentDate),
+                currentMonth: calendar.component(.month, from: currentDate),
+                onCancel: {
+                    isShowingMonthJump = false
+                },
+                onConfirm: { year, month in
+                    jumpToMonth(year: year, month: month)
+                    isShowingMonthJump = false
+                }
+            )
+            .presentationDetents([.height(370)])
+            .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $isShowingQuickAnniversary) {
+            CalendarQuickAnniversarySheet(
+                date: selectedDate,
+                title: $quickAnniversaryTitle,
+                note: $quickAnniversaryNote,
+                onCancel: {
+                    isShowingQuickAnniversary = false
+                },
+                onSave: {
+                    saveQuickAnniversary()
+                }
+            )
+            .presentationDetents([.height(430)])
+            .presentationDragIndicator(.visible)
+        }
     }
 
     private var header: some View {
-        HStack(alignment: .top) {
-            Text("日历")
-                .font(AppTheme.Typography.pageTitle)
-                .foregroundStyle(AppTheme.Colors.textPrimary)
-
-            Spacer(minLength: 12)
-
+        AppPageHeader(title: "日历") {
             Button {
                 displayedMonthDate = browseService.startOfMonth(for: currentDate)
                 selectedDate = currentDate
@@ -116,6 +165,7 @@ struct CalendarRootView: View {
             }
             .buttonStyle(.plain)
         }
+        .padding(.bottom, -14)
     }
 
     private var displayModePicker: some View {
@@ -153,17 +203,17 @@ struct CalendarRootView: View {
 
     private var lockedStateCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            AppBadge("会员功能", tone: .warning)
+            AppBadge("会员日历", tone: .warning)
 
-            Text("日历视图是会员功能")
+            Text("完整日历会留给会员")
                 .font(AppTheme.Typography.cardTitle)
                 .foregroundStyle(AppTheme.Colors.textPrimary)
 
-            Text("开通会员后可查看月视图、年视图和历史日期内容。")
+            Text("月视图、年视图和历史日期会一起打开，方便你慢慢翻回每一天。")
                 .font(AppTheme.Typography.body)
                 .foregroundStyle(AppTheme.Colors.textSecondary)
 
-            Text(membershipSnapshot.isTrialActive ? "你仍在 15 天免费体验内，但日历视图需要会员解锁。" : "免费体验已结束，开通会员后可继续使用完整功能。")
+            Text(membershipSnapshot.isTrialActive ? "你还在 15 天体验里，完整浏览会在会员里展开。" : "体验已经走完，会员会把完整浏览重新带回来。")
                 .font(AppTheme.Typography.caption)
                 .foregroundStyle(AppTheme.Colors.textTertiary)
 
@@ -172,7 +222,7 @@ struct CalendarRootView: View {
                     preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "calendar_view")
                     router.showMembershipPaywall(source: "calendar_locked")
                 } label: {
-                    Text("开通会员")
+                    Text("打开完整日历")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
@@ -219,9 +269,26 @@ struct CalendarRootView: View {
 
                     Spacer()
 
-                    Text(monthTitle(for: displayedMonthAnchor))
-                        .font(.system(size: 18, weight: .semibold))
+                    Button {
+                        prepareMonthJumpDraft()
+                        isShowingMonthJump = true
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text(monthTitle(for: displayedMonthAnchor))
+                                .font(.system(size: 18, weight: .semibold))
+
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 11, weight: .bold))
+                                .offset(y: 1)
+                        }
                         .foregroundStyle(AppTheme.Colors.textPrimary)
+                        .padding(.horizontal, 16)
+                        .frame(height: 38)
+                        .background(AppTheme.Colors.surfaceSoft.opacity(0.72), in: Capsule())
+                        .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("快速切换月份")
 
                     Spacer()
 
@@ -263,45 +330,35 @@ struct CalendarRootView: View {
     private func dayCell(for date: Date) -> some View {
         let status = status(for: date)
         let isSelected = calendar.isDate(date, inSameDayAs: selectedDate)
-        let isToday = calendar.isDate(date, inSameDayAs: currentDate)
         let day = calendar.component(.day, from: date)
         let dayContent = dependencies.dayContentService.makeContent(for: date)
+        let anniversary = primaryAnniversary(on: date)
 
         return Button {
-            selectedDate = date
+            withAnimation(.spring(response: 0.26, dampingFraction: 0.82)) {
+                selectedDate = date
+            }
         } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: 4) {
                 Text("\(day)")
-                    .font(.system(size: 15, weight: isToday ? .medium : .regular))
+                    .font(.system(size: 17, weight: primaryDayWeight(status: status, isSelected: isSelected)))
                     .foregroundStyle(dayTextColor(for: status, isSelected: isSelected))
-                    .frame(width: 32, height: 32)
+                    .frame(width: 36, height: 36)
                     .background(dayBackground(for: status, isSelected: isSelected))
+                    .overlay(alignment: .topTrailing) {
+                        if anniversary != nil {
+                            anniversaryDot(isSelected: isSelected, status: status)
+                                .offset(x: 2, y: 1)
+                        }
+                    }
 
-                if let holiday = dayContent.holiday {
-                    Text(holiday.shortName)
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.72)
-                        .frame(maxWidth: .infinity)
-                } else if dayContent.lunarDayText.isEmpty == false {
-                    Text(dayContent.lunarDayText)
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundStyle(AppTheme.Colors.textTertiary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.72)
-                        .frame(maxWidth: .infinity)
-                } else if status == .completed {
-                    Circle()
-                        .fill(AppTheme.Colors.primary)
-                        .frame(width: 4, height: 4)
-                } else {
-                    Color.clear
-                        .frame(height: 10)
-                }
+                detailLabel(for: dayContent, anniversary: anniversary, status: status, isSelected: isSelected)
+
+                completionIndicator(for: status, dayContent: dayContent)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 52)
+            .frame(height: 60)
+            .contentShape(Rectangle())
             .opacity(status == .future ? 0.45 : 1)
         }
         .buttonStyle(.plain)
@@ -325,58 +382,228 @@ struct CalendarRootView: View {
     }
 
     private func dayTextColor(for status: DayStatus, isSelected: Bool) -> Color {
-        if status == .today && isSelected == false {
-            return .white
-        }
-
         if isSelected {
             return AppTheme.Colors.primary
+        }
+
+        if status == .today && isSelected == false {
+            return .white
         }
 
         return status == .future ? AppTheme.Colors.textTertiary : AppTheme.Colors.textSecondary
     }
 
+    private func primaryDayWeight(status: DayStatus, isSelected: Bool) -> Font.Weight {
+        if isSelected || status == .today {
+            return .semibold
+        }
+
+        return .regular
+    }
+
+    @ViewBuilder
+    private func detailLabel(
+        for dayContent: DayContent,
+        anniversary: Anniversary?,
+        status: DayStatus,
+        isSelected: Bool
+    ) -> some View {
+        if let holiday = dayContent.holiday {
+            holidayLabel(holiday, isSelected: isSelected, status: status)
+        } else if let anniversary {
+            anniversaryLabel(anniversary.title, isSelected: isSelected, status: status)
+        } else if dayContent.lunarDayText.isEmpty == false {
+            lunarLabel(dayContent.lunarDayText, isSelected: isSelected, status: status)
+        } else {
+            Color.clear
+                .frame(height: 14)
+        }
+    }
+
+    private func anniversaryDot(isSelected: Bool, status: DayStatus) -> some View {
+        Circle()
+            .fill(anniversaryMarkerColor(isSelected: isSelected, status: status))
+            .frame(width: 7, height: 7)
+            .overlay(
+                Circle()
+                    .stroke(AppTheme.Colors.surface, lineWidth: 1.2)
+            )
+    }
+
+    private func anniversaryLabel(_ text: String, isSelected: Bool, status: DayStatus) -> some View {
+        Text(text)
+            .font(.system(size: 9, weight: .semibold))
+            .foregroundStyle(anniversaryTextColor(isSelected: isSelected, status: status))
+            .lineLimit(1)
+            .minimumScaleFactor(0.72)
+            .padding(.horizontal, 5)
+            .frame(height: 14)
+            .background(anniversaryMarkerColor(isSelected: isSelected, status: status).opacity(isSelected ? 0.14 : 0.10))
+            .clipShape(Capsule())
+            .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private func completionIndicator(for status: DayStatus, dayContent: DayContent) -> some View {
+        if status == .completed {
+            Capsule(style: .continuous)
+                .fill(AppTheme.Colors.primary.opacity(dayContent.holiday == nil ? 0.95 : 0.28))
+                .frame(width: dayContent.holiday == nil ? 14 : 10, height: 3)
+        } else {
+            Color.clear
+                .frame(height: 3)
+        }
+    }
+
+    private func holidayLabel(_ holiday: DayHolidayInfo, isSelected: Bool, status: DayStatus) -> some View {
+        Text(holiday.shortName)
+            .font(.system(size: 9, weight: .semibold))
+            .foregroundStyle(holidayTextColor(for: holiday, isSelected: isSelected, status: status))
+            .lineLimit(1)
+            .minimumScaleFactor(0.78)
+            .padding(.horizontal, 5)
+            .frame(height: 14)
+            .background(holidayBackground(for: holiday, isSelected: isSelected, status: status))
+            .clipShape(Capsule())
+            .frame(maxWidth: .infinity)
+    }
+
+    private func lunarLabel(_ text: String, isSelected: Bool, status: DayStatus) -> some View {
+        Text(text)
+            .font(.system(size: 9, weight: .medium))
+            .foregroundStyle(lunarTextColor(isSelected: isSelected, status: status))
+            .lineLimit(1)
+            .minimumScaleFactor(0.72)
+            .frame(maxWidth: .infinity)
+    }
+
+    private func holidayTextColor(for holiday: DayHolidayInfo, isSelected: Bool, status: DayStatus) -> Color {
+        if isSelected {
+            return holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary
+        }
+
+        if status == .today {
+            return holiday.isOffDay ? Color.white : AppTheme.Colors.primaryPressed
+        }
+
+        return holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary
+    }
+
+    @ViewBuilder
+    private func holidayBackground(for holiday: DayHolidayInfo, isSelected: Bool, status: DayStatus) -> some View {
+        if isSelected {
+            (holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary)
+                .opacity(0.10)
+        } else if status == .today, holiday.isOffDay {
+            Color.white.opacity(0.2)
+        } else {
+            (holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary)
+                .opacity(0.07)
+        }
+    }
+
+    private func lunarTextColor(isSelected: Bool, status: DayStatus) -> Color {
+        if isSelected {
+            return AppTheme.Colors.primary.opacity(0.78)
+        }
+
+        if status == .today {
+            return Color.white.opacity(0.82)
+        }
+
+        return AppTheme.Colors.textTertiary
+    }
+
+    private func anniversaryMarkerColor(isSelected: Bool, status: DayStatus) -> Color {
+        if status == .today && isSelected == false {
+            return Color.white
+        }
+
+        return AppTheme.Colors.warning
+    }
+
+    private func anniversaryTextColor(isSelected: Bool, status: DayStatus) -> Color {
+        if status == .today && isSelected == false {
+            return Color.white
+        }
+
+        return AppTheme.Colors.warning
+    }
+
     private var selectedInfoCard: some View {
         let selectedStatus = status(for: selectedDate)
+        let selectedAnniversaries = anniversaries(on: selectedDate)
 
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(selectedDateTitle)
-                        .font(AppTheme.Typography.cardTitle)
-                        .foregroundStyle(AppTheme.Colors.textPrimary)
+        return VStack(alignment: .leading, spacing: 12) {
+            if let actionErrorMessage {
+                Text(actionErrorMessage)
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(AppTheme.Colors.danger)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
 
-                    Text(selectedMetadataLine)
-                        .font(AppTheme.Typography.caption)
+            AppInfoBar(
+                title: selectedDateTitle,
+                subtitle: selectedMetadataLine,
+                tone: selectedStatus == .pending ? .warning : .info
+            ) {
+                AppPill(title: statusText(for: selectedStatus), tone: selectedStatus == .pending ? .warning : .info)
+            }
+
+            Button {
+                handleQuickAnniversaryTap()
+            } label: {
+                HStack(spacing: 10) {
+                    Circle()
+                        .fill(selectedAnniversaries.isEmpty ? AppTheme.Colors.primarySoft : AppTheme.Colors.warning.opacity(0.14))
+                        .frame(width: 34, height: 34)
+                        .overlay {
+                            Image(systemName: selectedAnniversaries.isEmpty ? "calendar.badge.plus" : "calendar.badge.clock")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(selectedAnniversaries.isEmpty ? AppTheme.Colors.primary : AppTheme.Colors.warning)
+                        }
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(selectedAnniversaries.isEmpty ? "添加纪念日" : "这天有纪念日")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                        Text(selectedAnniversaries.isEmpty ? "把这一天保存成重要日期" : selectedAnniversaries.map(\.title).joined(separator: "、"))
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(AppTheme.Colors.textTertiary)
+                            .lineLimit(1)
+                    }
+
+                    Spacer()
+
+                    Image(systemName: selectedAnniversaries.isEmpty ? "plus" : "chevron.right")
+                        .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(AppTheme.Colors.textTertiary)
                 }
-
-                Spacer(minLength: 12)
-
-                AppBadge(statusText(for: selectedStatus), tone: .info)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+                )
             }
+            .buttonStyle(.plain)
 
-            HStack(spacing: 10) {
-                ForEach(Array(infoTags.prefix(5).enumerated()), id: \.offset) { _, tag in
-                    HStack(spacing: 4) {
-                        Circle()
-                            .fill(tag.color)
-                            .frame(width: 12, height: 12)
-
-                        Text(tag.title)
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(AppTheme.Colors.textSecondary)
-                    }
-                }
+            AlmanacSummaryCard(
+                date: selectedDate,
+                dayContent: selectedDayContent,
+                calendar: calendar,
+                isUnlocked: canUseEnhancedDateContent,
+                lockedMessage: "会员会把农历、节气和黄历宜忌一起带回来。"
+            ) {
+                preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "calendar_enhanced_content")
+                router.showMembershipPaywall(source: "calendar_locked_almanac")
             }
         }
-        .padding(18)
-        .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous)
-                .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
-        )
-        .shadow(color: AppTheme.Colors.shadow.opacity(0.65), radius: 24, x: 0, y: 10)
     }
 
     private var yearBoard: some View {
@@ -385,6 +612,49 @@ struct CalendarRootView: View {
                 yearMonthCard(month)
             }
         }
+    }
+
+    private var yearSwitcher: some View {
+        HStack(spacing: 14) {
+            Button {
+                shiftDisplayedYear(by: -1)
+            } label: {
+                compactYearSwitchButton(systemName: "chevron.left")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("上一年")
+
+            Text(yearTitle(for: displayedMonthAnchor))
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(AppTheme.Colors.textPrimary)
+                .padding(.horizontal, 16)
+                .frame(height: 34)
+                .background(AppTheme.Colors.surfaceSoft.opacity(0.72), in: Capsule())
+
+            Button {
+                shiftDisplayedYear(by: 1)
+            } label: {
+                compactYearSwitchButton(systemName: "chevron.right")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("下一年")
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 4)
+        .padding(.bottom, -2)
+    }
+
+    private func compactYearSwitchButton(systemName: String) -> some View {
+        Image(systemName: systemName)
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(AppTheme.Colors.textSecondary)
+            .frame(width: 34, height: 34)
+            .background(AppTheme.Colors.surface.opacity(0.72), in: Circle())
+            .overlay(
+                Circle()
+                    .stroke(AppTheme.Colors.borderSoft.opacity(1.4), lineWidth: 1)
+            )
+            .contentShape(Circle())
     }
 
     private func yearMonthCard(_ month: Date) -> some View {
@@ -398,19 +668,16 @@ struct CalendarRootView: View {
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 Text(monthShortTitle(for: month))
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(AppTheme.Colors.textPrimary)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(isSelected ? AppTheme.Colors.primary : AppTheme.Colors.textPrimary)
 
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 1), count: 7), spacing: 2) {
                     ForEach(Array(miniGrid.enumerated()), id: \.offset) { _, date in
                         if let date {
-                            Text("\(calendar.component(.day, from: date))")
-                                .font(.system(size: 6.5, weight: .regular))
-                                .foregroundStyle(calendar.isDate(date, inSameDayAs: currentDate) ? AppTheme.Colors.primary : AppTheme.Colors.textSecondary)
-                                .frame(maxWidth: .infinity)
+                            yearOverviewCell(for: date, month: month)
                         } else {
                             Color.clear
-                                .frame(height: 6)
+                                .frame(height: 8)
                         }
                     }
                 }
@@ -429,6 +696,84 @@ struct CalendarRootView: View {
         .buttonStyle(.plain)
     }
 
+    private func yearOverviewCell(for date: Date, month: Date) -> some View {
+        let status = status(for: date)
+        let isToday = calendar.isDate(date, inSameDayAs: currentDate)
+        let isWithinMonth = calendar.isDate(date, equalTo: month, toGranularity: .month)
+        let hasAnniversary = hasAnniversary(on: date)
+
+        return RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+            .fill(yearOverviewCellColor(for: status, isToday: isToday, isWithinMonth: isWithinMonth, hasAnniversary: hasAnniversary))
+            .frame(maxWidth: .infinity)
+            .frame(height: isToday ? 8 : 6)
+            .overlay(alignment: .center) {
+                if isToday {
+                    RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                        .stroke(AppTheme.Colors.primary.opacity(0.35), lineWidth: 0.8)
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if hasAnniversary, isWithinMonth {
+                    Circle()
+                        .fill(AppTheme.Colors.warning)
+                        .frame(width: 3.8, height: 3.8)
+                        .offset(x: 1.8, y: -1.4)
+                }
+            }
+            .opacity(isWithinMonth ? 1 : 0.26)
+    }
+
+    private func yearOverviewCellColor(
+        for status: DayStatus,
+        isToday: Bool,
+        isWithinMonth: Bool,
+        hasAnniversary: Bool
+    ) -> Color {
+        guard isWithinMonth else {
+            return AppTheme.Colors.borderSoft.opacity(0.35)
+        }
+
+        if hasAnniversary {
+            return AppTheme.Colors.warning.opacity(isToday ? 0.85 : 0.58)
+        }
+
+        if isToday {
+            return AppTheme.Colors.primary
+        }
+
+        switch status {
+        case .completed:
+            return AppTheme.Colors.primary.opacity(0.36)
+        case .pending:
+            return AppTheme.Colors.textTertiary.opacity(0.24)
+        case .future:
+            return AppTheme.Colors.borderSoft.opacity(0.45)
+        case .inactive:
+            return AppTheme.Colors.borderSoft.opacity(0.22)
+        case .today:
+            return AppTheme.Colors.primary
+        }
+    }
+
+    private func primaryAnniversary(on date: Date) -> Anniversary? {
+        anniversaries(on: date).sorted { lhs, rhs in
+            if lhs.isPinned != rhs.isPinned {
+                return lhs.isPinned
+            }
+
+            return lhs.createdAt < rhs.createdAt
+        }.first
+    }
+
+    private func anniversaries(on date: Date) -> [Anniversary] {
+        let key = CalendarDay.dayKey(for: date, calendar: calendar)
+        return anniversaryByDayKey[key] ?? []
+    }
+
+    private func hasAnniversary(on date: Date) -> Bool {
+        primaryAnniversary(on: date) != nil
+    }
+
     private func status(for date: Date) -> DayStatus {
         let normalizedDate = calendar.startOfDay(for: date)
 
@@ -445,7 +790,11 @@ struct CalendarRootView: View {
             return .completed
         }
 
-        if let lastTearOffDate = snapshot.lastTearOffDate, normalizedDate <= lastTearOffDate {
+        if dependencies.stateQueryService.isDateInCompletedTearRange(
+            normalizedDate,
+            trackingStartDate: snapshot.trackingStartDate,
+            lastTearOffDate: snapshot.lastTearOffDate
+        ) {
             return .completed
         }
 
@@ -465,10 +814,14 @@ struct CalendarRootView: View {
         "\(calendar.component(.month, from: date))月"
     }
 
+    private func yearTitle(for date: Date) -> String {
+        "\(calendar.component(.year, from: date))年"
+    }
+
     private var selectedDateTitle: String {
         let weekday = AppDateFormatting.weekday.string(from: selectedDate)
         let components = calendar.dateComponents([.month, .day], from: selectedDate)
-        return "\(components.month ?? 0)月\(components.day ?? 0)日  \(weekday)"
+        return "\(components.month ?? 0)月\(components.day ?? 0)日 \(weekday)"
     }
 
     private func statusText(for status: DayStatus) -> String {
@@ -486,20 +839,6 @@ struct CalendarRootView: View {
         }
     }
 
-    private var infoTags: [(title: String, color: Color)] {
-        var tags: [(title: String, color: Color)] = [
-            (splitAlmanac(selectedDayContent.almanac.good).first ?? "整理", AppTheme.Colors.success),
-            (splitAlmanac(selectedDayContent.almanac.good).dropFirst().first ?? "记录", AppTheme.Colors.success),
-            (splitAlmanac(selectedDayContent.almanac.avoid).first ?? "拖延", AppTheme.Colors.warning)
-        ]
-
-        if let holiday = selectedDayContent.holiday {
-            tags.insert((holiday.badgeText + holiday.shortName, holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary), at: 0)
-        }
-
-        return tags
-    }
-
     private var selectedMetadataLine: String {
         if let holiday = selectedDayContent.holiday {
             return "\(selectedDayContent.lunarText)  ·  \(holiday.name)"
@@ -508,15 +847,294 @@ struct CalendarRootView: View {
         return "\(selectedDayContent.lunarText)  ·  \(selectedDayContent.specialMoment.title)"
     }
 
-    private func splitAlmanac(_ text: String) -> [String] {
-        let parts = text
-            .replacingOccurrences(of: "、", with: " ")
-            .replacingOccurrences(of: "，", with: " ")
-            .replacingOccurrences(of: ",", with: " ")
-            .split(separator: " ")
-            .map(String.init)
-            .filter { $0.isEmpty == false }
+    private func prepareMonthJumpDraft() {
+        monthJumpYear = calendar.component(.year, from: displayedMonthAnchor)
+        monthJumpMonth = calendar.component(.month, from: displayedMonthAnchor)
+    }
 
-        return parts.isEmpty ? [text] : parts
+    private func jumpToMonth(year: Int, month: Int) {
+        guard let targetDate = calendar.date(from: DateComponents(year: year, month: month, day: 1)) else {
+            return
+        }
+
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
+            displayedMonthDate = targetDate
+            selectedDate = targetDate
+            displayMode = .month
+        }
+    }
+
+    private func shiftDisplayedYear(by value: Int) {
+        let components = calendar.dateComponents([.year, .month], from: displayedMonthAnchor)
+        guard let year = components.year, let month = components.month else {
+            return
+        }
+
+        guard let targetDate = calendar.date(from: DateComponents(year: year + value, month: month, day: 1)) else {
+            return
+        }
+
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
+            displayedMonthDate = targetDate
+            selectedDate = targetDate
+            displayMode = .year
+        }
+    }
+
+    private func refreshVisibleDateIfFollowingToday(from oldDate: Date, to newDate: Date) {
+        guard calendar.isDate(selectedDate, inSameDayAs: oldDate) else {
+            return
+        }
+
+        displayedMonthDate = browseService.startOfMonth(for: newDate)
+        selectedDate = calendar.startOfDay(for: newDate)
+    }
+
+    private func handleQuickAnniversaryTap() {
+        if dependencies.membershipAccessService.canUseAnniversary(snapshot: membershipSnapshot) == false {
+            preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "calendar_quick_anniversary")
+            router.showMembershipPaywall(source: "calendar_quick_anniversary_locked")
+            return
+        }
+
+        if hasAnniversary(on: selectedDate) {
+            router.showAnniversaryCenter()
+            return
+        }
+
+        quickAnniversaryTitle = defaultAnniversaryTitle(for: selectedDate)
+        quickAnniversaryNote = ""
+        actionErrorMessage = nil
+        isShowingQuickAnniversary = true
+    }
+
+    private func defaultAnniversaryTitle(for date: Date) -> String {
+        let components = calendar.dateComponents([.month, .day], from: date)
+        return "\(components.month ?? 0)月\(components.day ?? 0)日"
+    }
+
+    private func saveQuickAnniversary() {
+        let title = quickAnniversaryTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard title.isEmpty == false else {
+            actionErrorMessage = "先给这个纪念日写一个名字。"
+            return
+        }
+
+        let anniversary = Anniversary(
+            title: title,
+            targetDate: calendar.startOfDay(for: selectedDate),
+            note: quickAnniversaryNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : quickAnniversaryNote
+        )
+        modelContext.insert(anniversary)
+
+        do {
+            try modelContext.save()
+            preferencesStore.recordEvent(name: "anniversary_added", detail: "calendar_quick_add")
+            actionErrorMessage = nil
+            isShowingQuickAnniversary = false
+        } catch {
+            modelContext.rollback()
+            actionErrorMessage = "这次没有保存好：\(error.localizedDescription)"
+        }
+    }
+}
+
+private struct CalendarQuickAnniversarySheet: View {
+    let date: Date
+    @Binding var title: String
+    @Binding var note: String
+
+    let onCancel: () -> Void
+    let onSave: () -> Void
+
+    private let calendar = Calendar.appGregorian
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("添加纪念日")
+                        .font(AppTheme.Typography.cardTitle)
+                        .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                    Text(dateText)
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Colors.textTertiary)
+                }
+
+                VStack(spacing: 12) {
+                    TextField("纪念日名称", text: $title)
+                        .font(AppTheme.Typography.body)
+                        .textInputAutocapitalization(.never)
+                        .padding(.horizontal, 14)
+                        .frame(height: 48)
+                        .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+                        )
+
+                    TextField("备注（可选）", text: $note, axis: .vertical)
+                        .font(AppTheme.Typography.body)
+                        .lineLimit(2...3)
+                        .padding(14)
+                        .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+                        )
+                }
+
+                Spacer(minLength: 0)
+
+                Button {
+                    onSave()
+                } label: {
+                    Text("保存纪念日")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 52)
+                        .background(AppTheme.Colors.primary, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.buttonRadius, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(24)
+            .background(AppTheme.Colors.background.ignoresSafeArea())
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("取消") {
+                        onCancel()
+                    }
+                    .font(.system(size: 15, weight: .semibold))
+                }
+            }
+        }
+    }
+
+    private var dateText: String {
+        let weekday = AppDateFormatting.weekday.string(from: date)
+        let components = calendar.dateComponents([.year, .month, .day], from: date)
+        return "\(components.year ?? 0)年\(components.month ?? 0)月\(components.day ?? 0)日 \(weekday)"
+    }
+}
+
+private struct MonthJumpSheet: View {
+    @Binding var year: Int
+    @Binding var month: Int
+
+    let currentYear: Int
+    let currentMonth: Int
+    let onCancel: () -> Void
+    let onConfirm: (Int, Int) -> Void
+
+    private var years: [Int] {
+        Array((currentYear - 80)...(currentYear + 20))
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("快速切换到某个月")
+                    .font(AppTheme.Typography.cardTitle)
+                    .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                HStack(spacing: 12) {
+                    pickerColumn(title: "年份") {
+                        Picker("年份", selection: $year) {
+                            ForEach(years, id: \.self) { value in
+                                Text("\(value)年").tag(value)
+                            }
+                        }
+                    }
+
+                    pickerColumn(title: "月份") {
+                        Picker("月份", selection: $month) {
+                            ForEach(1...12, id: \.self) { value in
+                                Text("\(value)月").tag(value)
+                            }
+                        }
+                    }
+                }
+
+                HStack(spacing: 10) {
+                    shortcutButton("今年") {
+                        year = currentYear
+                    }
+
+                    shortcutButton("1月") {
+                        month = 1
+                    }
+
+                    shortcutButton("12月") {
+                        month = 12
+                    }
+                }
+
+                Button {
+                    onConfirm(year, month)
+                } label: {
+                    Text("跳转到 \(year)年\(month)月")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 50)
+                        .background(AppTheme.Colors.primary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, AppTheme.Metrics.pagePadding)
+            .padding(.top, 18)
+            .padding(.bottom, 24)
+            .background(AppTheme.Colors.background)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("取消", action: onCancel)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(AppTheme.Colors.textSecondary)
+                }
+
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("回到今天") {
+                        year = currentYear
+                        month = currentMonth
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.Colors.primary)
+                }
+            }
+        }
+        .presentationBackground(AppTheme.Colors.background)
+    }
+
+    private func pickerColumn<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(AppTheme.Typography.label)
+                .foregroundStyle(AppTheme.Colors.textTertiary)
+
+            content()
+                .pickerStyle(.wheel)
+                .frame(maxWidth: .infinity)
+                .frame(height: 132)
+                .clipped()
+                .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+                )
+        }
+    }
+
+    private func shortcutButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(AppTheme.Typography.label)
+                .foregroundStyle(AppTheme.Colors.textSecondary)
+                .frame(maxWidth: .infinity)
+                .frame(height: 34)
+                .background(AppTheme.Colors.surfaceSoft, in: Capsule())
+        }
+        .buttonStyle(.plain)
     }
 }

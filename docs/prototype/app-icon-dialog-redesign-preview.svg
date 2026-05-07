@@ -1,0 +1,110 @@
+<svg width="900" height="1600" viewBox="0 0 900 1600" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="bg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(450 420) rotate(90) scale(820 520)">
+      <stop offset="0" stop-color="#FFFDFC"/>
+      <stop offset="0.6" stop-color="#F6F1E7"/>
+      <stop offset="1" stop-color="#EAE4D8"/>
+    </radialGradient>
+    <linearGradient id="sheet" x1="64" y1="706" x2="836" y2="1374" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="0.52" stop-color="#FFFDF8" stop-opacity="0.96"/>
+      <stop offset="1" stop-color="#F8F4EA" stop-opacity="0.98"/>
+    </linearGradient>
+    <linearGradient id="blueIcon" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#88B7EA"/>
+      <stop offset="1" stop-color="#4E87C9"/>
+    </linearGradient>
+    <linearGradient id="orangeIcon" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#F5B65F"/>
+      <stop offset="1" stop-color="#E9872F"/>
+    </linearGradient>
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="30" stdDeviation="35" flood-color="#030304" flood-opacity="0.18"/>
+    </filter>
+    <filter id="cardShadow" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="16" stdDeviation="22" flood-color="#111827" flood-opacity="0.10"/>
+    </filter>
+    <filter id="iconShadow" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#1E44DB" flood-opacity="0.22"/>
+    </filter>
+    <style>
+      .status { font: 650 42px -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif; fill: #030304; }
+      .time { font: 650 38px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; fill: #030304; }
+      .title { font: 760 42px -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif; fill: #030304; }
+      .body { font: 520 25px -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; fill: #58606B; }
+      .small { font: 540 21px -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; fill: #A4ADBA; }
+      .label { font: 680 23px -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; fill: #030304; }
+      .button { font: 720 25px -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; fill: #FFFFFF; }
+      .ghost { font: 650 24px -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; fill: #58606B; }
+      .blue { fill: #1E44DB; }
+    </style>
+  </defs>
+
+  <rect width="900" height="1600" fill="#9A9893"/>
+  <g opacity="0.38">
+    <rect x="0" y="0" width="900" height="1600" fill="url(#bg)"/>
+    <text x="68" y="222" class="title">个性图标</text>
+    <rect x="704" y="164" width="150" height="86" rx="43" fill="#FFFFFF" fill-opacity="0.56" stroke="#FFFFFF"/>
+    <text x="752" y="218" class="label">关闭</text>
+    <text x="68" y="288" class="body">选择一个喜欢的桌面图标。默认使用 04 蓝色 3D 款。</text>
+
+    <rect x="68" y="368" width="372" height="322" rx="34" fill="#FFFFFF" stroke="#ECE8DF"/>
+    <rect x="96" y="410" width="132" height="132" rx="30" fill="url(#blueIcon)"/>
+    <text x="96" y="612" class="label">04 蓝色 3D</text>
+    <text x="96" y="652" class="small">默认图标，立体清爽</text>
+
+    <rect x="466" y="368" width="372" height="322" rx="34" fill="#EDF2FF" stroke="#1E44DB" stroke-opacity="0.55" stroke-width="3"/>
+    <rect x="494" y="410" width="132" height="132" rx="30" fill="#DCEBFF"/>
+    <circle cx="650" cy="420" r="24" fill="#1E44DB"/>
+    <path d="M638 420l9 10 18-24" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="494" y="612" class="label">01 蓝色扁平</text>
+    <text x="494" y="652" class="small">蓝色扁平，识别稳定</text>
+  </g>
+
+  <rect x="0" y="0" width="900" height="1600" fill="#030304" opacity="0.22"/>
+  <text x="94" y="74" class="time">06:45</text>
+  <rect x="312" y="28" width="276" height="76" rx="38" fill="#050506"/>
+  <rect x="756" y="44" width="62" height="34" rx="10" fill="#030304"/>
+  <text x="700" y="72" class="time" font-size="30">5G</text>
+
+  <g filter="url(#softShadow)">
+    <rect x="56" y="694" width="788" height="604" rx="54" fill="url(#sheet)"/>
+    <rect x="57" y="695" width="786" height="602" rx="53" stroke="#FFFFFF" stroke-opacity="0.88" stroke-width="2"/>
+  </g>
+
+  <rect x="384" y="720" width="132" height="8" rx="4" fill="#D8D3CA"/>
+
+  <text x="104" y="806" class="title">确认更换图标</text>
+  <text x="104" y="856" class="body">将桌面图标切换为「01 蓝色扁平」。下一步会出现 iOS 系统确认提示。</text>
+
+  <g transform="translate(112 918)">
+    <g filter="url(#cardShadow)">
+      <rect x="0" y="0" width="242" height="206" rx="34" fill="#FFFFFF"/>
+      <rect x="1" y="1" width="240" height="204" rx="33" stroke="#EFEAE1"/>
+    </g>
+    <rect x="55" y="34" width="106" height="106" rx="26" fill="url(#blueIcon)" opacity="0.78"/>
+    <text x="56" y="176" class="small">当前图标</text>
+  </g>
+
+  <path d="M396 1022h108" stroke="#D8DDE8" stroke-width="5" stroke-linecap="round"/>
+  <path d="M489 1006l18 16-18 16" stroke="#D8DDE8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <g transform="translate(546 898)">
+    <g filter="url(#iconShadow)">
+      <rect x="0" y="0" width="178" height="178" rx="42" fill="#DCEBFF"/>
+      <rect x="18" y="18" width="142" height="142" rx="30" fill="url(#orangeIcon)" opacity="0.92"/>
+      <rect x="82" y="36" width="62" height="72" rx="10" fill="#FFFFFF" opacity="0.9"/>
+      <circle cx="58" cy="88" r="30" fill="#F5B65F"/>
+      <path d="M63 66c15-17 29-15 44-5" stroke="#6AA56C" stroke-width="9" stroke-linecap="round"/>
+      <text x="76" y="117" font-family="-apple-system, BlinkMacSystemFont, PingFang SC" font-size="34" font-weight="800" fill="#E98931">27</text>
+    </g>
+    <text x="14" y="226" class="label">01 蓝色扁平</text>
+    <text x="18" y="262" class="small">即将使用</text>
+  </g>
+
+  <rect x="104" y="1190" width="692" height="72" rx="24" fill="#1E44DB"/>
+  <text x="392" y="1236" class="button">继续更换</text>
+
+  <rect x="104" y="1282" width="692" height="72" rx="24" fill="#F1ECE1"/>
+  <text x="404" y="1328" class="ghost">先不换</text>
+</svg>

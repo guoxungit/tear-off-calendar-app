@@ -1,8 +1,12 @@
 import SwiftData
 import SwiftUI
+import UIKit
 
 struct AppRootView: View {
+    let persistenceWarning: String?
+
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var dependencies: AppDependencies
     @EnvironmentObject private var router: AppRouter
     @EnvironmentObject private var preferencesStore: AppPreferencesStore
@@ -11,6 +15,10 @@ struct AppRootView: View {
 
     @State private var hasBootstrapped = false
     @State private var bootstrapError: String?
+
+    init(persistenceWarning: String? = nil) {
+        self.persistenceWarning = persistenceWarning
+    }
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -32,6 +40,7 @@ struct AppRootView: View {
         .tint(AppTheme.Colors.primary)
         .background(AppTheme.Colors.background.ignoresSafeArea())
         .task {
+            dependencies.refreshCurrentDate()
             await bootstrapIfNeeded()
             _ = preferencesStore.ensureTrialInitialized(now: dependencies.dateProvider.now())
             await dependencies.membershipStore.refreshEntitlement(
@@ -50,9 +59,19 @@ struct AppRootView: View {
             await dependencies.membershipStore.prepare()
             await preferencesStore.refreshReminderAuthorizationStatus()
         }
+        .onChange(of: scenePhase) { _, newPhase in
+            guard newPhase == .active else {
+                return
+            }
+
+            refreshAfterTimeBoundaryChange()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            refreshAfterTimeBoundaryChange()
+        }
         .overlay(alignment: .bottom) {
-            if let bootstrapError {
-                Text(bootstrapError)
+            if let statusMessage {
+                Text(statusMessage)
                     .font(AppTheme.Typography.caption)
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
@@ -69,6 +88,18 @@ struct AppRootView: View {
         .sheet(item: $router.presentedSheet) { destination in
             AppSheetContainer(destination: destination)
                 .presentationDragIndicator(.visible)
+        }
+    }
+
+    private func refreshAfterTimeBoundaryChange() {
+        dependencies.refreshCurrentDate()
+
+        Task { @MainActor in
+            await dependencies.membershipStore.refreshEntitlement(
+                now: dependencies.dateProvider.now(),
+                preferencesStore: preferencesStore
+            )
+            await preferencesStore.refreshReminderAuthorizationStatus()
         }
     }
 
@@ -97,9 +128,13 @@ struct AppRootView: View {
         return preferencesStore.onboardingStage == .welcome && state.lastTearOffDate == nil
     }
 
+    private var statusMessage: String? {
+        bootstrapError ?? persistenceWarning
+    }
+
     private func welcomeOverlay(state: UserCalendarState) -> some View {
         let membershipSnapshot = preferencesStore.currentMembershipSnapshot(
-            now: dependencies.dateProvider.now(),
+            now: dependencies.currentDate,
             accessService: dependencies.membershipAccessService
         )
 

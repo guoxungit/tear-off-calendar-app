@@ -1,12 +1,39 @@
 import Foundation
 
 struct HolidayDataProvider {
+    static let coveredYears: ClosedRange<Int> = 2024...2026
+
+    func hasStaticData(forYear year: Int) -> Bool {
+        Self.coveredYears.contains(year)
+    }
+
     func holiday(forDayKey dayKey: String) -> DayHolidayInfo? {
         guard let entry = Self.entries[dayKey] else {
             return nil
         }
 
         return DayHolidayInfo(name: entry.name, isOffDay: entry.isOffDay)
+    }
+
+    func nextOffDay(on currentDate: Date, calendar: Calendar = .appGregorian) -> UpcomingHoliday? {
+        let today = calendar.startOfDay(for: currentDate)
+
+        return Self.entries.compactMap { dayKey, entry -> UpcomingHoliday? in
+            guard entry.isOffDay,
+                  let date = CalendarDay.date(forDayKey: dayKey, calendar: calendar),
+                  date >= today else {
+                return nil
+            }
+
+            return UpcomingHoliday(
+                date: date,
+                dayKey: dayKey,
+                info: DayHolidayInfo(name: entry.name, isOffDay: entry.isOffDay)
+            )
+        }
+        .min { lhs, rhs in
+            lhs.date < rhs.date
+        }
     }
 
     private struct HolidayEntry: Equatable {

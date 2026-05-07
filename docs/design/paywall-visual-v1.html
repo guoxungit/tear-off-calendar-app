@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>可撕日历会员订阅视觉稿 V1</title>
+  <style>
+    :root {
+      --ink: #030304;
+      --muted: #656b74;
+      --line: #ececf4;
+      --paper: #f7f8fb;
+      --page: #efefef;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 28% 18%, rgba(255,255,255,0.96), transparent 30%),
+        linear-gradient(180deg, #e9e9e8, #f6f6f5);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+      color: var(--ink);
+    }
+
+    .phone {
+      width: 390px;
+      height: 844px;
+      position: relative;
+      overflow: hidden;
+      background: #f3f3f2;
+      border-radius: 34px;
+      box-shadow: 0 28px 70px rgba(0,0,0,0.16);
+    }
+
+    .screen {
+      width: 100%;
+      height: 100%;
+      padding: 26px 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .plan-shell {
+      width: 358px;
+      height: 792px;
+      border-radius: 36px;
+      overflow: hidden;
+      position: relative;
+      background: #f8f9fc;
+      box-shadow:
+        0 24px 60px rgba(11, 14, 24, 0.18),
+        inset 0 0 0 1px rgba(255,255,255,0.68);
+    }
+
+    .aurora {
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 318px;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 230px 94px at 76% 10%, rgba(218, 255, 198, 0.86), transparent 68%),
+        radial-gradient(ellipse 310px 128px at 48% 36%, rgba(126, 230, 255, 0.80), transparent 72%),
+        radial-gradient(ellipse 300px 112px at 18% 100%, rgba(228, 229, 255, 0.98), transparent 70%),
+        linear-gradient(122deg, #1ff0cf 0%, #18d7e3 35%, #cbd4ff 76%, #dfffd2 100%);
+    }
+
+    .aurora::before,
+    .aurora::after {
+      content: "";
+      position: absolute;
+      width: 520px;
+      height: 86px;
+      left: -78px;
+      border-radius: 999px;
+      filter: blur(3px);
+      transform: rotate(-8deg);
+      background: rgba(238, 240, 255, 0.88);
+    }
+
+    .aurora::before {
+      top: 84px;
+    }
+
+    .aurora::after {
+      top: 188px;
+      background: rgba(222, 255, 216, 0.82);
+      transform: rotate(-11deg);
+    }
+
+    .price-area {
+      position: absolute;
+      left: 38px;
+      top: 72px;
+      z-index: 2;
+    }
+
+    .tag {
+      font-size: 22px;
+      font-weight: 500;
+      letter-spacing: 0;
+      margin-bottom: 28px;
+    }
+
+    .price-line {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .price {
+      font-size: 68px;
+      line-height: 0.94;
+      font-weight: 800;
+      letter-spacing: -2px;
+    }
+
+    .period {
+      font-size: 22px;
+      font-weight: 500;
+    }
+
+    .content-card {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 548px;
+      padding: 46px 34px 32px;
+      background: #fbfcff;
+      border-radius: 32px 32px 0 0;
+      box-shadow: 0 -10px 24px rgba(255,255,255,0.54);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 34px;
+      line-height: 1.05;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+    }
+
+    .desc {
+      margin: 20px 0 34px;
+      font-size: 20px;
+      line-height: 1.38;
+      font-weight: 400;
+      color: #666b72;
+      max-width: 280px;
+    }
+
+    .divider {
+      height: 1px;
+      background: #e4e6f0;
+      margin-bottom: 34px;
+    }
+
+    .benefits {
+      display: grid;
+      gap: 22px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .benefits li {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 17px;
+      line-height: 1;
+      font-weight: 500;
+      color: #16181d;
+    }
+
+    .check {
+      width: 23px;
+      height: 23px;
+      border: 1.8px solid #14161b;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+      flex: 0 0 auto;
+    }
+
+    .cta {
+      position: absolute;
+      left: 34px;
+      right: 34px;
+      bottom: 36px;
+      height: 66px;
+      border: 0;
+      border-radius: 999px;
+      background: #020202;
+      color: white;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      box-shadow: 0 12px 26px rgba(0,0,0,0.18);
+    }
+
+    .arrows {
+      font-size: 32px;
+      line-height: 1;
+      font-weight: 300;
+      transform: translateY(-1px);
+    }
+
+    .legal {
+      position: absolute;
+      left: 34px;
+      right: 34px;
+      bottom: 12px;
+      text-align: center;
+      color: rgba(101,107,116,0.72);
+      font-size: 10px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <main class="phone" aria-label="可撕日历会员订阅视觉稿">
+    <section class="screen">
+      <div class="plan-shell">
+        <div class="aurora"></div>
+        <div class="price-area">
+          <div class="tag">推荐</div>
+          <div class="price-line">
+            <div class="price">¥49.9</div>
+            <div class="period">/年</div>
+          </div>
+        </div>
+
+        <article class="content-card">
+          <h1>可撕日历会员</h1>
+          <p class="desc">开通后解锁完整日历体验，把每一天认真留下来。</p>
+          <div class="divider"></div>
+
+          <ul class="benefits">
+            <li><span class="check">✓</span><span>补撕漏掉的日子</span></li>
+            <li><span class="check">✓</span><span>完整日历、农历、节假日</span></li>
+            <li><span class="check">✓</span><span>每日一句和随机表情包</span></li>
+            <li><span class="check">✓</span><span>纪念日和提醒</span></li>
+          </ul>
+
+          <button class="cta">
+            <span>开始 15 天免费体验</span>
+            <span class="arrows">»</span>
+          </button>
+          <div class="legal">自动续费，可在系统设置中取消</div>
+        </article>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

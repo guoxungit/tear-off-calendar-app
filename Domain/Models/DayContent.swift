@@ -14,6 +14,7 @@ struct DayContent: Equatable {
     let holiday: DayHolidayInfo?
     let almanac: DayAlmanac
     let quote: DailyQuote
+    let completionEmoji: String
 }
 
 struct DaySpecialMoment: Equatable {
@@ -39,9 +40,25 @@ enum DaySpecialMomentKind: Equatable {
     }
 }
 
-struct DayAlmanac: Equatable {
+struct DayAlmanac: Equatable, Codable {
     let good: String
     let avoid: String
+    let yearGanZhi: String
+    let monthGanZhi: String
+    let dayGanZhi: String
+    let pengZu: String
+    let luckyGods: [String]
+    let unluckyGods: [String]
+    let joyDirection: String
+    let blessingDirection: String
+    let wealthDirection: String
+    let fetusGod: String
+    let conflict: String
+    let sha: String
+    let naYin: String
+    let star: String
+    let heavenlyOfficer: String
+    let heavenlyOfficerType: String
 }
 
 struct DayHolidayInfo: Equatable {
@@ -57,13 +74,31 @@ struct DayHolidayInfo: Equatable {
             .replacingOccurrences(of: "节", with: "")
             .replacingOccurrences(of: "、", with: "")
             .replacingOccurrences(of: ",", with: "")
+            .replacingOccurrences(of: "国庆", with: "国庆")
+            .replacingOccurrences(of: "中秋", with: "中秋")
+            .replacingOccurrences(of: "劳动", with: "劳动")
+            .replacingOccurrences(of: "清明", with: "清明")
+            .replacingOccurrences(of: "春节", with: "春节")
+            .replacingOccurrences(of: "元旦", with: "元旦")
+            .replacingOccurrences(of: "端午", with: "端午")
 
-        return compact.count > 3 ? String(compact.prefix(3)) : compact
+        let preferredTokens = ["元旦", "春节", "清明", "劳动", "端午", "中秋", "国庆"]
+        if let token = preferredTokens.first(where: { compact.contains($0) }) {
+            return token
+        }
+
+        return compact.count > 2 ? String(compact.prefix(2)) : compact
     }
 
     var detail: String {
         isOffDay ? "\(name)假期安排，今天为法定休息日。" : "\(name)调休安排，今天需要上班。"
     }
+}
+
+struct UpcomingHoliday: Equatable {
+    let date: Date
+    let dayKey: String
+    let info: DayHolidayInfo
 }
 
 struct DailyQuote: Equatable {

@@ -1,9 +1,19 @@
+import StoreKit
 import SwiftUI
 
 struct SettingsRootView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.requestReview) private var requestReview
+    @EnvironmentObject private var dependencies: AppDependencies
     @EnvironmentObject private var router: AppRouter
     @EnvironmentObject private var preferencesStore: AppPreferencesStore
+
+    private var membershipSnapshot: MembershipAccessSnapshot {
+        preferencesStore.currentMembershipSnapshot(
+            now: dependencies.currentDate,
+            accessService: dependencies.membershipAccessService
+        )
+    }
 
     var body: some View {
         NavigationStack {
@@ -20,24 +30,24 @@ struct SettingsRootView: View {
                             ? String(format: "每日 %02d:%02d", preferencesStore.reminderHour, preferencesStore.reminderMinute)
                             : "每日 08:00"
                     ) {
-                        router.showReminderCenter()
+                        openReminderCenter()
                     }
 
                     rowDivider
 
-                    settingsButton(icon: "speaker.wave.2", title: "声音与震动", trailing: "开启") {}
+                    settingsButton(
+                        icon: preferencesStore.soundAndHapticsEnabled ? "speaker.wave.2" : "speaker.slash",
+                        title: "声音与震动",
+                        trailing: preferencesStore.soundAndHapticsEnabled ? "开启" : "关闭"
+                    ) {
+                        toggleSoundAndHaptics()
+                    }
 
                     rowDivider
 
-                    settingsButton(icon: "circle.lefthalf.filled", title: "外观设置", trailing: nil) {}
-
-                    rowDivider
-
-                    settingsButton(icon: "questionmark.circle", title: "帮助与反馈", trailing: nil) {}
-
-                    rowDivider
-
-                    settingsButton(icon: "info.circle", title: "关于我们", trailing: "1.0.0") {}
+                    settingsButton(icon: "star", title: "给我们好评", trailing: nil) {
+                        requestAppReview()
+                    }
                 }
                 .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.cardRadius, style: .continuous))
                 .overlay(
@@ -107,5 +117,27 @@ struct SettingsRootView: View {
             .fill(AppTheme.Colors.divider)
             .frame(height: 1)
             .padding(.leading, 56)
+    }
+
+    private func openReminderCenter() {
+        if dependencies.membershipAccessService.canUseReminder(snapshot: membershipSnapshot) {
+            router.showReminderCenter()
+        } else {
+            preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "reminder")
+            router.showMembershipPaywall(source: "settings_reminder_locked")
+        }
+    }
+
+    private func toggleSoundAndHaptics() {
+        Task {
+            await preferencesStore.updateSoundAndHaptics(
+                enabled: preferencesStore.soundAndHapticsEnabled == false
+            )
+        }
+    }
+
+    private func requestAppReview() {
+        preferencesStore.recordEvent(name: "app_review_request_click", detail: "settings")
+        requestReview()
     }
 }

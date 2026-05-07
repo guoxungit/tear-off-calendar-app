@@ -1,0 +1,71 @@
+<svg width="900" height="1400" viewBox="0 0 900 1400" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="bg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(450 470) rotate(90) scale(760 430)">
+      <stop offset="0" stop-color="#FFFDFC"/>
+      <stop offset="0.58" stop-color="#F7F2E8"/>
+      <stop offset="1" stop-color="#EEE8DC"/>
+    </radialGradient>
+    <linearGradient id="paper" x1="96" y1="262" x2="804" y2="1080" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.58" stop-color="#FFFDFC"/>
+      <stop offset="1" stop-color="#FAF7F0"/>
+    </linearGradient>
+    <filter id="phoneShadow" x="-20%" y="-10%" width="140%" height="130%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="28" stdDeviation="32" flood-color="#111827" flood-opacity="0.12"/>
+    </filter>
+    <filter id="cardShadow" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="22" stdDeviation="36" flood-color="#030304" flood-opacity="0.11"/>
+      <feDropShadow dx="0" dy="1" stdDeviation="0" flood-color="#FFFFFF" flood-opacity="0.84"/>
+    </filter>
+    <filter id="dashGlow" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="0" stdDeviation="7" flood-color="#1E44DB" flood-opacity="0.2"/>
+    </filter>
+    <style>
+      .title { font: 700 58px -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif; fill: #030304; }
+      .badge { font: 650 24px -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; fill: #1E44DB; }
+      .muted { font: 520 24px -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; fill: #A4ADBA; }
+      .date { font: 800 144px -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif; fill: #030304; }
+      .weekday { font: 700 42px -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; fill: #030304; }
+      .body { font: 560 27px -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; fill: #474C54; }
+      .hint { font: 650 24px -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; fill: #1E44DB; }
+      .caption { font: 520 22px -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; fill: #A4ADBA; }
+    </style>
+  </defs>
+
+  <rect width="900" height="1400" fill="#E8E2D8"/>
+  <g filter="url(#phoneShadow)">
+    <rect x="60" y="42" width="780" height="1320" rx="78" fill="url(#bg)"/>
+  </g>
+
+  <rect x="338" y="70" width="224" height="64" rx="32" fill="#050506"/>
+  <text x="88" y="196" class="title">今天</text>
+  <rect x="650" y="138" width="154" height="58" rx="29" fill="#EDF0FF"/>
+  <text x="681" y="176" class="badge">待撕 1 页</text>
+
+  <g filter="url(#cardShadow)">
+    <rect x="88" y="270" width="724" height="760" rx="42" fill="url(#paper)"/>
+    <rect x="89" y="271" width="722" height="758" rx="41" stroke="#FFFFFF" stroke-opacity="0.94" stroke-width="2"/>
+  </g>
+
+  <text x="363" y="376" class="muted">2026 / 05</text>
+  <text x="396" y="572" class="date">3</text>
+  <text x="390" y="662" class="weekday">星期日</text>
+  <text x="300" y="724" class="body">丙午年三月十七 · 立夏</text>
+
+  <g filter="url(#dashGlow)">
+    <path d="M620 272 C664 332 724 370 776 414 C798 433 813 452 824 480"
+          stroke="#1E44DB" stroke-width="4" stroke-linecap="round" fill="none"
+          stroke-dasharray="13 10"/>
+    <path d="M620 272 C664 332 724 370 776 414 C798 433 813 452 824 480 L812 270 Z"
+          fill="#1E44DB" fill-opacity="0.035"/>
+  </g>
+
+  <rect x="168" y="804" width="564" height="122" rx="34" fill="#FAF7F0" fill-opacity="0.82" stroke="#EFE7D8"/>
+  <text x="246" y="854" class="hint">从右上角虚线内区域撕开</text>
+  <text x="212" y="894" class="caption">虚线按纸角弧线呈现，虚线内侧到右上角都是触发区域。</text>
+
+  <rect x="150" y="1128" width="600" height="118" rx="42" fill="#FFFFFF" fill-opacity="0.72" stroke="#FFFFFF" stroke-opacity="0.8"/>
+  <circle cx="202" cy="1187" r="10" fill="#1E44DB"/>
+  <text x="238" y="1178" class="body" fill="#030304">交互说明</text>
+  <text x="238" y="1218" class="caption">视觉是一条弧形虚线；操作仍从右上角开始。</text>
+</svg>

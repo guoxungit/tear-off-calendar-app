@@ -19,6 +19,8 @@ struct AppSheetContainer: View {
             RedeemCodeView(source: source)
         case .themeCenter:
             ThemeCenterView()
+        case .appIconCenter:
+            AppIconCenterView()
         }
     }
 }

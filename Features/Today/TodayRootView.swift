@@ -3,7 +3,46 @@ import SwiftData
 import SwiftUI
 import UIKit
 
+private enum TearInteractionPhase: Equatable {
+    case idle
+    case dragging
+    case committing
+    case settling
+}
+
+private struct HorizontalTearGuide: View {
+    let progress: Double
+
+    var body: some View {
+        GeometryReader { proxy in
+            Color.clear
+                .overlay(alignment: .center) {
+                    tearLine(width: proxy.size.width)
+                }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 12)
+    }
+
+    private func tearLine(width: CGFloat) -> some View {
+        Path { path in
+            path.move(to: CGPoint(x: 0, y: 6))
+            path.addLine(to: CGPoint(x: width, y: 6))
+        }
+        .stroke(
+            AppTheme.Colors.textTertiary.opacity(0.36 + min(0.16, progress * 0.16)),
+            style: StrokeStyle(
+                lineWidth: 1.6,
+                lineCap: .round,
+                dash: [6, 7]
+            )
+        )
+        .shadow(color: AppTheme.Colors.shadow.opacity(0.05), radius: 2, x: 0, y: 1)
+    }
+}
+
 struct TodayRootView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var dependencies: AppDependencies
     @EnvironmentObject private var router: AppRouter
@@ -16,14 +55,19 @@ struct TodayRootView: View {
 
     @State private var dragTranslation: CGSize = .zero
     @State private var isTearAnimating = false
-    @State private var completionMessage: String?
+    @State private var isHintBreathing = false
+    @State private var tearPhase: TearInteractionPhase = .idle
+    @State private var hasPlayedThresholdFeedback = false
     @State private var actionErrorMessage: String?
 
     private let calendar = Calendar.appGregorian
+    private let tearLineY: CGFloat = 62
+    private let holidayDataProvider = HolidayDataProvider()
+    private let holidaySuggestionService = HolidaySuggestionService()
 
     private var snapshot: CalendarDashboardSnapshot {
         dependencies.stateQueryService.makeSnapshot(
-            currentDate: dependencies.dateProvider.now(),
+            currentDate: dependencies.currentDate,
             state: states.first,
             books: books
         )
@@ -51,12 +95,69 @@ struct TodayRootView: View {
         )
     }
 
+    private var holidaySuggestion: HolidaySuggestion? {
+        holidaySuggestionService.makeSuggestion(
+            upcomingHoliday: holidayDataProvider.nextOffDay(on: snapshot.currentDate, calendar: calendar),
+            anniversaries: anniversaries,
+            currentDate: snapshot.currentDate,
+            acceptedDayKey: preferencesStore.acceptedHolidaySuggestionDayKey,
+            dismissedDayKey: preferencesStore.dismissedHolidaySuggestionDayKey
+        )
+    }
+
     private var existingTearRecordKeys: Set<String> {
         Set(tearRecords.map(\.dayKey))
     }
 
     private var tearProgress: Double {
-        min(1, (abs(dragTranslation.width) + abs(dragTranslation.height)) / 140)
+        tearProgress(for: dragTranslation)
+    }
+
+    private var isTearCommitting: Bool {
+        tearPhase == .committing
+    }
+
+    private var frontPaperOffset: CGSize {
+        if reduceMotion {
+            return .zero
+        }
+
+        if isTearCommitting {
+            return CGSize(width: 0, height: 340)
+        }
+
+        return CGSize(
+            width: min(18, max(-18, dragTranslation.width * 0.18)),
+            height: min(190, max(0, dragTranslation.height * 0.72))
+        )
+    }
+
+    private var frontPaperScale: CGFloat {
+        if reduceMotion {
+            return 1
+        }
+
+        if isTearCommitting {
+            return 0.985
+        }
+
+        return 1 - CGFloat(tearProgress) * 0.018
+    }
+
+    private var frontPaperOpacity: Double {
+        if reduceMotion {
+            return isTearCommitting ? 0 : 1
+        }
+
+        return isTearCommitting ? 0.02 : 1
+    }
+
+    private var frontPaperTopOpacity: Double {
+        if reduceMotion {
+            return isTearCommitting ? 0 : 1
+        }
+
+        return isTearCommitting ? 0 : 1
     }
 
     private var yearMonthText: String {
@@ -91,13 +192,16 @@ struct TodayRootView: View {
         AppScaffold {
             if canUseTodayTear == false {
                 lockedHeader
+                lockedInfoBar
                 lockedStateCard
             } else if tearFlowSnapshot.status == .catchUp && canUseCatchUpTear == false {
                 lockedHeader
+                lockedInfoBar
                 catchUpLockedCard
             } else if tearFlowSnapshot.status == .completedToday {
                 completedHeader
                 completedStateCard
+                completedRewardContent
             } else {
                 todayHeader
 
@@ -106,107 +210,146 @@ struct TodayRootView: View {
                 }
 
                 paperCard
+                todaySecondaryContent
             }
         }
     }
 
     private var lockedHeader: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("今天")
-                    .font(AppTheme.Typography.pageTitle)
-                    .foregroundStyle(AppTheme.Colors.textPrimary)
-
-                Text("免费体验结束后，需要会员才能继续撕页")
-                    .font(AppTheme.Typography.pageSubtitle)
-                    .foregroundStyle(AppTheme.Colors.textTertiary)
-            }
-
-            Spacer(minLength: 12)
-
+        AppPageHeader(title: "今天", subtitle: "想继续把今天亲手留下来，需要会员陪你往后翻。") {
             AppBadge("已锁定", tone: .warning)
         }
     }
 
     private var todayHeader: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("今天")
-                    .font(AppTheme.Typography.pageTitle)
-                    .foregroundStyle(AppTheme.Colors.textPrimary)
-
-                Text("亲手撕掉今天，留下这一页")
-                    .font(AppTheme.Typography.pageSubtitle)
-                    .foregroundStyle(AppTheme.Colors.textTertiary)
-            }
-
-            Spacer(minLength: 12)
-
+        AppPageHeader(title: "今天") {
             AppBadge(statusBadgeTitle, tone: .brand)
         }
+        .padding(.bottom, -14)
     }
 
     private var completedHeader: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("今天")
-                    .font(AppTheme.Typography.pageTitle)
-                    .foregroundStyle(AppTheme.Colors.textPrimary)
-
-                Text("这一天已经被你好好留下了")
-                    .font(AppTheme.Typography.pageSubtitle)
-                    .foregroundStyle(AppTheme.Colors.textTertiary)
-            }
-
-            Spacer(minLength: 12)
-
+        AppPageHeader(title: "今天") {
             AppBadge("今日完成", tone: .brand)
+        }
+        .padding(.bottom, -14)
+    }
+
+    private var lockedInfoBar: some View {
+        AppInfoBar(
+            title: "体验状态",
+            subtitle: membershipSnapshot.isTrialActive ? "免费体验剩余 \(membershipSnapshot.remainingTrialDays) 天" : "体验已结束，可通过会员继续使用",
+            tone: .warning
+        ) {
+            Button {
+                router.showMembershipPaywall(source: "today_header_locked")
+            } label: {
+                Text("查看")
+                    .font(AppTheme.Typography.label)
+                    .foregroundStyle(AppTheme.Colors.warning)
+            }
+            .buttonStyle(.plain)
         }
     }
 
     private var paperCard: some View {
         ZStack(alignment: .topTrailing) {
-            RoundedRectangle(cornerRadius: AppTheme.Metrics.paperRadius, style: .continuous)
-                .fill(AppTheme.Colors.surfaceSoft)
-                .frame(maxWidth: .infinity)
-                .offset(y: 10)
-                .padding(.horizontal, 20)
-                .shadow(color: AppTheme.Colors.shadow.opacity(0.45), radius: 18, x: 0, y: 8)
-
-            RoundedRectangle(cornerRadius: AppTheme.Metrics.paperRadius, style: .continuous)
-                .fill(AppTheme.Colors.surfaceSoft.opacity(0.92))
-                .frame(maxWidth: .infinity)
-                .offset(y: 4)
-                .padding(.horizontal, 10)
-                .shadow(color: AppTheme.Colors.shadow.opacity(0.24), radius: 12, x: 0, y: 6)
+            stackedPaperLayer(depth: 2)
+            stackedPaperLayer(depth: 1)
 
             paperFront
-                .offset(
-                    x: isTearAnimating ? -220 : dragTranslation.width * 0.12,
-                    y: isTearAnimating ? 120 : max(0, dragTranslation.height * 0.08)
+                .shadow(
+                    color: AppTheme.Colors.shadow.opacity(reduceMotion ? 0.75 : 0.75 + tearProgress * 0.24),
+                    radius: reduceMotion ? 42 : 42 + tearProgress * 18,
+                    x: 0,
+                    y: reduceMotion ? 18 : 18 + tearProgress * 8
                 )
-                .rotationEffect(.degrees(isTearAnimating ? -8 : -tearProgress * 4), anchor: .topTrailing)
-                .scaleEffect(isTearAnimating ? 0.985 : (1 - tearProgress * 0.015), anchor: .topTrailing)
-                .opacity(isTearAnimating ? 0.04 : 1)
-                .animation(.spring(response: 0.34, dampingFraction: 0.82), value: dragTranslation)
-                .animation(.easeInOut(duration: 0.36), value: isTearAnimating)
+                .contentShape(RoundedRectangle(cornerRadius: AppTheme.Metrics.paperRadius, style: .continuous))
+                .simultaneousGesture(tearGesture)
+                .accessibilityLabel("向下拉动撕掉这一页")
+                .animation(.interactiveSpring(response: 0.28, dampingFraction: 0.82), value: dragTranslation)
+                .animation(.easeOut(duration: reduceMotion ? 0.12 : 0.34), value: tearPhase)
 
-            TornCorner(size: 52, color: AppTheme.Colors.surfaceSoft)
-                .shadow(color: AppTheme.Colors.shadow.opacity(0.34), radius: 12, x: -6, y: 6)
-                .padding(.top, 1)
-                .offset(
-                    x: min(8, max(-88, dragTranslation.width * 0.55)),
-                    y: max(0, min(108, dragTranslation.height * 0.68))
-                )
-                .rotationEffect(.degrees(-14 * tearProgress), anchor: .topTrailing)
-                .opacity(tearFlowSnapshot.canTear ? 1 : 0.45)
-                .gesture(tearGesture)
-                .accessibilityLabel("拖拽右上角撕下这一页")
         }
         .padding(.top, 4)
+        .onAppear {
+            guard tearFlowSnapshot.status != .completedToday else {
+                return
+            }
+
+            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
+                isHintBreathing = true
+            }
+        }
+    }
+
+    private func stackedPaperLayer(depth: Int) -> some View {
+        let progress = reduceMotion ? 0 : tearProgress
+        let isBackLayer = depth == 2
+        let baseInset: CGFloat = isBackLayer ? 22 : 12
+        let baseOffsetY: CGFloat = isBackLayer ? 13 : 6
+        let revealX = CGFloat(progress) * (isBackLayer ? 18 : 10)
+        let revealY = CGFloat(progress) * (isBackLayer ? -4 : -3)
+        let rotation = (isBackLayer ? 3.6 : -2.4) + (isBackLayer ? -1.2 : 1.4) * progress
+        let opacity = (isBackLayer ? 0.52 : 0.74) + progress * (isBackLayer ? 0.08 : 0.12)
+
+        return RoundedRectangle(cornerRadius: AppTheme.Metrics.paperRadius, style: .continuous)
+            .fill(AppTheme.Colors.surfaceSoft.opacity(opacity))
+            .overlay(PaperGrain(opacity: isBackLayer ? 0.035 : 0.045))
+            .overlay(
+                RoundedRectangle(cornerRadius: AppTheme.Metrics.paperRadius, style: .continuous)
+                    .stroke(.white.opacity(isBackLayer ? 0.34 : 0.48), lineWidth: 1)
+            )
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, baseInset)
+            .offset(
+                x: isTearCommitting ? revealX * 1.4 : revealX,
+                y: baseOffsetY + revealY
+            )
+            .rotationEffect(.degrees(reduceMotion ? 0 : rotation), anchor: .top)
+            .scaleEffect(isBackLayer ? 0.976 : 0.988, anchor: .top)
+            .shadow(
+                color: AppTheme.Colors.shadow.opacity(isBackLayer ? 0.18 : 0.26),
+                radius: isBackLayer ? 14 : 18,
+                x: 0,
+                y: isBackLayer ? 8 : 10
+            )
+            .animation(.interactiveSpring(response: 0.32, dampingFraction: 0.84), value: dragTranslation)
+            .animation(.easeOut(duration: reduceMotion ? 0.12 : 0.28), value: tearPhase)
     }
 
     private var paperFront: some View {
+        ZStack(alignment: .top) {
+            paperFrontSheet
+                .opacity(0)
+
+            paperFrontSheet
+                .mask(alignment: .top) {
+                    topTearMask
+                }
+                .opacity(frontPaperTopOpacity)
+
+            paperFrontSheet
+                .mask(alignment: .top) {
+                    bottomTearMask
+                }
+                .offset(frontPaperOffset)
+                .scaleEffect(frontPaperScale, anchor: .top)
+                .opacity(frontPaperOpacity)
+                .shadow(
+                    color: AppTheme.Colors.shadow.opacity(0.12 + tearProgress * 0.12),
+                    radius: 10 + tearProgress * 12,
+                    x: 0,
+                    y: 3 + tearProgress * 8
+                )
+
+            HorizontalTearGuide(progress: tearProgress)
+                .padding(.top, tearLineY)
+                .opacity((isHintBreathing ? 1 : 0.82) * (tearFlowSnapshot.canTear ? 1 : 0.45))
+        }
+    }
+
+    private var paperFrontSheet: some View {
         VStack(alignment: .center, spacing: 0) {
             Text(yearMonthText)
                 .font(AppTheme.Typography.bodyMedium)
@@ -229,14 +372,8 @@ struct TodayRootView: View {
                 .foregroundStyle(AppTheme.Colors.textSecondary)
                 .padding(.top, 12)
 
-            almanacPanel
+            tearHintSection
                 .padding(.top, 28)
-
-            quoteSection
-                .padding(.top, 24)
-
-            anniversaryPanel
-                .padding(.top, 24)
         }
         .padding(28)
         .frame(maxWidth: .infinity)
@@ -249,65 +386,74 @@ struct TodayRootView: View {
             RoundedRectangle(cornerRadius: AppTheme.Metrics.paperRadius, style: .continuous)
                 .stroke(AppTheme.Colors.surface.opacity(0.85), lineWidth: 1)
         )
-        .shadow(color: AppTheme.Colors.shadow.opacity(0.75), radius: 42, x: 0, y: 18)
     }
 
-    private var almanacPanel: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("简版黄历")
-                .font(AppTheme.Typography.sectionTitle)
-                .foregroundStyle(AppTheme.Colors.textTertiary)
-
-            if canUseEnhancedDateContent {
-                HStack(spacing: 8) {
-                    ForEach(almanacGoodItems, id: \.self) { item in
-                        almanacTag(title: item, tone: .brand)
-                    }
-
-                    ForEach(almanacAvoidItems, id: \.self) { item in
-                        almanacTag(title: item, tone: .muted)
-                    }
-
-                    Spacer(minLength: 0)
-                }
-            } else {
-                lockedInlineFeature("开通会员后可查看农历、节气、黄历与每日一句。")
-            }
+    private var topTearMask: some View {
+        VStack(spacing: 0) {
+            Rectangle()
+                .fill(.white)
+                .frame(height: tearLineY + 6)
+            Spacer(minLength: 0)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppTheme.Colors.surfaceSoft, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous))
+    }
+
+    private var bottomTearMask: some View {
+        VStack(spacing: 0) {
+            Color.clear
+                .frame(height: tearLineY)
+            Rectangle()
+                .fill(.white)
+                .frame(maxHeight: .infinity)
+        }
+    }
+
+    private var tearHintSection: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "hand.draw")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(AppTheme.Colors.primary)
+
+                Text("向下轻轻拉掉这一页")
+                    .font(AppTheme.Typography.sectionTitle)
+                    .foregroundStyle(AppTheme.Colors.textSecondary)
+            }
+
+            Text("亲手翻过今天，让这一页真正属于你。")
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(AppTheme.Colors.textTertiary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 16)
+        .background(
+            RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
+                .fill(AppTheme.Colors.surfaceSoft.opacity(0.82))
+        )
         .overlay(
             RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
                 .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
         )
+        .scaleEffect(isHintBreathing ? 1.01 : 0.99)
     }
 
-    private func almanacTag(title: String, tone: AppBadge.Tone) -> some View {
-        AppBadge(title, tone: tone)
-    }
-
-    private var quoteSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Rectangle()
-                .fill(AppTheme.Colors.divider)
-                .frame(height: 1)
-
-            Text(canUseEnhancedDateContent ? "文案一句" : "会员内容")
-                .font(AppTheme.Typography.sectionTitle)
-                .foregroundStyle(AppTheme.Colors.textTertiary)
-                .padding(.top, 12)
-
-            if canUseEnhancedDateContent {
-                Text(dayContent.quote.text)
-                    .font(.system(size: 16, weight: .regular))
-                    .foregroundStyle(AppTheme.Colors.textSecondary)
-                    .lineSpacing(4)
-            } else {
-                lockedInlineFeature("会员可解锁每日一句、节气和传统节日内容。")
-            }
+    private var todaySecondaryContent: some View {
+        VStack(spacing: 16) {
+            anniversaryPanel
+            almanacPanel
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var almanacPanel: some View {
+        AlmanacSummaryCard(
+            date: paperDate,
+            dayContent: dayContent,
+            calendar: calendar,
+            isUnlocked: canUseEnhancedDateContent,
+            lockedMessage: "会员会把农历、节气和黄历宜忌一起带回来。"
+        ) {
+            preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "enhanced_content")
+            router.showMembershipPaywall(source: "today_locked_inline")
+        }
     }
 
     @ViewBuilder
@@ -315,7 +461,7 @@ struct TodayRootView: View {
         if canUseAnniversary, let featuredAnniversary {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("主倒数日")
+                    Text("倒数日")
                         .font(AppTheme.Typography.sectionTitle)
                         .foregroundStyle(AppTheme.Colors.textTertiary)
 
@@ -347,10 +493,73 @@ struct TodayRootView: View {
                 RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
                     .stroke(AppTheme.Colors.primaryLight.opacity(0.22), lineWidth: 1)
             )
+        } else if canUseAnniversary, let holidaySuggestion {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("倒数日")
+                        .font(AppTheme.Typography.sectionTitle)
+                        .foregroundStyle(AppTheme.Colors.textTertiary)
+
+                    Text("下一个假期：\(holidaySuggestion.title)")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                    Text("\(AppDateFormatting.yearMonthDay.string(from: holidaySuggestion.targetDate)) \(AppDateFormatting.weekday.string(from: holidaySuggestion.targetDate))")
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Colors.textTertiary)
+                }
+
+                Spacer(minLength: 8)
+
+                VStack(alignment: .trailing, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline, spacing: 3) {
+                        Text("\(holidaySuggestion.daysUntil)")
+                            .font(.system(size: 26, weight: .bold))
+                        Text("天")
+                            .font(AppTheme.Typography.label)
+                    }
+                    .foregroundStyle(AppTheme.Colors.primary)
+
+                    HStack(spacing: 8) {
+                        Button {
+                            dismissHolidaySuggestion(holidaySuggestion)
+                        } label: {
+                            Text("不需要")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(AppTheme.Colors.textTertiary)
+                                .padding(.horizontal, 10)
+                                .frame(height: 28)
+                                .background(AppTheme.Colors.surfaceSoft, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            addHolidaySuggestion(holidaySuggestion)
+                        } label: {
+                            Text("添加")
+                                .font(AppTheme.Typography.label)
+                                .foregroundStyle(AppTheme.Colors.primary)
+                                .padding(.horizontal, 12)
+                                .frame(height: 28)
+                                .background(AppTheme.Colors.primarySoft, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .padding(16)
+            .background(
+                RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
+                    .fill(AppTheme.Colors.primaryLight.opacity(0.18))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: AppTheme.Metrics.innerCardRadius, style: .continuous)
+                    .stroke(AppTheme.Colors.primaryLight.opacity(0.22), lineWidth: 1)
+            )
         } else if canUseAnniversary {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("主倒数日")
+                    Text("倒数日")
                         .font(AppTheme.Typography.sectionTitle)
                         .foregroundStyle(AppTheme.Colors.textTertiary)
 
@@ -383,7 +592,7 @@ struct TodayRootView: View {
                     .stroke(AppTheme.Colors.primaryLight.opacity(0.22), lineWidth: 1)
             )
         } else {
-            lockedInlineFeature("纪念日 / 倒数日管理是会员功能。")
+            lockedInlineFeature("纪念日提醒会在会员里继续替你记着。")
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(
@@ -397,13 +606,40 @@ struct TodayRootView: View {
         }
     }
 
+    private func addHolidaySuggestion(_ suggestion: HolidaySuggestion) {
+        let anniversary = Anniversary(
+            title: suggestion.title,
+            targetDate: suggestion.targetDate,
+            note: "智能推荐的下一个节假日倒数日，可自行删除。",
+            isPinned: false,
+            createdAt: dependencies.dateProvider.now()
+        )
+
+        modelContext.insert(anniversary)
+
+        do {
+            try modelContext.save()
+            preferencesStore.acceptHolidaySuggestion(dayKey: suggestion.dayKey)
+            preferencesStore.recordEvent(name: "holiday_suggestion_added", detail: suggestion.dayKey)
+            actionErrorMessage = nil
+        } catch {
+            modelContext.rollback()
+            actionErrorMessage = "节假日倒数日没有保存成功：\(error.localizedDescription)"
+        }
+    }
+
+    private func dismissHolidaySuggestion(_ suggestion: HolidaySuggestion) {
+        preferencesStore.dismissHolidaySuggestion(dayKey: suggestion.dayKey)
+        preferencesStore.recordEvent(name: "holiday_suggestion_dismissed", detail: suggestion.dayKey)
+    }
+
     private var lockedStateCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("免费体验已结束")
+            Text("15 天体验已经走完")
                 .font(AppTheme.Typography.cardTitle)
                 .foregroundStyle(AppTheme.Colors.textPrimary)
 
-            Text("开通会员后可继续每天撕日历，并解锁完整日历、纪念日、农历节气、每日一句等功能。")
+            Text("想继续每天亲手翻过今天，也把完整日历、纪念日和农历节气一起留在身边，可以从这里继续。")
                 .font(AppTheme.Typography.body)
                 .foregroundStyle(AppTheme.Colors.textSecondary)
 
@@ -412,7 +648,7 @@ struct TodayRootView: View {
                     preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "basic_today_tear")
                     router.showMembershipPaywall(source: "today_trial_expired")
                 } label: {
-                    Text("开通会员继续使用")
+                    Text("继续把日子留下来")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
@@ -439,11 +675,11 @@ struct TodayRootView: View {
 
     private var catchUpLockedCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("补撕功能是会员权益")
+            Text("补撕会留给会员")
                 .font(AppTheme.Typography.cardTitle)
                 .foregroundStyle(AppTheme.Colors.textPrimary)
 
-            Text("免费体验期内只支持当天撕页。开通会员后可连续补撕漏掉的日期。")
+            Text("体验期先保留当天这一页。等你准备好了，会员会把漏掉的那些日子也交还给你。")
                 .font(AppTheme.Typography.body)
                 .foregroundStyle(AppTheme.Colors.textSecondary)
 
@@ -451,7 +687,7 @@ struct TodayRootView: View {
                 preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "catch_up_tear")
                 router.showMembershipPaywall(source: "today_catch_up_locked")
             } label: {
-                Text("开通会员")
+                Text("把补撕带回来")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
@@ -488,62 +724,80 @@ struct TodayRootView: View {
     }
 
     private var completedStateCard: some View {
-        VStack(spacing: 22) {
-            completedConfetti
-
-            Text("今日完成")
-                .font(.system(size: 24, weight: .bold))
-                .foregroundStyle(AppTheme.Colors.textPrimary)
-
-            Text(completionMessage ?? "你已经坚持了 \(snapshot.completedPageCount) 天")
-                .font(AppTheme.Typography.pageSubtitle)
-                .foregroundStyle(AppTheme.Colors.textSecondary)
-                .multilineTextAlignment(.center)
-
-            ZStack(alignment: .topTrailing) {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(AppTheme.Colors.surfaceSoft)
-                    .frame(width: 96, height: 112)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
+        ZStack {
+            RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            AppTheme.Colors.surface,
+                            AppTheme.Colors.surface.opacity(0.96),
+                            AppTheme.Colors.surfaceSoft.opacity(0.72)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
                     )
-                    .overlay(alignment: .topTrailing) {
-                        TornCorner(size: 28, color: AppTheme.Colors.surface)
-                    }
+                )
 
-                Circle()
-                    .fill(AppTheme.Colors.primary)
-                    .frame(width: 56, height: 56)
-                    .overlay {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 24, weight: .bold))
-                            .foregroundStyle(.white)
-                    }
-                    .offset(x: 18, y: -12)
+            VStack(spacing: 14) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 40, style: .continuous)
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    Color(red: 0.89, green: 0.96, blue: 0.91).opacity(0.78),
+                                    Color(red: 0.98, green: 0.92, blue: 0.78).opacity(0.42),
+                                    .clear
+                                ],
+                                center: .center,
+                                startRadius: 12,
+                                endRadius: 160
+                            )
+                        )
+                        .accessibilityHidden(true)
+
+                    Image("CompletionBotanical")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 330, height: 220)
+                        .shadow(color: AppTheme.Colors.shadow.opacity(0.10), radius: 18, x: 0, y: 14)
+                        .accessibilityHidden(true)
+
+                    completionSparkle
+                        .offset(x: -150, y: -62)
+
+                    completionSparkle
+                        .offset(x: 132, y: 12)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 228)
+                .padding(.top, 22)
+
+                completionQuotePanel
+
+                Button {
+                    router.selectedTab = .calendar
+                } label: {
+                    Text("查看日历")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 58)
+                        .background(
+                            AppTheme.Colors.primary,
+                            in: RoundedRectangle(cornerRadius: AppTheme.Metrics.buttonRadius, style: .continuous)
+                        )
+                        .shadow(color: AppTheme.Colors.primary.opacity(0.18), radius: 24, x: 0, y: 14)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 2)
             }
-            .padding(.trailing, 18)
-
-            Text("“把今天认真过完，就是给时间留下一个清晰的折痕。”")
-                .font(AppTheme.Typography.body)
-                .foregroundStyle(AppTheme.Colors.textSecondary)
-                .multilineTextAlignment(.center)
-
-            Button {
-                router.selectedTab = .calendar
-            } label: {
-                Text("查看日历")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 52)
-                    .background(AppTheme.Colors.primary, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.buttonRadius, style: .continuous))
-            }
-            .buttonStyle(.plain)
+            .padding(.horizontal, 28)
+            .padding(.bottom, 24)
+            .frame(maxHeight: .infinity, alignment: .top)
         }
-        .padding(28)
         .frame(maxWidth: .infinity)
-        .background(AppTheme.Colors.surface, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous))
+        .frame(height: 452)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous)
                 .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
@@ -551,17 +805,69 @@ struct TodayRootView: View {
         .shadow(color: AppTheme.Colors.shadow.opacity(0.95), radius: 32, x: 0, y: 12)
     }
 
-    private var completedConfetti: some View {
-        ZStack {
-            ForEach(0..<6, id: \.self) { index in
-                RoundedRectangle(cornerRadius: 2, style: .continuous)
-                    .fill(confettiColor(for: index))
-                    .frame(width: 4, height: 4)
-                    .rotationEffect(.degrees(Double(index) * 14))
-                    .offset(confettiOffset(for: index))
+    private var completionSparkle: some View {
+        Image(systemName: "sparkle")
+            .font(.system(size: 13, weight: .bold))
+            .foregroundStyle(Color(red: 0.92, green: 0.67, blue: 0.10))
+            .accessibilityHidden(true)
+    }
+
+    private var completionQuotePanel: some View {
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 1.0, green: 0.99, blue: 0.96).opacity(0.94),
+                            Color(red: 1.0, green: 0.95, blue: 0.84).opacity(0.76)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .stroke(Color(red: 0.90, green: 0.78, blue: 0.55).opacity(0.52), lineWidth: 1)
+                }
+
+            Text("“")
+                .font(.system(size: 28, weight: .bold))
+                .foregroundStyle(Color(red: 0.93, green: 0.67, blue: 0.11))
+                .offset(x: 14, y: 11)
+
+            Text("”")
+                .font(.system(size: 28, weight: .bold))
+                .foregroundStyle(Color(red: 0.93, green: 0.67, blue: 0.11))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .padding(.trailing, 18)
+                .padding(.bottom, 8)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("今日一句")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(AppTheme.Colors.textTertiary)
+
+                Text(dayContent.quote.text)
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(AppTheme.Colors.textSecondary)
+                    .lineSpacing(2)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.9)
             }
+            .padding(.leading, 40)
+            .padding(.trailing, 28)
+            .padding(.vertical, 14)
         }
-        .frame(height: 18)
+        .frame(maxWidth: .infinity)
+        .frame(height: 82)
+    }
+
+    private var completedRewardContent: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            anniversaryPanel
+            almanacPanel
+        }
+        .padding(.top, -4)
     }
 
     private func errorBanner(_ message: String) -> some View {
@@ -598,32 +904,7 @@ struct TodayRootView: View {
             return "\(dayContent.lunarText.replacingOccurrences(of: "农历 ", with: "")) · \(dayContent.specialMoment.title)"
         }
 
-        return "免费体验期内先保留基础日期信息"
-    }
-
-    private var almanacGoodItems: [String] {
-        splitAlmanac(dayContent.almanac.good, limit: 2)
-    }
-
-    private var almanacAvoidItems: [String] {
-        splitAlmanac(dayContent.almanac.avoid, limit: 1)
-    }
-
-    private func splitAlmanac(_ text: String, limit: Int) -> [String] {
-        let parts = text
-            .replacingOccurrences(of: "、", with: " ")
-            .replacingOccurrences(of: "，", with: " ")
-            .replacingOccurrences(of: ",", with: " ")
-            .replacingOccurrences(of: "/", with: " ")
-            .split(separator: " ")
-            .map(String.init)
-            .filter { $0.isEmpty == false }
-
-        if parts.isEmpty {
-            return [text]
-        }
-
-        return Array(parts.prefix(limit))
+        return "这一页先保留基础日期，完整内容会慢一点回来"
     }
 
     private func countdownNumber(from headline: String) -> String {
@@ -631,35 +912,20 @@ struct TodayRootView: View {
         return digits.isEmpty ? "--" : digits
     }
 
-    private func confettiColor(for index: Int) -> Color {
-        let palette: [Color] = [
-            AppTheme.Colors.primaryLight,
-            AppTheme.Colors.textTertiary,
-            AppTheme.Colors.primary.opacity(0.22)
-        ]
-        return palette[index % palette.count].opacity(0.7)
-    }
-
-    private func confettiOffset(for index: Int) -> CGSize {
-        let offsets: [CGSize] = [
-            CGSize(width: -52, height: -2),
-            CGSize(width: -28, height: -14),
-            CGSize(width: 22, height: -18),
-            CGSize(width: 48, height: -6),
-            CGSize(width: 30, height: 10),
-            CGSize(width: -36, height: 12)
-        ]
-        return offsets[index % offsets.count]
-    }
-
     private var tearGesture: some Gesture {
         DragGesture(minimumDistance: 8)
             .onChanged { value in
-                guard tearFlowSnapshot.canTear, isTearAnimating == false else {
+                guard tearFlowSnapshot.canTear, isTearAnimating == false, tearPhase != .committing else {
                     return
                 }
 
+                tearPhase = .dragging
                 dragTranslation = value.translation
+
+                if hasPlayedThresholdFeedback == false, isPastTearThreshold(value.translation) {
+                    hasPlayedThresholdFeedback = true
+                    playTearThresholdFeedback()
+                }
             }
             .onEnded { value in
                 guard tearFlowSnapshot.canTear else {
@@ -676,9 +942,13 @@ struct TodayRootView: View {
     }
 
     private func isPastTearThreshold(_ translation: CGSize) -> Bool {
-        translation.width < -52
-            || translation.height > 66
-            || (abs(translation.width) + abs(translation.height)) > 108
+        translation.height > 58 && tearProgress(for: translation) >= 0.38
+    }
+
+    private func tearProgress(for translation: CGSize) -> Double {
+        let downwardPull = max(0, translation.height)
+        let horizontalAssist = max(0, abs(translation.width) - 20) * 0.05
+        return min(1, (downwardPull + horizontalAssist) / 150)
     }
 
     private func performTearCompletion() {
@@ -696,6 +966,12 @@ struct TodayRootView: View {
             preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "catch_up_tear")
             router.showMembershipPaywall(source: "today_catch_up_locked")
             return
+        }
+
+        withAnimation(.easeOut(duration: reduceMotion ? 0.12 : 0.26)) {
+            actionErrorMessage = nil
+            tearPhase = .committing
+            isTearAnimating = true
         }
 
         do {
@@ -734,31 +1010,50 @@ struct TodayRootView: View {
         }
     }
 
-    private func showCompletionFeedback(for completion: TearCompletion) {
-        completionMessage = completion.isCompletingToday
-            ? "你已经坚持了 \(snapshot.completedPageCount + 1) 天"
-            : "已补撕 \(AppDateFormatting.monthDay.string(from: completion.pageDate))"
-
-        withAnimation(.easeInOut(duration: 0.22)) {
-            actionErrorMessage = nil
-            isTearAnimating = true
-        }
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.34) {
+    private func showCompletionFeedback(for _: TearCompletion) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.12 : 0.42)) {
             withAnimation(.spring(response: 0.34, dampingFraction: 0.80)) {
+                tearPhase = .settling
                 isTearAnimating = false
                 dragTranslation = .zero
+                hasPlayedThresholdFeedback = false
+            }
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                tearPhase = .idle
             }
         }
     }
 
     private func resetDrag() {
         withAnimation(.spring(response: 0.28, dampingFraction: 0.78)) {
+            tearPhase = .settling
             dragTranslation = .zero
+            hasPlayedThresholdFeedback = false
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+            if isTearAnimating == false {
+                tearPhase = .idle
+            }
         }
     }
 
+    private func playTearThresholdFeedback() {
+        guard preferencesStore.soundAndHapticsEnabled else {
+            return
+        }
+
+        let generator = UIImpactFeedbackGenerator(style: .light)
+        generator.prepare()
+        generator.impactOccurred(intensity: 0.72)
+    }
+
     private func playTearFeedback(isCompletingToday: Bool) {
+        guard preferencesStore.soundAndHapticsEnabled else {
+            return
+        }
+
         let generator = UIImpactFeedbackGenerator(style: isCompletingToday ? .medium : .light)
         generator.prepare()
         generator.impactOccurred()

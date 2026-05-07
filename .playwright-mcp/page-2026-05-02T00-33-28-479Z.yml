@@ -1,0 +1,27 @@
+- main "可撕日历会员订阅视觉稿" [ref=e2]:
+  - generic [ref=e4]:
+    - generic [ref=e6]:
+      - generic [ref=e7]: 推荐
+      - generic [ref=e8]:
+        - generic [ref=e9]: ¥49.9
+        - generic [ref=e10]: /年
+    - article [ref=e11]:
+      - heading "可撕日历会员" [level=1] [ref=e12]
+      - paragraph [ref=e13]: 开通后解锁完整日历体验，把每一天认真留下来。
+      - list [ref=e15]:
+        - listitem [ref=e16]:
+          - generic [ref=e17]: ✓
+          - generic [ref=e18]: 补撕漏掉的日子
+        - listitem [ref=e19]:
+          - generic [ref=e20]: ✓
+          - generic [ref=e21]: 完整日历、农历、节假日
+        - listitem [ref=e22]:
+          - generic [ref=e23]: ✓
+          - generic [ref=e24]: 每日一句和随机表情包
+        - listitem [ref=e25]:
+          - generic [ref=e26]: ✓
+          - generic [ref=e27]: 纪念日和提醒
+      - button "开始 15 天免费体验 »" [ref=e28]:
+        - generic [ref=e29]: 开始 15 天免费体验
+        - generic [ref=e30]: »
+      - generic [ref=e31]: 自动续费，可在系统设置中取消

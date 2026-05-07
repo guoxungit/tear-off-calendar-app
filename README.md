@@ -30,3 +30,39 @@
 - [MVP PRD](docs/prd/tear-off-calendar-mvp-prd.md)
 - [MVP 实施计划](docs/plan/tear-off-calendar-mvp-implementation-plan.md)
 - [技术基线](docs/architecture/mvp-technical-baseline.md)
+
+## 开发命令
+
+本机 `xcode-select` 可能指向 Command Line Tools，项目脚本会显式使用完整 Xcode：
+
+```sh
+Scripts/build-ios.sh
+Scripts/test-ios.sh
+```
+
+如果要让 Xcode 插件和全局命令也稳定工作，需要把系统开发目录切到完整 Xcode：
+
+```sh
+sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+```
+
+## 日历数据
+
+中国法定节假日数据来自 [holiday-cn](https://github.com/NateScarlet/holiday-cn)，当前冻结到本地 `2024...2026`，用于离线稳定渲染。
+
+黄历数据来自 [6tail/lunar-python](https://github.com/6tail/lunar-python)，当前冻结到本地 `2024...2026`，用于离线展示干支、每日宜忌、冲煞、彭祖百忌、吉神凶煞、方位、胎神、纳音、星宿和黄道黑道等信息。`6tail/lunar-python` 和节假日数据源均为 MIT License，发布前需要在 App 的关于页保留数据来源和 license attribution。
+
+更新节假日数据：
+
+```sh
+Scripts/update_holidays.py 2024 2025 2026 2027
+```
+
+更新黄历数据：
+
+```sh
+python3 -m pip install lunar_python
+Scripts/update_almanac.py 2024 2025 2026
+```
+
+如果本机 Python 证书链未配置导致 TLS 校验失败，可临时加 `--insecure`，但只建议在可信网络下使用。

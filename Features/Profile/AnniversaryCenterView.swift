@@ -17,7 +17,7 @@ struct AnniversaryCenterView: View {
     private let calendar = Calendar.appGregorian
 
     private var currentDate: Date {
-        calendar.startOfDay(for: dependencies.dateProvider.now())
+        calendar.startOfDay(for: dependencies.currentDate)
     }
 
     var body: some View {
@@ -26,7 +26,7 @@ struct AnniversaryCenterView: View {
                 AppSectionHeader(
                     "纪念日",
                     subtitle: anniversaries.isEmpty
-                        ? "还没有添加纪念日。"
+                        ? "先写下一个值得等的日子。"
                         : "先保留最重要的几件事，日历会替你持续提醒。"
                 ) {
                     AppBadge("\(anniversaries.count) 个", tone: .muted, icon: "calendar")
@@ -72,7 +72,7 @@ struct AnniversaryCenterView: View {
 
     private var emptyState: some View {
         AppSurfaceCard {
-            Text("把重要日期先收进来，今天页会自动显示最近的主倒数日。")
+            Text("把重要日期先收进来，今天页会自动显示最近的倒数日。")
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
         }
@@ -136,9 +136,6 @@ struct AnniversaryCenterView: View {
                     DatePicker("日期", selection: $editorDraft.targetDate, displayedComponents: .date)
                         .datePickerStyle(.graphical)
 
-                    Toggle("设为主倒数日", isOn: $editorDraft.isPinned)
-                        .tint(AppTheme.Colors.primary)
-
                     TextField("备注（可选）", text: $editorDraft.note, axis: .vertical)
                         .textFieldStyle(.roundedBorder)
                 }
@@ -178,7 +175,7 @@ struct AnniversaryCenterView: View {
             actionErrorMessage = nil
         } catch {
             modelContext.rollback()
-            actionErrorMessage = "删除纪念日失败: \(error.localizedDescription)"
+            actionErrorMessage = "这次没有删掉：\(error.localizedDescription)"
         }
     }
 
@@ -187,22 +184,16 @@ struct AnniversaryCenterView: View {
         let note = editorDraft.note.isEmpty ? nil : editorDraft.note
         let addedEventTitle: String?
 
-        if editorDraft.isPinned {
-            anniversaries.filter { $0.id != editingAnniversary?.id }.forEach { $0.isPinned = false }
-        }
-
         if let editingAnniversary {
             editingAnniversary.title = trimmedTitle
             editingAnniversary.targetDate = editorDraft.targetDate
             editingAnniversary.note = note
-            editingAnniversary.isPinned = editorDraft.isPinned
             addedEventTitle = nil
         } else {
             let anniversary = Anniversary(
                 title: trimmedTitle,
                 targetDate: editorDraft.targetDate,
-                note: note,
-                isPinned: editorDraft.isPinned
+                note: note
             )
             modelContext.insert(anniversary)
             addedEventTitle = anniversary.title
@@ -217,7 +208,7 @@ struct AnniversaryCenterView: View {
             isShowingEditor = false
         } catch {
             modelContext.rollback()
-            actionErrorMessage = "保存纪念日失败: \(error.localizedDescription)"
+            actionErrorMessage = "这次没有保存好：\(error.localizedDescription)"
         }
     }
 
@@ -242,7 +233,6 @@ private struct AnniversaryDraft {
     var title: String = ""
     var targetDate: Date
     var note: String = ""
-    var isPinned: Bool = false
 
     init(targetDate: Date = .now) {
         self.targetDate = targetDate
@@ -252,6 +242,5 @@ private struct AnniversaryDraft {
         self.title = anniversary.title
         self.targetDate = anniversary.targetDate
         self.note = anniversary.note ?? ""
-        self.isPinned = anniversary.isPinned
     }
 }

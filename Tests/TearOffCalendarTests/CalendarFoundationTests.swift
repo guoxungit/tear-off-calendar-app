@@ -5,6 +5,51 @@ import XCTest
 
 @MainActor
 final class CalendarFoundationTests: XCTestCase {
+    func testAppDependenciesRefreshesCurrentDateWhenProviderCrossesDay() {
+        let provider = MutableDateProvider(currentNow: fixedDate(year: 2026, month: 5, day: 4))
+        let dependencies = AppDependencies(dateProvider: provider)
+
+        XCTAssertEqual(dependencies.currentDate, fixedDate(year: 2026, month: 5, day: 4))
+
+        provider.currentNow = fixedDate(year: 2026, month: 5, day: 5)
+
+        XCTAssertTrue(dependencies.refreshCurrentDate())
+        XCTAssertEqual(dependencies.currentDate, fixedDate(year: 2026, month: 5, day: 5))
+    }
+
+    func testAppDependenciesKeepsCurrentDateStableWithinSameDay() {
+        let provider = MutableDateProvider(currentNow: fixedDate(year: 2026, month: 5, day: 4))
+        let dependencies = AppDependencies(dateProvider: provider)
+
+        provider.currentNow = Calendar.appGregorian.date(
+            bySettingHour: 23,
+            minute: 30,
+            second: 0,
+            of: fixedDate(year: 2026, month: 5, day: 4)
+        ) ?? fixedDate(year: 2026, month: 5, day: 4)
+
+        XCTAssertFalse(dependencies.refreshCurrentDate())
+        XCTAssertEqual(dependencies.currentDate, fixedDate(year: 2026, month: 5, day: 4))
+    }
+
+    func testModelContainerFactoryCreatesApplicationSupportDirectory() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tear-off-calendar-\(UUID().uuidString)", isDirectory: true)
+        let supportDirectory = root.appendingPathComponent("Application Support", isDirectory: true)
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: supportDirectory.path))
+
+        try AppModelContainerFactory.ensureApplicationSupportDirectoryExists(
+            applicationSupportDirectory: supportDirectory
+        )
+
+        var isDirectory: ObjCBool = false
+        XCTAssertTrue(FileManager.default.fileExists(atPath: supportDirectory.path, isDirectory: &isDirectory))
+        XCTAssertTrue(isDirectory.boolValue)
+
+        try? FileManager.default.removeItem(at: root)
+    }
+
     func testBootstrapSeedsDefaultBooksAndState() throws {
         let container = try makeInMemoryContainer()
         let context = container.mainContext
@@ -100,6 +145,34 @@ final class CalendarFoundationTests: XCTestCase {
         )
     }
 
+    func testCompletedTearRangeDoesNotMarkDatesBeforeTrackingStart() {
+        let service = CalendarStateQueryService(calendar: .appGregorian)
+        let trackingStartDate = fixedDate(year: 2026, month: 5, day: 2)
+        let lastTearOffDate = fixedDate(year: 2026, month: 5, day: 2)
+
+        XCTAssertFalse(
+            service.isDateInCompletedTearRange(
+                fixedDate(year: 2026, month: 5, day: 1),
+                trackingStartDate: trackingStartDate,
+                lastTearOffDate: lastTearOffDate
+            )
+        )
+        XCTAssertFalse(
+            service.isDateInCompletedTearRange(
+                fixedDate(year: 2026, month: 4, day: 30),
+                trackingStartDate: trackingStartDate,
+                lastTearOffDate: lastTearOffDate
+            )
+        )
+        XCTAssertTrue(
+            service.isDateInCompletedTearRange(
+                trackingStartDate,
+                trackingStartDate: trackingStartDate,
+                lastTearOffDate: lastTearOffDate
+            )
+        )
+    }
+
     private func makeInMemoryContainer() throws -> ModelContainer {
         let schema = Schema([
             CalendarBook.self,
@@ -134,4 +207,16 @@ final class CalendarFoundationTests: XCTestCase {
 
 private enum TestFailure: Error {
     case missingState
+}
+
+private final class MutableDateProvider: DateProviding {
+    var currentNow: Date
+
+    init(currentNow: Date) {
+        self.currentNow = currentNow
+    }
+
+    func now() -> Date {
+        currentNow
+    }
 }

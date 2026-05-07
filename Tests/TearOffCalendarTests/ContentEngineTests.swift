@@ -29,6 +29,20 @@ final class ContentEngineTests: XCTestCase {
         XCTAssertFalse(content.almanac.avoid.isEmpty)
     }
 
+    func testDayContentUsesGeneratedRealAlmanacData() {
+        let service = DayContentService(calendar: calendar)
+        let content = service.makeContent(for: fixedDate(year: 2026, month: 4, day: 24))
+
+        XCTAssertEqual(content.almanac.good, "祭祀 修饰垣墙 馀事勿取")
+        XCTAssertEqual(content.almanac.avoid, "开光 修造 动土 破土")
+        XCTAssertEqual(content.almanac.yearGanZhi, "丙午")
+        XCTAssertEqual(content.almanac.monthGanZhi, "壬辰")
+        XCTAssertEqual(content.almanac.dayGanZhi, "戊辰")
+        XCTAssertEqual(content.almanac.conflict, "(壬戌)狗")
+        XCTAssertEqual(content.almanac.sha, "南")
+        XCTAssertEqual(content.almanac.heavenlyOfficerType, "黄道")
+    }
+
     func testDayContentProvidesSolarTermWhenDateMatchesTermSeed() {
         let service = DayContentService(calendar: calendar)
         let content = service.makeContent(for: fixedDate(year: 2026, month: 4, day: 20))
@@ -58,6 +72,37 @@ final class ContentEngineTests: XCTestCase {
         XCTAssertFalse(first.text.isEmpty)
     }
 
+    func testDayContentUsesPublicDomainQuoteDataset() {
+        let provider = DailyQuoteDataProvider()
+
+        XCTAssertEqual(provider.quoteCount, 10_000)
+        XCTAssertEqual(provider.quote(forDayKey: "2024-01-01"), provider.quote(forDayKey: "2024-01-01"))
+        XCTAssertFalse(provider.quote(forDayKey: "2026-04-24")?.text.isEmpty ?? true)
+    }
+
+    func testDailyQuoteDatasetDoesNotExposeReminderSuffixes() {
+        let quotes = loadDailyQuoteDatasetForTest()
+
+        XCTAssertEqual(quotes.count, 10_000)
+        for quote in quotes {
+            XCTAssertFalse(
+                quote.range(of: #"（第\d+次提醒）"#, options: .regularExpression) != nil,
+                "Quote still contains reminder suffix: \(quote)"
+            )
+        }
+    }
+
+    func testDayContentProvidesStableCompletionEmoji() {
+        let service = DayContentService(calendar: calendar)
+        let date = fixedDate(year: 2026, month: 4, day: 24)
+
+        let first = service.makeContent(for: date).completionEmoji
+        let second = service.makeContent(for: date).completionEmoji
+
+        XCTAssertEqual(first, second)
+        XCTAssertFalse(first.isEmpty)
+    }
+
     func testDayContentFormatsRealLunarTextAndShortLabel() {
         let service = DayContentService(calendar: calendar)
         let content = service.makeContent(for: fixedDate(year: 2026, month: 4, day: 24))
@@ -74,6 +119,39 @@ final class ContentEngineTests: XCTestCase {
         XCTAssertEqual(content.holiday?.name, "元旦")
         XCTAssertEqual(content.holiday?.isOffDay, false)
         XCTAssertEqual(content.specialMoment.title, "元旦")
+    }
+
+    func testHolidayDataProviderDocumentsCoveredYears() {
+        let provider = HolidayDataProvider()
+
+        XCTAssertTrue(provider.hasStaticData(forYear: 2024))
+        XCTAssertTrue(provider.hasStaticData(forYear: 2026))
+        XCTAssertFalse(provider.hasStaticData(forYear: 2027))
+    }
+
+    func testHolidayDataProviderFindsNextOffDayAndSkipsMakeUpWorkday() {
+        let provider = HolidayDataProvider()
+        let holiday = provider.nextOffDay(on: fixedDate(year: 2026, month: 5, day: 6), calendar: calendar)
+
+        XCTAssertEqual(holiday?.dayKey, "2026-06-19")
+        XCTAssertEqual(holiday?.info.name, "端午节")
+        XCTAssertEqual(holiday?.info.isOffDay, true)
+    }
+
+    func testHolidayDataProviderReturnsTodayWhenTodayIsOffDay() {
+        let provider = HolidayDataProvider()
+        let holiday = provider.nextOffDay(on: fixedDate(year: 2026, month: 10, day: 1), calendar: calendar)
+
+        XCTAssertEqual(holiday?.dayKey, "2026-10-01")
+        XCTAssertEqual(holiday?.info.name, "国庆节")
+    }
+
+    func testAlmanacDataProviderDocumentsCoveredYears() {
+        let provider = AlmanacDataProvider()
+
+        XCTAssertTrue(provider.hasStaticData(forYear: 2024))
+        XCTAssertTrue(provider.hasStaticData(forYear: 2026))
+        XCTAssertFalse(provider.hasStaticData(forYear: 2027))
     }
 
     func testFeaturedAnniversaryPrefersPinnedUpcomingDate() {
@@ -117,6 +195,60 @@ final class ContentEngineTests: XCTestCase {
         XCTAssertNil(featured)
     }
 
+    func testHolidaySuggestionAppearsForEmptyAnniversaryList() {
+        let service = HolidaySuggestionService(calendar: calendar)
+        let suggestion = service.makeSuggestion(
+            upcomingHoliday: upcomingHoliday(dayKey: "2026-06-19", name: "端午节"),
+            anniversaries: [],
+            currentDate: fixedDate(year: 2026, month: 5, day: 6),
+            acceptedDayKey: nil,
+            dismissedDayKey: nil
+        )
+
+        XCTAssertEqual(suggestion?.title, "端午节")
+        XCTAssertEqual(suggestion?.dayKey, "2026-06-19")
+        XCTAssertEqual(suggestion?.daysUntil, 44)
+    }
+
+    func testHolidaySuggestionHidesAfterUserAcceptedOrDismissedSameHoliday() {
+        let service = HolidaySuggestionService(calendar: calendar)
+        let holiday = upcomingHoliday(dayKey: "2026-06-19", name: "端午节")
+        let currentDate = fixedDate(year: 2026, month: 5, day: 6)
+
+        let accepted = service.makeSuggestion(
+            upcomingHoliday: holiday,
+            anniversaries: [],
+            currentDate: currentDate,
+            acceptedDayKey: "2026-06-19",
+            dismissedDayKey: nil
+        )
+        let dismissed = service.makeSuggestion(
+            upcomingHoliday: holiday,
+            anniversaries: [],
+            currentDate: currentDate,
+            acceptedDayKey: nil,
+            dismissedDayKey: "2026-06-19"
+        )
+
+        XCTAssertNil(accepted)
+        XCTAssertNil(dismissed)
+    }
+
+    func testHolidaySuggestionHidesWhenUserAlreadyHasAnniversary() {
+        let service = HolidaySuggestionService(calendar: calendar)
+        let suggestion = service.makeSuggestion(
+            upcomingHoliday: upcomingHoliday(dayKey: "2026-06-19", name: "端午节"),
+            anniversaries: [
+                Anniversary(title: "生日", targetDate: fixedDate(year: 2026, month: 8, day: 10))
+            ],
+            currentDate: fixedDate(year: 2026, month: 5, day: 6),
+            acceptedDayKey: nil,
+            dismissedDayKey: nil
+        )
+
+        XCTAssertNil(suggestion)
+    }
+
     private func fixedDate(year: Int, month: Int, day: Int) -> Date {
         var components = DateComponents()
         components.calendar = calendar
@@ -126,5 +258,31 @@ final class ContentEngineTests: XCTestCase {
         components.day = day
         components.hour = 12
         return components.date.map { calendar.startOfDay(for: $0) } ?? .distantPast
+    }
+
+    private func upcomingHoliday(dayKey: String, name: String) -> UpcomingHoliday {
+        UpcomingHoliday(
+            date: CalendarDay.date(forDayKey: dayKey, calendar: calendar) ?? .distantPast,
+            dayKey: dayKey,
+            info: DayHolidayInfo(name: name, isOffDay: true)
+        )
+    }
+
+    private func loadDailyQuoteDatasetForTest() -> [String] {
+        let bundles = [Bundle.main] + Bundle.allBundles + Bundle.allFrameworks
+        guard let url = bundles.lazy.compactMap({ bundle in
+            bundle.url(forResource: "daily-quotes-public-domain", withExtension: "json")
+        }).first else {
+            XCTFail("Missing daily quote dataset resource")
+            return []
+        }
+
+        do {
+            let data = try Data(contentsOf: url)
+            return try JSONDecoder().decode([String].self, from: data)
+        } catch {
+            XCTFail("Failed to load daily quote dataset: \(error.localizedDescription)")
+            return []
+        }
     }
 }
