@@ -35,6 +35,10 @@ final class AppRouter: ObservableObject {
     func showAppIconCenter() {
         presentedSheet = .appIconCenter
     }
+
+    func showTextAssistant() {
+        presentedSheet = .textAssistant
+    }
 }
 
 enum AppTab: Hashable {
@@ -52,6 +56,7 @@ enum AppSheetDestination: Identifiable, Equatable {
     case redeemCode(String)
     case themeCenter
     case appIconCenter
+    case textAssistant
 
     var id: String {
         switch self {
@@ -71,6 +76,8 @@ enum AppSheetDestination: Identifiable, Equatable {
             return "theme-center"
         case .appIconCenter:
             return "app-icon-center"
+        case .textAssistant:
+            return "text-assistant"
         }
     }
 }

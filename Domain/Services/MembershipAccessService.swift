@@ -10,6 +10,7 @@ enum FeatureGate: Equatable {
     case historyBrowse
     case appearanceTheme
     case appIcon
+    case textAssistant
 }
 
 struct MembershipAccessSnapshot: Equatable {
@@ -69,6 +70,10 @@ struct MembershipAccessService {
         hasFullAccess(snapshot: snapshot)
     }
 
+    func canUseTextAssistant(snapshot: MembershipAccessSnapshot) -> Bool {
+        hasFullAccess(snapshot: snapshot)
+    }
+
     func canUseEnhancedDateContent(snapshot: MembershipAccessSnapshot) -> Bool {
         hasFullAccess(snapshot: snapshot) || isTrialActive(snapshot: snapshot)
     }
@@ -89,6 +94,8 @@ struct MembershipAccessService {
             return canUseAnniversary(snapshot: snapshot) == false
         case .reminder:
             return canUseReminder(snapshot: snapshot) == false
+        case .textAssistant:
+            return canUseTextAssistant(snapshot: snapshot) == false
         case .enhancedDateContent, .historyBrowse, .appearanceTheme, .appIcon:
             return hasFullAccess(snapshot: snapshot) == false
         }

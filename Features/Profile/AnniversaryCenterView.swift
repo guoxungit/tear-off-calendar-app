@@ -12,6 +12,7 @@ struct AnniversaryCenterView: View {
     @State private var editorDraft = AnniversaryDraft()
     @State private var editingAnniversary: Anniversary?
     @State private var isShowingEditor = false
+    @State private var isShowingTextAssistant = false
     @State private var actionErrorMessage: String?
 
     private let calendar = Calendar.appGregorian
@@ -48,7 +49,17 @@ struct AnniversaryCenterView: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItemGroup(placement: .topBarLeading) {
+                    Button {
+                        isShowingTextAssistant = true
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "face.smiling")
+                            Text("助手")
+                        }
+                    }
+                    .font(.subheadline.weight(.semibold))
+
                     Button("新增") {
                         editorDraft = AnniversaryDraft(targetDate: dependencies.dateProvider.now())
                         editingAnniversary = nil
@@ -66,6 +77,9 @@ struct AnniversaryCenterView: View {
             }
             .sheet(isPresented: $isShowingEditor) {
                 anniversaryEditorSheet
+            }
+            .sheet(isPresented: $isShowingTextAssistant) {
+                TextAssistantSheet()
             }
         }
     }

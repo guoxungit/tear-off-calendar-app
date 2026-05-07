@@ -77,6 +77,8 @@ final class MembershipAccessServiceTests: XCTestCase {
 
         XCTAssertFalse(service.canUseCatchUpTear(snapshot: snapshot))
         XCTAssertFalse(service.canUseAnniversary(snapshot: snapshot))
+        XCTAssertFalse(service.canUseTextAssistant(snapshot: snapshot))
+        XCTAssertTrue(service.shouldShowPaywall(for: .textAssistant, snapshot: snapshot))
         XCTAssertTrue(service.canUseEnhancedDateContent(snapshot: snapshot))
     }
 
