@@ -724,7 +724,7 @@ struct TodayRootView: View {
     }
 
     private var completedStateCard: some View {
-        ZStack(alignment: .topLeading) {
+        ZStack {
             RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous)
                 .fill(
                     LinearGradient(
@@ -738,72 +738,62 @@ struct TodayRootView: View {
                     )
                 )
 
-            RoundedRectangle(cornerRadius: 42, style: .continuous)
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            Color(red: 0.89, green: 0.96, blue: 0.91).opacity(0.78),
-                            Color(red: 0.98, green: 0.92, blue: 0.78).opacity(0.42),
-                            .clear
-                        ],
-                        center: .center,
-                        startRadius: 12,
-                        endRadius: 172
-                    )
-                )
+            VStack(spacing: 14) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 40, style: .continuous)
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    Color(red: 0.89, green: 0.96, blue: 0.91).opacity(0.78),
+                                    Color(red: 0.98, green: 0.92, blue: 0.78).opacity(0.42),
+                                    .clear
+                                ],
+                                center: .center,
+                                startRadius: 12,
+                                endRadius: 160
+                            )
+                        )
+                        .accessibilityHidden(true)
+
+                    Image("CompletionBotanical")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 330, height: 220)
+                        .shadow(color: AppTheme.Colors.shadow.opacity(0.10), radius: 18, x: 0, y: 14)
+                        .accessibilityHidden(true)
+
+                    completionSparkle
+                        .offset(x: -150, y: -62)
+
+                    completionSparkle
+                        .offset(x: 132, y: 12)
+                }
                 .frame(maxWidth: .infinity)
-                .frame(height: 236)
-                .padding(.horizontal, 26)
-                .offset(y: 38)
-                .accessibilityHidden(true)
+                .frame(height: 228)
+                .padding(.top, 22)
 
-            Image("CompletionBotanical")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 336, height: 238)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .offset(y: 44)
-                .shadow(color: AppTheme.Colors.shadow.opacity(0.12), radius: 22, x: 0, y: 18)
-                .accessibilityHidden(true)
+                completionQuotePanel
 
-            VStack(alignment: .leading, spacing: 5) {
-                Text("今日一句")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(AppTheme.Colors.textTertiary)
-
-                Text("“\(dayContent.quote.text)”")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(AppTheme.Colors.textSecondary)
-                    .lineSpacing(3)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.white.opacity(0.62), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(.white.opacity(0.54), lineWidth: 1)
+                Button {
+                    router.selectedTab = .calendar
+                } label: {
+                    Text("查看日历")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 58)
+                        .background(
+                            AppTheme.Colors.primary,
+                            in: RoundedRectangle(cornerRadius: AppTheme.Metrics.buttonRadius, style: .continuous)
+                        )
+                        .shadow(color: AppTheme.Colors.primary.opacity(0.18), radius: 24, x: 0, y: 14)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 2)
             }
             .padding(.horizontal, 28)
-            .offset(y: 262)
-
-            Button {
-                router.selectedTab = .calendar
-            } label: {
-                Text("查看日历")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 58)
-                    .background(AppTheme.Colors.primary, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.buttonRadius, style: .continuous))
-                    .shadow(color: AppTheme.Colors.primary.opacity(0.18), radius: 24, x: 0, y: 14)
-            }
-            .buttonStyle(.plain)
-            .padding(.horizontal, 28)
-            .frame(maxHeight: .infinity, alignment: .bottom)
-            .padding(.bottom, 26)
+            .padding(.bottom, 24)
+            .frame(maxHeight: .infinity, alignment: .top)
         }
         .frame(maxWidth: .infinity)
         .frame(height: 452)
@@ -813,6 +803,63 @@ struct TodayRootView: View {
                 .stroke(AppTheme.Colors.borderSoft, lineWidth: 1)
         )
         .shadow(color: AppTheme.Colors.shadow.opacity(0.95), radius: 32, x: 0, y: 12)
+    }
+
+    private var completionSparkle: some View {
+        Image(systemName: "sparkle")
+            .font(.system(size: 13, weight: .bold))
+            .foregroundStyle(Color(red: 0.92, green: 0.67, blue: 0.10))
+            .accessibilityHidden(true)
+    }
+
+    private var completionQuotePanel: some View {
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 1.0, green: 0.99, blue: 0.96).opacity(0.94),
+                            Color(red: 1.0, green: 0.95, blue: 0.84).opacity(0.76)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .stroke(Color(red: 0.90, green: 0.78, blue: 0.55).opacity(0.52), lineWidth: 1)
+                }
+
+            Text("“")
+                .font(.system(size: 28, weight: .bold))
+                .foregroundStyle(Color(red: 0.93, green: 0.67, blue: 0.11))
+                .offset(x: 14, y: 11)
+
+            Text("”")
+                .font(.system(size: 28, weight: .bold))
+                .foregroundStyle(Color(red: 0.93, green: 0.67, blue: 0.11))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .padding(.trailing, 18)
+                .padding(.bottom, 8)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("今日一句")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(AppTheme.Colors.textTertiary)
+
+                Text(dayContent.quote.text)
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(AppTheme.Colors.textSecondary)
+                    .lineSpacing(2)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.9)
+            }
+            .padding(.leading, 40)
+            .padding(.trailing, 28)
+            .padding(.vertical, 14)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 82)
     }
 
     private var completedRewardContent: some View {
