@@ -18,41 +18,37 @@ struct TextAssistantSheet: View {
 
     private let parser = TextAssistantIntentParser()
     private let executor = TextAssistantExecutor()
+    private let contentMaxWidth: CGFloat = 370
 
     var body: some View {
         NavigationStack {
-            AppScaffold {
-                VStack(alignment: .leading, spacing: 16) {
-                    headerCard
+            ZStack {
+                assistantBackground
 
-                    if canUseTextAssistant {
-                        inputCard
-
-                        if let result {
-                            resultCard(result)
-                        }
-
-                        if let parsedCommand {
-                            parsedCommandCard(parsedCommand)
-                        }
-
-                        if let errorMessage {
-                            errorCard(errorMessage)
-                        }
-
-                        sampleCommands
-                    } else {
-                        lockedCard
-                    }
+                ScrollView {
+                    assistantContent
                 }
+                .scrollIndicators(.hidden)
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("关闭") {
+                    Button {
                         dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(AppTheme.Colors.textPrimary)
+                            .frame(width: 40, height: 40)
+                            .background(.white.opacity(0.82), in: Circle())
+                            .overlay(
+                                Circle()
+                                    .stroke(.white.opacity(0.9), lineWidth: 1)
+                            )
+                            .shadow(color: .black.opacity(0.08), radius: 18, y: 10)
                     }
-                    .font(AppTheme.Typography.bodyMedium)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("关闭")
                 }
             }
         }
@@ -62,6 +58,64 @@ struct TextAssistantSheet: View {
         .onAppear {
             isInputFocused = canUseTextAssistant
         }
+    }
+
+    private var assistantContent: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            headerCard
+
+            if canUseTextAssistant {
+                VStack(alignment: .leading, spacing: 16) {
+                    inputCard
+
+                    if let result {
+                        resultCard(result)
+                    }
+
+                    if let parsedCommand {
+                        parsedCommandCard(parsedCommand)
+                    }
+
+                    if let errorMessage {
+                        errorCard(errorMessage)
+                    }
+
+                    sampleCommands
+                }
+            } else {
+                lockedCard
+            }
+        }
+        .frame(maxWidth: contentMaxWidth)
+        .padding(.horizontal, 38)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 0)
+        .padding(.bottom, 38)
+    }
+
+    private var assistantBackground: some View {
+        ZStack(alignment: .top) {
+            Color(red: 0.972, green: 0.966, blue: 0.944)
+
+            Image("TextAssistantBackground")
+                .resizable()
+                .scaledToFill()
+                .frame(height: 430)
+                .clipped()
+                .opacity(0.92)
+
+            LinearGradient(
+                colors: [
+                    .white.opacity(0.42),
+                    .white.opacity(0.08),
+                    Color(red: 0.972, green: 0.966, blue: 0.944).opacity(0.95)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: 520)
+        }
+        .ignoresSafeArea()
     }
 
     private var membershipSnapshot: MembershipAccessSnapshot {
@@ -76,160 +130,173 @@ struct TextAssistantSheet: View {
     }
 
     private var headerCard: some View {
-        AppSurfaceCard(background: AppTheme.Colors.surface, padding: 18, shadowOpacity: 0.5, shadowRadius: 18, shadowYOffset: 8) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    AppBadge("文字助手", tone: .info, icon: "sparkles")
-                    Spacer()
-                    AppBadge("本地解析", tone: .muted)
-                }
+        ZStack {
+            Ellipse()
+                .stroke(.white.opacity(0.62), lineWidth: 1)
+                .frame(width: 268, height: 86)
+                .rotationEffect(.degrees(-10))
+                .offset(y: 48)
 
-                Text("小日历助手")
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(AppTheme.Colors.textPrimary)
-
-                Text("输入一句中文，我会在本地帮你添加纪念日、删除纪念日、查询星期或节假日。")
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(AppTheme.Colors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text("小日历助手")
+                .font(.system(size: 32, weight: .semibold))
+                .tracking(0.4)
+                .foregroundStyle(AppTheme.Colors.textPrimary)
         }
+        .frame(maxWidth: .infinity)
+        .frame(height: 170)
     }
 
     private var lockedCard: some View {
-        AppSurfaceCard(background: AppTheme.Colors.surface, padding: 18, shadowOpacity: 0.45, shadowRadius: 16, shadowYOffset: 8) {
-            VStack(alignment: .leading, spacing: 14) {
-                AppBadge("会员功能", tone: .warning, icon: "lock.fill")
+        VStack(alignment: .leading, spacing: 14) {
+            AppBadge("会员功能", tone: .warning, icon: "lock.fill")
 
-                Text("开通会员后使用小日历助手")
-                    .font(AppTheme.Typography.cardTitle)
-                    .foregroundStyle(AppTheme.Colors.textPrimary)
+            Text("开通会员后使用小日历助手")
+                .font(AppTheme.Typography.cardTitle)
+                .foregroundStyle(AppTheme.Colors.textPrimary)
 
-                Text("助手会在本地帮你添加、查询和删除纪念日，也能识别节假日倒数日。")
+            Text("助手会在本地帮你添加、查询和删除纪念日，也能识别节假日倒数日。")
+                .font(AppTheme.Typography.bodyMedium)
+                .foregroundStyle(AppTheme.Colors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button {
+                router.showMembershipPaywall(source: "text_assistant_locked")
+            } label: {
+                Text("开通会员")
                     .font(AppTheme.Typography.bodyMedium)
-                    .foregroundStyle(AppTheme.Colors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Button {
-                    router.showMembershipPaywall(source: "text_assistant_locked")
-                } label: {
-                    Text("开通会员")
-                        .font(AppTheme.Typography.bodyMedium)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 48)
-                        .background(AppTheme.Colors.primary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                }
-                .buttonStyle(.plain)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 50)
+                    .background(AppTheme.Colors.primary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
+            .buttonStyle(.plain)
         }
+        .padding(20)
+        .background(assistantGlass(cornerRadius: 30))
     }
 
     private var inputCard: some View {
-        AppSurfaceCard(background: AppTheme.Colors.surface, padding: 14, shadowOpacity: 0.35, shadowRadius: 14, shadowYOffset: 6) {
-            VStack(alignment: .leading, spacing: 12) {
-                TextField("例如：帮我添加 6月27日 结婚纪念日", text: $commandText)
-                    .font(AppTheme.Typography.body)
-                    .foregroundStyle(AppTheme.Colors.textPrimary)
-                    .lineLimit(1)
-                    .focused($isInputFocused)
-                    .submitLabel(.send)
-                    .onSubmit(sendCommand)
+        VStack(alignment: .leading, spacing: 10) {
+            TextField("输入想问或想做的事...", text: $commandText)
+                .font(.system(size: 16, weight: .regular))
+                .foregroundStyle(AppTheme.Colors.textPrimary)
+                .lineLimit(1)
+                .focused($isInputFocused)
+                .submitLabel(.send)
+                .onSubmit(sendCommand)
 
-                HStack(spacing: 10) {
-                    Button("清空") {
-                        reset()
-                    }
-                    .font(AppTheme.Typography.label)
-                    .foregroundStyle(AppTheme.Colors.textSecondary)
-                    .frame(height: 38)
-                    .padding(.horizontal, 14)
-                    .background(AppTheme.Colors.surfaceSoft, in: Capsule())
-                    .buttonStyle(.plain)
-
-                    Spacer()
-
-                    Button {
-                        sendCommand()
-                    } label: {
-                        Text("发送")
-                            .font(AppTheme.Typography.bodyMedium)
-                            .foregroundStyle(.white)
-                            .frame(height: 42)
-                            .padding(.horizontal, 24)
-                            .background(
-                                AppTheme.Colors.primary,
-                                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            )
-                    }
-                    .disabled(commandText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    .opacity(commandText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.45 : 1)
-                    .buttonStyle(.plain)
+            HStack(spacing: 10) {
+                Button("清空") {
+                    reset()
                 }
+                .font(AppTheme.Typography.label)
+                .foregroundStyle(AppTheme.Colors.textSecondary)
+                .frame(height: 30)
+                .padding(.horizontal, 14)
+                .background(.white.opacity(0.58), in: Capsule())
+                .buttonStyle(.plain)
+
+                Spacer()
+
+                Button {
+                    sendCommand()
+                } label: {
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 40, height: 40)
+                        .background(
+                            LinearGradient(
+                                colors: [
+                                    AppTheme.Colors.primary.opacity(0.64),
+                                    AppTheme.Colors.primary
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            in: Circle()
+                        )
+                        .shadow(color: AppTheme.Colors.primary.opacity(0.22), radius: 16, y: 8)
+                }
+                .disabled(commandText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .opacity(commandText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.45 : 1)
+                .buttonStyle(.plain)
+                .accessibilityLabel("发送")
             }
         }
+        .padding(.horizontal, 22)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(assistantGlass(cornerRadius: 22))
     }
 
     private func parsedCommandCard(_ command: ParsedTextAssistantCommand) -> some View {
-        AppSurfaceCard(background: AppTheme.Colors.surfaceSoft, padding: 16, shadowOpacity: 0.18, shadowRadius: 10, shadowYOffset: 4) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("已识别")
-                    .font(AppTheme.Typography.sectionTitle)
-                    .foregroundStyle(AppTheme.Colors.textTertiary)
+        VStack(alignment: .leading, spacing: 12) {
+            Text("已识别")
+                .font(AppTheme.Typography.sectionTitle)
+                .foregroundStyle(AppTheme.Colors.textTertiary)
 
-                HStack(spacing: 8) {
-                    AppBadge(command.kind.displayName, tone: .brand)
+            HStack(spacing: 8) {
+                AppBadge(command.kind.displayName, tone: .brand)
 
-                    if command.requiresConfirmation {
-                        AppBadge("需要确认", tone: .warning)
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 6) {
-                    if let title = command.title {
-                        assistantInfoRow(title: "名称", value: title)
-                    }
-
-                    if let date = command.date {
-                        assistantInfoRow(title: "日期", value: AppDateFormatting.yearMonthDay.string(from: date))
-                    }
+                if command.requiresConfirmation {
+                    AppBadge("需要确认", tone: .warning)
                 }
             }
+
+            VStack(alignment: .leading, spacing: 8) {
+                if let title = command.title {
+                    assistantInfoRow(title: "名称", value: title)
+                }
+
+                if let date = command.date {
+                    assistantInfoRow(title: "日期", value: AppDateFormatting.yearMonthDay.string(from: date))
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.white.opacity(0.58), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(assistantGlass(cornerRadius: 30))
     }
 
     private func resultCard(_ result: TextAssistantExecutionResult) -> some View {
-        AppSurfaceCard(background: AppTheme.Colors.surface, padding: 18, shadowOpacity: 0.45, shadowRadius: 16, shadowYOffset: 8) {
-            VStack(alignment: .leading, spacing: 14) {
-                switch result {
-                case let .message(title, message):
-                    resultHeader(title: title, icon: "checkmark.circle.fill", tone: .success)
-                    Text(message)
-                        .font(AppTheme.Typography.bodyMedium)
-                        .foregroundStyle(AppTheme.Colors.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 14) {
+            switch result {
+            case let .message(title, message):
+                resultHeader(title: title, icon: "checkmark.circle.fill", tone: .success)
+                Text(message)
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundStyle(AppTheme.Colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                case let .needsConfirmation(title, message, action):
-                    resultHeader(title: title, icon: "questionmark.circle.fill", tone: .warning)
-                    Text(message)
-                        .font(AppTheme.Typography.bodyMedium)
-                        .foregroundStyle(AppTheme.Colors.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+            case let .needsConfirmation(title, message, action):
+                resultHeader(title: title, icon: "questionmark.circle.fill", tone: .warning)
+                Text(message)
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundStyle(AppTheme.Colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                    confirmationContent(for: action)
-                }
+                confirmationContent(for: action)
             }
         }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(assistantGlass(cornerRadius: 30))
     }
 
     private func resultHeader(title: String, icon: String, tone: AppBadge.Tone) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             Image(systemName: icon)
                 .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(tone.foreground)
+
             Text(title)
-                .font(AppTheme.Typography.cardTitle)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(AppTheme.Colors.textPrimary)
         }
-        .foregroundStyle(tone.foreground)
     }
 
     @ViewBuilder
@@ -241,20 +308,20 @@ struct TextAssistantSheet: View {
                     pendingAction = nil
                     result = nil
                 }
-                .font(AppTheme.Typography.bodyMedium)
+                .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(AppTheme.Colors.textSecondary)
                 .frame(maxWidth: .infinity)
-                .frame(height: 46)
-                .background(AppTheme.Colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .frame(height: 40)
+                .background(.white.opacity(0.62), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .buttonStyle(.plain)
 
                 Button("确认") {
                     confirm(action)
                 }
-                .font(AppTheme.Typography.bodyMedium)
+                .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
-                .frame(height: 46)
+                .frame(height: 40)
                 .background(AppTheme.Colors.primary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .buttonStyle(.plain)
             }
@@ -282,7 +349,7 @@ struct TextAssistantSheet: View {
                                 .foregroundStyle(AppTheme.Colors.danger)
                         }
                         .padding(12)
-                        .background(AppTheme.Colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(.white.opacity(0.62), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
@@ -291,40 +358,56 @@ struct TextAssistantSheet: View {
     }
 
     private func errorCard(_ message: String) -> some View {
-        AppSurfaceCard(background: AppTheme.Colors.surface, padding: 14, shadowOpacity: 0.25, shadowRadius: 10, shadowYOffset: 4) {
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(AppTheme.Colors.danger)
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(AppTheme.Colors.danger)
 
-                Text(message)
-                    .font(AppTheme.Typography.bodyMedium)
-                    .foregroundStyle(AppTheme.Colors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text(message)
+                .font(AppTheme.Typography.bodyMedium)
+                .foregroundStyle(AppTheme.Colors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(16)
+        .background(assistantGlass(cornerRadius: 22))
     }
 
     private var sampleCommands: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("可以这样说")
+        VStack(alignment: .leading, spacing: 12) {
+            Text("更多示例")
                 .font(AppTheme.Typography.sectionTitle)
                 .foregroundStyle(AppTheme.Colors.textTertiary)
 
-            FlowLayout(spacing: 8, rowSpacing: 8) {
+            FlowLayout(spacing: 10, rowSpacing: 10) {
                 ForEach(sampleTexts, id: \.self) { sample in
                     Button(sample) {
                         sendCommand(sample)
                     }
                     .font(AppTheme.Typography.label)
                     .foregroundStyle(AppTheme.Colors.textSecondary)
-                    .padding(.horizontal, 12)
-                    .frame(height: 30)
-                    .background(AppTheme.Colors.surface, in: Capsule())
+                    .padding(.horizontal, 14)
+                    .frame(height: 32)
+                    .background(.white.opacity(0.76), in: Capsule())
+                    .overlay(
+                        Capsule()
+                            .stroke(.white.opacity(0.9), lineWidth: 1)
+                    )
+                    .shadow(color: .black.opacity(0.03), radius: 8, y: 4)
                     .buttonStyle(.plain)
                 }
             }
         }
+    }
+
+    private func assistantGlass(cornerRadius: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            .fill(.white.opacity(0.86))
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .stroke(.white.opacity(0.95), lineWidth: 1)
+            )
+            .shadow(color: .black.opacity(0.05), radius: 24, y: 14)
     }
 
     private func assistantInfoRow(title: String, value: String) -> some View {
