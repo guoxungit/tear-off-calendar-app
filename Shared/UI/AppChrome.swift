@@ -176,6 +176,9 @@ struct AppPill: View {
 }
 
 struct AppBottomTabBar: View {
+    @EnvironmentObject private var dependencies: AppDependencies
+    @EnvironmentObject private var preferencesStore: AppPreferencesStore
+    @EnvironmentObject private var router: AppRouter
     @Binding var selectedTab: AppTab
     @Namespace private var liquidGlassNamespace
 
@@ -187,11 +190,13 @@ struct AppBottomTabBar: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            ForEach(items, id: \.0) { item in
-                tabItem(item)
-            }
+            tabItem(items[0])
+            tabItem(items[1])
+            assistantItem
+            tabItem(items[2])
         }
         .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity)
         .frame(height: AppTheme.Metrics.bottomNavHeight)
         .background(
             ZStack {
@@ -215,8 +220,65 @@ struct AppBottomTabBar: View {
         .padding(.bottom, 10)
     }
 
+    private var assistantItem: some View {
+        let isSelected = router.presentedSheet == .textAssistant
+
+        return Button {
+            withAnimation(.easeOut(duration: 0.22)) {
+                if canUseTextAssistant {
+                    router.showTextAssistant()
+                } else {
+                    router.showMembershipPaywall(source: "bottom_text_assistant")
+                }
+            }
+        } label: {
+            VStack(spacing: 4) {
+                ZStack {
+                    if isSelected {
+                        Capsule(style: .continuous)
+                            .fill(AppTheme.Colors.surfaceSoft)
+                            .overlay(
+                                Capsule(style: .continuous)
+                                    .stroke(AppTheme.Colors.borderSoft, lineWidth: 0.8)
+                            )
+                            .matchedGeometryEffect(id: "liquid-glass-highlight", in: liquidGlassNamespace)
+                    }
+
+                    Image("CatTabIcon")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: isSelected ? 21 : 20, height: isSelected ? 21 : 20)
+                        .scaleEffect(isSelected ? 1.03 : 1)
+                }
+                .frame(width: 56, height: 28)
+
+                Text("助手")
+                    .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
+                    .scaleEffect(isSelected ? 1.02 : 1)
+            }
+            .foregroundStyle(isSelected ? AppTheme.Colors.textPrimary : AppTheme.Colors.textTertiary)
+            .frame(maxWidth: .infinity)
+            .frame(height: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("打开小日历助手")
+    }
+
+    private var membershipSnapshot: MembershipAccessSnapshot {
+        preferencesStore.currentMembershipSnapshot(
+            now: dependencies.currentDate,
+            accessService: dependencies.membershipAccessService
+        )
+    }
+
+    private var canUseTextAssistant: Bool {
+        dependencies.membershipAccessService.canUseTextAssistant(snapshot: membershipSnapshot)
+    }
+
     private func tabItem(_ item: (tab: AppTab, title: String, icon: String, selectedIcon: String)) -> some View {
-        let isSelected = selectedTab == item.tab
+        let isSelected = selectedTab == item.tab && router.presentedSheet != .textAssistant
 
         return Button {
             withAnimation(.easeOut(duration: 0.22)) {

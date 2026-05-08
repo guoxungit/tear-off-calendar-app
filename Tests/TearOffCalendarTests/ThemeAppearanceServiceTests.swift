@@ -18,10 +18,7 @@ final class ThemeAppearanceServiceTests: XCTestCase {
             books: books,
             membershipSnapshot: .init(
                 entitlement: .empty,
-                trialState: nil,
-                currentDate: fixedDate(year: 2026, month: 4, day: 25),
-                isTrialActive: true,
-                remainingTrialDays: 7
+                currentDate: fixedDate(year: 2026, month: 4, day: 25)
             )
         )
 
@@ -48,10 +45,7 @@ final class ThemeAppearanceServiceTests: XCTestCase {
                     expireAt: fixedDate(year: 2027, month: 4, day: 1),
                     lastVerifiedAt: fixedDate(year: 2026, month: 4, day: 25)
                 ),
-                trialState: nil,
-                currentDate: fixedDate(year: 2026, month: 4, day: 25),
-                isTrialActive: false,
-                remainingTrialDays: 0
+                currentDate: fixedDate(year: 2026, month: 4, day: 25)
             ),
             now: fixedDate(year: 2026, month: 4, day: 25)
         )

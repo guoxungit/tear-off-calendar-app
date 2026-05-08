@@ -101,6 +101,13 @@ struct UpcomingHoliday: Equatable {
     let info: DayHolidayInfo
 }
 
+struct HolidaySpan: Equatable {
+    let name: String
+    let startDate: Date
+    let endDate: Date
+    let dayCount: Int
+}
+
 struct DailyQuote: Equatable {
     let text: String
     let author: String?

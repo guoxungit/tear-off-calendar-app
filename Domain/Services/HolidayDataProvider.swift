@@ -36,9 +36,74 @@ struct HolidayDataProvider {
         }
     }
 
+    func nextOffDay(
+        matching holidayName: String,
+        on currentDate: Date,
+        calendar: Calendar = .appGregorian
+    ) -> UpcomingHoliday? {
+        let today = calendar.startOfDay(for: currentDate)
+        let normalizedHolidayName = normalizeHolidayName(holidayName)
+
+        return Self.entries.compactMap { dayKey, entry -> UpcomingHoliday? in
+            guard entry.isOffDay,
+                  normalizeHolidayName(entry.name).contains(normalizedHolidayName),
+                  let date = CalendarDay.date(forDayKey: dayKey, calendar: calendar),
+                  date >= today else {
+                return nil
+            }
+
+            return UpcomingHoliday(
+                date: date,
+                dayKey: dayKey,
+                info: DayHolidayInfo(name: entry.name, isOffDay: entry.isOffDay)
+            )
+        }
+        .min { lhs, rhs in
+            lhs.date < rhs.date
+        }
+    }
+
+    func holidaySpan(
+        matching holidayName: String,
+        inYear year: Int,
+        calendar: Calendar = .appGregorian
+    ) -> HolidaySpan? {
+        let normalizedHolidayName = normalizeHolidayName(holidayName)
+        let holidays = Self.entries.compactMap { dayKey, entry -> (date: Date, name: String)? in
+            guard entry.isOffDay,
+                  dayKey.hasPrefix("\(year)-"),
+                  normalizeHolidayName(entry.name).contains(normalizedHolidayName),
+                  let date = CalendarDay.date(forDayKey: dayKey, calendar: calendar) else {
+                return nil
+            }
+            return (date, entry.name)
+        }
+        .sorted { $0.date < $1.date }
+
+        guard let first = holidays.first,
+              let last = holidays.last else {
+            return nil
+        }
+
+        return HolidaySpan(
+            name: first.name,
+            startDate: first.date,
+            endDate: last.date,
+            dayCount: holidays.count
+        )
+    }
+
     private struct HolidayEntry: Equatable {
         let name: String
         let isOffDay: Bool
+    }
+
+    private func normalizeHolidayName(_ name: String) -> String {
+        name
+            .replacingOccurrences(of: "、", with: "")
+            .replacingOccurrences(of: "，", with: "")
+            .replacingOccurrences(of: ",", with: "")
+            .replacingOccurrences(of: "节", with: "")
     }
 
     // Source: holiday-cn (https://github.com/NateScarlet/holiday-cn), frozen locally for stable offline rendering.

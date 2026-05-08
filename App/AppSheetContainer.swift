@@ -21,6 +21,8 @@ struct AppSheetContainer: View {
             ThemeCenterView()
         case .appIconCenter:
             AppIconCenterView()
+        case .textAssistant:
+            TextAssistantSheet()
         }
     }
 }
