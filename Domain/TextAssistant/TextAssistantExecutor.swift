@@ -24,6 +24,16 @@ struct TextAssistantExecutor {
                 throw TextAssistantExecutionError.missingDate
             }
             let year = calendar.component(.year, from: date)
+            if command.normalizedText.contains("放几天"),
+               let holidayName = command.matchedDateText,
+               let span = holidayDataProvider.holidaySpan(
+                matching: holidayName,
+                inYear: year,
+                calendar: calendar
+               ) {
+                return responseBuilder.holidaySpanMessage(span)
+            }
+
             let dayKey = CalendarDay.dayKey(for: date, calendar: calendar)
             return responseBuilder.holidayMessage(
                 for: date,

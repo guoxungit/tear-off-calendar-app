@@ -213,7 +213,7 @@ struct CalendarRootView: View {
                 .font(AppTheme.Typography.body)
                 .foregroundStyle(AppTheme.Colors.textSecondary)
 
-            Text(membershipSnapshot.isTrialActive ? "你还在 15 天体验里，完整浏览会在会员里展开。" : "体验已经走完，会员会把完整浏览重新带回来。")
+            Text("免费版可浏览基础日历，会员会继续解锁纪念日和更多高级能力。")
                 .font(AppTheme.Typography.caption)
                 .foregroundStyle(AppTheme.Colors.textTertiary)
 

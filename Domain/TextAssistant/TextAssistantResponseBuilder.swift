@@ -34,6 +34,15 @@ struct TextAssistantResponseBuilder {
         }
     }
 
+    func holidaySpanMessage(_ span: HolidaySpan) -> TextAssistantExecutionResult {
+        let startText = AppDateFormatting.yearMonthDay.string(from: span.startDate)
+        let endText = AppDateFormatting.yearMonthDay.string(from: span.endDate)
+        return .message(
+            title: "假期安排",
+            message: "\(span.name)共放假 \(span.dayCount) 天，从 \(startText) 到 \(endText)"
+        )
+    }
+
     func addConfirmation(title: String, date: Date) -> TextAssistantExecutionResult {
         .needsConfirmation(
             title: "确认添加",

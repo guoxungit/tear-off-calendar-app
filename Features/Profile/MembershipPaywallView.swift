@@ -15,11 +15,14 @@ struct MembershipPaywallView: View {
     @State private var presentedAgreement: MembershipAgreement?
 
     private let comparisonRows = [
+        MembershipComparisonRow(title: "每日一撕", freeValue: "✓", proValue: "✓"),
+        MembershipComparisonRow(title: "完整日历（农历、黄历）", freeValue: "✓", proValue: "✓"),
+        MembershipComparisonRow(title: "每日一句文案", freeValue: "✓", proValue: "✓"),
+        MembershipComparisonRow(title: "每日提醒功能", freeValue: "✓", proValue: "✓"),
+        MembershipComparisonRow(title: "智能小日历助手", freeValue: "×", proValue: "✓"),
         MembershipComparisonRow(title: "补撕漏掉的日子", freeValue: "×", proValue: "✓"),
-        MembershipComparisonRow(title: "完整日历（农历、节假日）", freeValue: "✓", proValue: "✓"),
-        MembershipComparisonRow(title: "每日一句和随机表情包留存", freeValue: "仅当天", proValue: "✓"),
-        MembershipComparisonRow(title: "自定义个性图标", freeValue: "默认图标", proValue: "✓"),
-        MembershipComparisonRow(title: "纪念日和提醒", freeValue: "最多 3 个", proValue: "✓")
+        MembershipComparisonRow(title: "添加纪念日（倒数日）", freeValue: "×", proValue: "✓"),
+        MembershipComparisonRow(title: "自定义个性图标", freeValue: "×", proValue: "✓")
     ]
 
     var body: some View {
@@ -165,6 +168,7 @@ struct MembershipPaywallView: View {
                     .font(.system(size: 24, weight: .heavy))
                     .foregroundStyle(AppTheme.Colors.textPrimary)
                     .tracking(-0.6)
+                    .offset(y: -20)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: 118)

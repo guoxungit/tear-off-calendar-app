@@ -237,8 +237,8 @@ struct TodayRootView: View {
 
     private var lockedInfoBar: some View {
         AppInfoBar(
-            title: "体验状态",
-            subtitle: membershipSnapshot.isTrialActive ? "免费体验剩余 \(membershipSnapshot.remainingTrialDays) 天" : "体验已结束，可通过会员继续使用",
+            title: "会员功能",
+            subtitle: "开通会员后可使用补撕、纪念日和更多高级功能。",
             tone: .warning
         ) {
             Button {
@@ -635,7 +635,7 @@ struct TodayRootView: View {
 
     private var lockedStateCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("15 天体验已经走完")
+            Text("这个功能需要会员")
                 .font(AppTheme.Typography.cardTitle)
                 .foregroundStyle(AppTheme.Colors.textPrimary)
 
@@ -646,7 +646,7 @@ struct TodayRootView: View {
             HStack(spacing: 10) {
                 Button {
                     preferencesStore.recordEvent(name: "feature_locked_trigger", detail: "basic_today_tear")
-                    router.showMembershipPaywall(source: "today_trial_expired")
+                    router.showMembershipPaywall(source: "today_member_locked")
                 } label: {
                     Text("继续把日子留下来")
                         .font(.system(size: 15, weight: .semibold))
@@ -658,7 +658,7 @@ struct TodayRootView: View {
                 .buttonStyle(.plain)
 
                 Button("输入兑换码") {
-                    router.showRedeemCode(source: "today_trial_expired")
+                    router.showRedeemCode(source: "today_member_locked")
                 }
                 .font(AppTheme.Typography.label)
                 .foregroundStyle(AppTheme.Colors.textSecondary)

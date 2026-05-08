@@ -15,10 +15,7 @@ enum FeatureGate: Equatable {
 
 struct MembershipAccessSnapshot: Equatable {
     let entitlement: MembershipEntitlement
-    let trialState: TrialState?
     let currentDate: Date
-    let isTrialActive: Bool
-    let remainingTrialDays: Int
 }
 
 struct MembershipAccessService {
@@ -30,19 +27,13 @@ struct MembershipAccessService {
 
     func makeSnapshot(
         entitlement: MembershipEntitlement,
-        trialState: TrialState?,
         currentDate: Date
     ) -> MembershipAccessSnapshot {
         let normalizedDate = calendar.startOfDay(for: currentDate)
-        let isTrialActive = trialState?.isActive(on: normalizedDate, calendar: calendar) ?? false
-        let remainingDays = trialState?.remainingDays(on: normalizedDate, calendar: calendar) ?? 0
 
         return MembershipAccessSnapshot(
             entitlement: entitlement,
-            trialState: trialState,
-            currentDate: normalizedDate,
-            isTrialActive: isTrialActive,
-            remainingTrialDays: remainingDays
+            currentDate: normalizedDate
         )
     }
 
@@ -50,16 +41,12 @@ struct MembershipAccessService {
         snapshot.entitlement.isActive
     }
 
-    func isTrialActive(snapshot: MembershipAccessSnapshot) -> Bool {
-        snapshot.isTrialActive
-    }
-
     func canUseTodayTear(snapshot: MembershipAccessSnapshot) -> Bool {
-        hasFullAccess(snapshot: snapshot) || isTrialActive(snapshot: snapshot)
+        true
     }
 
     func canUseCalendarView(snapshot: MembershipAccessSnapshot) -> Bool {
-        hasFullAccess(snapshot: snapshot) || isTrialActive(snapshot: snapshot)
+        true
     }
 
     func canUseAnniversary(snapshot: MembershipAccessSnapshot) -> Bool {
@@ -67,7 +54,7 @@ struct MembershipAccessService {
     }
 
     func canUseReminder(snapshot: MembershipAccessSnapshot) -> Bool {
-        hasFullAccess(snapshot: snapshot)
+        true
     }
 
     func canUseTextAssistant(snapshot: MembershipAccessSnapshot) -> Bool {
@@ -75,7 +62,7 @@ struct MembershipAccessService {
     }
 
     func canUseEnhancedDateContent(snapshot: MembershipAccessSnapshot) -> Bool {
-        hasFullAccess(snapshot: snapshot) || isTrialActive(snapshot: snapshot)
+        true
     }
 
     func canUseCatchUpTear(snapshot: MembershipAccessSnapshot) -> Bool {

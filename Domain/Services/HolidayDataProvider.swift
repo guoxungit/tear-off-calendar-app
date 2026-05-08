@@ -63,6 +63,36 @@ struct HolidayDataProvider {
         }
     }
 
+    func holidaySpan(
+        matching holidayName: String,
+        inYear year: Int,
+        calendar: Calendar = .appGregorian
+    ) -> HolidaySpan? {
+        let normalizedHolidayName = normalizeHolidayName(holidayName)
+        let holidays = Self.entries.compactMap { dayKey, entry -> (date: Date, name: String)? in
+            guard entry.isOffDay,
+                  dayKey.hasPrefix("\(year)-"),
+                  normalizeHolidayName(entry.name).contains(normalizedHolidayName),
+                  let date = CalendarDay.date(forDayKey: dayKey, calendar: calendar) else {
+                return nil
+            }
+            return (date, entry.name)
+        }
+        .sorted { $0.date < $1.date }
+
+        guard let first = holidays.first,
+              let last = holidays.last else {
+            return nil
+        }
+
+        return HolidaySpan(
+            name: first.name,
+            startDate: first.date,
+            endDate: last.date,
+            dayCount: holidays.count
+        )
+    }
+
     private struct HolidayEntry: Equatable {
         let name: String
         let isOffDay: Bool

@@ -38,6 +38,21 @@ final class TextAssistantExecutorTests: XCTestCase {
         )
     }
 
+    func testHolidayDurationQueryReturnsFullHolidaySpan() throws {
+        let container = try makeInMemoryContainer()
+        let command = try parser.parse(
+            "端午节放几天",
+            referenceDate: fixedDate(year: 2026, month: 5, day: 7)
+        )
+
+        let result = try executor.execute(command, modelContext: container.mainContext)
+
+        XCTAssertEqual(
+            result,
+            .message(title: "假期安排", message: "端午节共放假 3 天，从 2026年6月19日 到 2026年6月21日")
+        )
+    }
+
     func testHolidayQueryReturnsMakeUpWorkdayText() throws {
         let container = try makeInMemoryContainer()
         let command = try parser.parse(

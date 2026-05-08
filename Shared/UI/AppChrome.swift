@@ -244,8 +244,11 @@ struct AppBottomTabBar: View {
                             .matchedGeometryEffect(id: "liquid-glass-highlight", in: liquidGlassNamespace)
                     }
 
-                    Image(systemName: "face.smiling")
-                        .font(.system(size: isSelected ? 18 : 17, weight: isSelected ? .semibold : .medium))
+                    Image("CatTabIcon")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: isSelected ? 21 : 20, height: isSelected ? 21 : 20)
                         .scaleEffect(isSelected ? 1.03 : 1)
                 }
                 .frame(width: 56, height: 28)

@@ -99,9 +99,10 @@ struct TextAssistantSheet: View {
 
             Image("TextAssistantBackground")
                 .resizable()
-                .scaledToFill()
+                .scaledToFit()
+                .frame(maxWidth: .infinity, alignment: .top)
                 .frame(height: 430)
-                .clipped()
+                .offset(y: -40)
                 .opacity(0.92)
 
             LinearGradient(
@@ -130,18 +131,7 @@ struct TextAssistantSheet: View {
     }
 
     private var headerCard: some View {
-        ZStack {
-            Ellipse()
-                .stroke(.white.opacity(0.62), lineWidth: 1)
-                .frame(width: 268, height: 86)
-                .rotationEffect(.degrees(-10))
-                .offset(y: 48)
-
-            Text("小日历助手")
-                .font(.system(size: 32, weight: .semibold))
-                .tracking(0.4)
-                .foregroundStyle(AppTheme.Colors.textPrimary)
-        }
+        Color.clear
         .frame(maxWidth: .infinity)
         .frame(height: 170)
     }
@@ -478,14 +468,14 @@ struct TextAssistantSheet: View {
 
     private let sampleTexts = [
         "添加端午节纪念日",
-        "帮我添加 6月27日 结婚纪念日",
+        "帮我添加 7月18日 搬家纪念日",
         "查询全部纪念日",
         "删除全部纪念日",
-        "删除 6月27日 婚礼",
-        "6月27日是什么日子",
+        "删除 9月12日 生日",
+        "8月8日是什么日子",
         "最近有什么纪念日",
-        "2026年6月27日是星期几",
-        "国庆放几天"
+        "2026年11月11日是星期几",
+        "端午节放几天"
     ]
 }
 

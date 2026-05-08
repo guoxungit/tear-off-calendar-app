@@ -47,7 +47,6 @@ struct AnalyticsEvent: Codable, Identifiable, Equatable {
 final class AppPreferencesStore: ObservableObject {
     @Published private(set) var onboardingStage: OnboardingStage
     @Published private(set) var membershipEntitlement: MembershipEntitlement
-    @Published private(set) var trialState: TrialState?
     @Published private(set) var reminderAuthorizationState: ReminderAuthorizationState = .unknown
     @Published var reminderEnabled: Bool
     @Published var reminderHour: Int
@@ -68,8 +67,6 @@ final class AppPreferencesStore: ObservableObject {
         static let soundAndHapticsEnabled = "app_preferences.sound_and_haptics_enabled"
         static let eventLog = "app_preferences.event_log"
         static let membershipEntitlement = "app_preferences.membership_entitlement"
-        static let trialState = "app_preferences.trial_state"
-        static let trialExpiredEventLogged = "app_preferences.trial_expired_event_logged"
         static let acceptedHolidaySuggestionDayKey = "app_preferences.accepted_holiday_suggestion_day_key"
         static let dismissedHolidaySuggestionDayKey = "app_preferences.dismissed_holiday_suggestion_day_key"
     }
@@ -84,7 +81,7 @@ final class AppPreferencesStore: ObservableObject {
             rawValue: defaults.string(forKey: Keys.onboardingStage) ?? OnboardingStage.welcome.rawValue
         ) ?? .welcome
         self.membershipEntitlement = Self.loadMembershipEntitlement(from: defaults)
-        self.trialState = Self.loadTrialState(from: defaults)
+        defaults.removeObject(forKey: "app_preferences.trial_state")
         self.reminderEnabled = defaults.bool(forKey: Keys.reminderEnabled)
         self.reminderHour = defaults.object(forKey: Keys.reminderHour) as? Int ?? 21
         self.reminderMinute = defaults.object(forKey: Keys.reminderMinute) as? Int ?? 0
@@ -92,25 +89,6 @@ final class AppPreferencesStore: ObservableObject {
         self.acceptedHolidaySuggestionDayKey = defaults.string(forKey: Keys.acceptedHolidaySuggestionDayKey)
         self.dismissedHolidaySuggestionDayKey = defaults.string(forKey: Keys.dismissedHolidaySuggestionDayKey)
         self.eventLog = Self.loadEvents(from: defaults)
-    }
-
-    func ensureTrialInitialized(now: Date, calendar: Calendar = .appGregorian) -> Bool {
-        guard trialState == nil else {
-            return false
-        }
-
-        let normalizedNow = calendar.startOfDay(for: now)
-        let expireAt = calendar.date(byAdding: .day, value: 14, to: normalizedNow) ?? normalizedNow
-        let state = TrialState(
-            firstLaunchAt: normalizedNow,
-            trialDays: 15,
-            trialExpireAt: expireAt
-        )
-
-        trialState = state
-        persistTrialState(state)
-        recordEvent(name: "trial_start", detail: "15_days", timestamp: normalizedNow)
-        return true
     }
 
     func updateMembershipEntitlement(_ entitlement: MembershipEntitlement) {
@@ -128,17 +106,8 @@ final class AppPreferencesStore: ObservableObject {
     ) -> MembershipAccessSnapshot {
         let snapshot = accessService.makeSnapshot(
             entitlement: membershipEntitlement,
-            trialState: trialState,
             currentDate: now
         )
-
-        if snapshot.isTrialActive == false,
-           membershipEntitlement.isActive == false,
-           defaults.bool(forKey: Keys.trialExpiredEventLogged) == false,
-           trialState != nil {
-            recordEvent(name: "trial_expired", detail: "15_days", timestamp: calendar.startOfDay(for: now))
-            defaults.set(true, forKey: Keys.trialExpiredEventLogged)
-        }
 
         return snapshot
     }
@@ -281,12 +250,6 @@ final class AppPreferencesStore: ObservableObject {
 
     private static let dailyReminderIdentifier = "tear-off-calendar.daily-reminder"
 
-    private func persistTrialState(_ state: TrialState) {
-        if let data = try? JSONEncoder().encode(state) {
-            defaults.set(data, forKey: Keys.trialState)
-        }
-    }
-
     private static func loadEvents(from defaults: UserDefaults) -> [AnalyticsEvent] {
         guard let data = defaults.data(forKey: Keys.eventLog),
               let events = try? JSONDecoder().decode([AnalyticsEvent].self, from: data) else {
@@ -305,12 +268,4 @@ final class AppPreferencesStore: ObservableObject {
         return entitlement
     }
 
-    private static func loadTrialState(from defaults: UserDefaults) -> TrialState? {
-        guard let data = defaults.data(forKey: Keys.trialState),
-              let state = try? JSONDecoder().decode(TrialState.self, from: data) else {
-            return nil
-        }
-
-        return state
-    }
 }
