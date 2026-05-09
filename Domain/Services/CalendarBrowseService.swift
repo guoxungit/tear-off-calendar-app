@@ -28,7 +28,7 @@ struct CalendarBrowseService {
     func monthGrid(for displayedMonth: Date) -> [Date?] {
         let monthStart = startOfMonth(for: displayedMonth)
         let firstWeekday = calendar.component(.weekday, from: monthStart)
-        let leadingBlanks = (firstWeekday + 5) % 7
+        let leadingBlanks = firstWeekday - 1
         let dayCount = calendar.range(of: .day, in: .month, for: monthStart)?.count ?? 0
 
         var grid = Array<Date?>(repeating: nil, count: leadingBlanks)

@@ -21,9 +21,23 @@ final class CalendarBrowseServiceTests: XCTestCase {
         let grid = service.monthGrid(for: may)
         let actualDates = grid.compactMap { $0 }
 
-        XCTAssertEqual(grid.count, 35)
+        XCTAssertEqual(grid.count, 42)
         XCTAssertEqual(actualDates.first, fixedDate(year: 2026, month: 5, day: 1))
         XCTAssertEqual(actualDates.last, fixedDate(year: 2026, month: 5, day: 31))
+    }
+
+    func testMonthGridUsesSundayAsFirstWeekday() {
+        let service = CalendarBrowseService(calendar: calendar)
+        let may = fixedDate(year: 2026, month: 5, day: 1)
+
+        let grid = service.monthGrid(for: may)
+        let may9Index = grid.firstIndex { date in
+            date.map { calendar.isDate($0, inSameDayAs: fixedDate(year: 2026, month: 5, day: 9)) } ?? false
+        }
+
+        XCTAssertEqual(may9Index, 13)
+        XCTAssertEqual(calendar.component(.weekday, from: fixedDate(year: 2026, month: 5, day: 9)), 7)
+        XCTAssertEqual(AppDateFormatting.weekday.string(from: fixedDate(year: 2026, month: 5, day: 9)), "星期六")
     }
 
     func testMonthsInYearReturnsTwelveMonthAnchors() {
