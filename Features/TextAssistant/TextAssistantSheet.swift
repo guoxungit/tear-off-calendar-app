@@ -176,14 +176,17 @@ struct TextAssistantSheet: View {
                 .onSubmit(sendCommand)
 
             HStack(spacing: 10) {
-                Button("清空") {
+                Button {
                     reset()
+                } label: {
+                    Text("清空")
+                        .font(AppTheme.Typography.label)
+                        .foregroundStyle(AppTheme.Colors.textSecondary)
+                        .frame(height: 30)
+                        .padding(.horizontal, 14)
+                        .background(.white.opacity(0.58), in: Capsule())
+                        .contentShape(Capsule())
                 }
-                .font(AppTheme.Typography.label)
-                .foregroundStyle(AppTheme.Colors.textSecondary)
-                .frame(height: 30)
-                .padding(.horizontal, 14)
-                .background(.white.opacity(0.58), in: Capsule())
                 .buttonStyle(.plain)
 
                 Spacer()
@@ -294,25 +297,31 @@ struct TextAssistantSheet: View {
         switch action {
         case .addAnniversary, .deleteAnniversary, .deleteAllAnniversaries:
             HStack(spacing: 10) {
-                Button("取消") {
+                Button {
                     pendingAction = nil
                     result = nil
+                } label: {
+                    Text("取消")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(AppTheme.Colors.textSecondary)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 40)
+                        .background(.white.opacity(0.62), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(AppTheme.Colors.textSecondary)
-                .frame(maxWidth: .infinity)
-                .frame(height: 40)
-                .background(.white.opacity(0.62), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .buttonStyle(.plain)
 
-                Button("确认") {
+                Button {
                     confirm(action)
+                } label: {
+                    Text("确认")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 40)
+                        .background(AppTheme.Colors.primary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
-                .frame(height: 40)
-                .background(AppTheme.Colors.primary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .buttonStyle(.plain)
             }
 
@@ -339,7 +348,9 @@ struct TextAssistantSheet: View {
                                 .foregroundStyle(AppTheme.Colors.danger)
                         }
                         .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .background(.white.opacity(0.62), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
@@ -370,19 +381,22 @@ struct TextAssistantSheet: View {
 
             FlowLayout(spacing: 10, rowSpacing: 10) {
                 ForEach(sampleTexts, id: \.self) { sample in
-                    Button(sample) {
+                    Button {
                         sendCommand(sample)
+                    } label: {
+                        Text(sample)
+                            .font(AppTheme.Typography.label)
+                            .foregroundStyle(AppTheme.Colors.textSecondary)
+                            .padding(.horizontal, 14)
+                            .frame(height: 32)
+                            .background(.white.opacity(0.76), in: Capsule())
+                            .overlay(
+                                Capsule()
+                                    .stroke(.white.opacity(0.9), lineWidth: 1)
+                            )
+                            .shadow(color: .black.opacity(0.03), radius: 8, y: 4)
+                            .contentShape(Capsule())
                     }
-                    .font(AppTheme.Typography.label)
-                    .foregroundStyle(AppTheme.Colors.textSecondary)
-                    .padding(.horizontal, 14)
-                    .frame(height: 32)
-                    .background(.white.opacity(0.76), in: Capsule())
-                    .overlay(
-                        Capsule()
-                            .stroke(.white.opacity(0.9), lineWidth: 1)
-                    )
-                    .shadow(color: .black.opacity(0.03), radius: 8, y: 4)
                     .buttonStyle(.plain)
                 }
             }

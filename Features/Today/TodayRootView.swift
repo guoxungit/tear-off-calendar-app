@@ -723,6 +723,52 @@ struct TodayRootView: View {
         }
     }
 
+    private var isCompactHeightDevice: Bool {
+        UIScreen.main.bounds.height < 700
+    }
+
+    private var completedCardHeight: CGFloat {
+        isCompactHeightDevice ? 372 : 452
+    }
+
+    private var completedBotanicalHeight: CGFloat {
+        isCompactHeightDevice ? 182 : 228
+    }
+
+    private var completedBotanicalSize: CGSize {
+        isCompactHeightDevice
+            ? CGSize(width: 270, height: 178)
+            : CGSize(width: 330, height: 220)
+    }
+
+    private var completedPrimaryButtonHeight: CGFloat {
+        isCompactHeightDevice ? 52 : 58
+    }
+
+    private var completedTopInset: CGFloat {
+        isCompactHeightDevice ? 14 : 22
+    }
+
+    private var completedBottomInset: CGFloat {
+        isCompactHeightDevice ? 18 : 24
+    }
+
+    private var completedHorizontalInset: CGFloat {
+        isCompactHeightDevice ? 22 : 28
+    }
+
+    private var completedSparkleTopLeadingOffset: CGSize {
+        isCompactHeightDevice
+            ? CGSize(width: -120, height: -52)
+            : CGSize(width: -150, height: -62)
+    }
+
+    private var completedSparkleBottomTrailingOffset: CGSize {
+        isCompactHeightDevice
+            ? CGSize(width: 106, height: 8)
+            : CGSize(width: 132, height: 12)
+    }
+
     private var completedStateCard: some View {
         ZStack {
             RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous)
@@ -738,7 +784,7 @@ struct TodayRootView: View {
                     )
                 )
 
-            VStack(spacing: 14) {
+            VStack(spacing: isCompactHeightDevice ? 10 : 14) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 40, style: .continuous)
                         .fill(
@@ -758,19 +804,25 @@ struct TodayRootView: View {
                     Image("CompletionBotanical")
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 330, height: 220)
+                        .frame(width: completedBotanicalSize.width, height: completedBotanicalSize.height)
                         .shadow(color: AppTheme.Colors.shadow.opacity(0.10), radius: 18, x: 0, y: 14)
                         .accessibilityHidden(true)
 
                     completionSparkle
-                        .offset(x: -150, y: -62)
+                        .offset(
+                            x: completedSparkleTopLeadingOffset.width,
+                            y: completedSparkleTopLeadingOffset.height
+                        )
 
                     completionSparkle
-                        .offset(x: 132, y: 12)
+                        .offset(
+                            x: completedSparkleBottomTrailingOffset.width,
+                            y: completedSparkleBottomTrailingOffset.height
+                        )
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: 228)
-                .padding(.top, 22)
+                .frame(height: completedBotanicalHeight)
+                .padding(.top, completedTopInset)
 
                 completionQuotePanel
 
@@ -781,7 +833,7 @@ struct TodayRootView: View {
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 58)
+                        .frame(height: completedPrimaryButtonHeight)
                         .background(
                             AppTheme.Colors.primary,
                             in: RoundedRectangle(cornerRadius: AppTheme.Metrics.buttonRadius, style: .continuous)
@@ -791,12 +843,12 @@ struct TodayRootView: View {
                 .buttonStyle(.plain)
                 .padding(.top, 2)
             }
-            .padding(.horizontal, 28)
-            .padding(.bottom, 24)
+            .padding(.horizontal, completedHorizontalInset)
+            .padding(.bottom, completedBottomInset)
             .frame(maxHeight: .infinity, alignment: .top)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 452)
+        .frame(height: completedCardHeight)
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: AppTheme.Metrics.mainCardRadius, style: .continuous)

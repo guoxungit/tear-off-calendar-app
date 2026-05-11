@@ -66,6 +66,36 @@ final class TextAssistantParserTests: XCTestCase {
         XCTAssertEqual(command.date, fixedDate(year: 2026, month: 10, day: 1))
     }
 
+    func testParsesPastYearHolidayPlanningQuery() throws {
+        let command = try parser.parse(
+            "2024年国庆节放几天",
+            referenceDate: fixedDate(year: 2026, month: 5, day: 7)
+        )
+
+        XCTAssertEqual(command.kind, .queryHoliday)
+        XCTAssertEqual(command.date, fixedDate(year: 2024, month: 10, day: 1))
+    }
+
+    func testParsesRelativeYearHolidayDateQuery() throws {
+        let command = try parser.parse(
+            "去年中秋节是哪天",
+            referenceDate: fixedDate(year: 2026, month: 5, day: 7)
+        )
+
+        XCTAssertEqual(command.kind, .queryHoliday)
+        XCTAssertEqual(command.date, fixedDate(year: 2025, month: 10, day: 1))
+    }
+
+    func testParsesExplicitYearSpringFestivalDateQuery() throws {
+        let command = try parser.parse(
+            "2026年春节是哪天",
+            referenceDate: fixedDate(year: 2026, month: 5, day: 7)
+        )
+
+        XCTAssertEqual(command.kind, .queryHoliday)
+        XCTAssertEqual(command.date, fixedDate(year: 2026, month: 2, day: 15))
+    }
+
     func testParsesAnniversaryDateQuery() throws {
         let command = try parser.parse(
             "6月3日是什么日子",

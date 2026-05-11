@@ -94,7 +94,7 @@ struct SettingsRootView: View {
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(AppTheme.Colors.textPrimary)
 
-                Spacer()
+                Spacer(minLength: 0)
 
                 if let trailing {
                     Text(trailing)
@@ -107,7 +107,8 @@ struct SettingsRootView: View {
                     .foregroundStyle(AppTheme.Colors.textTertiary)
             }
             .padding(.horizontal, 18)
-            .frame(height: 56)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

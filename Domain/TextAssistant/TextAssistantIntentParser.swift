@@ -186,7 +186,16 @@ struct TextAssistantIntentParser {
     }
 
     private func isHolidayQuery(_ text: String) -> Bool {
-        containsAny(text, keywords: holidayKeywords)
+        if containsAny(text, keywords: holidayKeywords) {
+            return true
+        }
+
+        if holidayName(in: text) != nil,
+           containsAny(text, keywords: holidayDateQueryKeywords) {
+            return true
+        }
+
+        return false
     }
 
     private func isDeleteAllAnniversaries(_ text: String) -> Bool {
@@ -210,16 +219,62 @@ struct TextAssistantIntentParser {
     }
 
     private func parseHolidayOffDay(in text: String, referenceDate: Date) -> TextAssistantDateParseResult? {
-        guard let holidayName = holidayName(in: text),
-              let holiday = holidayDataProvider.nextOffDay(
-                matching: holidayName,
-                on: referenceDate,
-                calendar: calendar
-              ) else {
+        guard let holidayName = holidayName(in: text) else {
             return nil
         }
 
-        return TextAssistantDateParseResult(date: holiday.date, matchedText: holiday.info.name)
+        let referenceYear = calendar.component(.year, from: referenceDate)
+        if let targetYear = explicitYear(in: text) ?? relativeYear(in: text, referenceYear: referenceYear) {
+            if let holiday = holidayDataProvider.firstOffDay(
+                matching: holidayName,
+                inYear: targetYear,
+                calendar: calendar
+            ) {
+                return TextAssistantDateParseResult(date: holiday.date, matchedText: holiday.info.name)
+            }
+        }
+
+        if let holiday = holidayDataProvider.nextOffDay(
+            matching: holidayName,
+            on: referenceDate,
+            calendar: calendar
+        ) {
+            return TextAssistantDateParseResult(date: holiday.date, matchedText: holiday.info.name)
+        }
+
+        return nil
+    }
+
+    private func explicitYear(in text: String) -> Int? {
+        guard let regex = try? NSRegularExpression(pattern: "(\\d{4})年") else {
+            return nil
+        }
+        let nsText = text as NSString
+        guard let match = regex.firstMatch(in: text, range: NSRange(location: 0, length: nsText.length)),
+              match.numberOfRanges >= 2,
+              match.range(at: 1).location != NSNotFound else {
+            return nil
+        }
+        return Int(nsText.substring(with: match.range(at: 1)))
+    }
+
+    private func relativeYear(in text: String, referenceYear: Int) -> Int? {
+        if text.contains("前年") {
+            return referenceYear - 2
+        }
+        if text.contains("去年") {
+            return referenceYear - 1
+        }
+        if text.contains("今年") {
+            return referenceYear
+        }
+        if text.contains("明年") {
+            return referenceYear + 1
+        }
+        if text.contains("后年") {
+            return referenceYear + 2
+        }
+        return nil
     }
 
     private func holidayName(in text: String) -> String? {
@@ -278,6 +333,10 @@ struct TextAssistantIntentParser {
 
     private let holidayKeywords = [
         "放假吗", "放几天", "是不是节假日", "节假日", "什么节日", "节日"
+    ]
+
+    private let holidayDateQueryKeywords = [
+        "是哪天", "哪天", "是几号", "几号", "是哪一天", "哪一天", "什么时候"
     ]
 
     private let anniversaryQueryKeywords = [
