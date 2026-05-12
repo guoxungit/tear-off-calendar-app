@@ -58,6 +58,8 @@
 		9DA2A282825C3B635FB87EF1 /* ThemeAppearanceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A67392810C1CE6108D2653F7 /* ThemeAppearanceService.swift */; };
 		A8A46379198C82BD86529826 /* AppPreferencesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FD533984E8A03B637502DB2 /* AppPreferencesStore.swift */; };
 		AAED43552F12F56D52F478D6 /* TearFlowService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B886D144CCE89B587A761BE /* TearFlowService.swift */; };
+		72298625F4B746ECBCBD517B /* AlmanacQueryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE3F6CB08DE1404088D0F9D6 /* AlmanacQueryService.swift */; };
+		07E62DD860FE444E824E2AA7 /* TextAssistantAlmanacTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 917C1EF512BE4347920542D2 /* TextAssistantAlmanacTests.swift */; };
 		B024B043FE216A1B6EDAD34B /* AnniversaryRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 941283553D8E9C34F11E22BC /* AnniversaryRepository.swift */; };
 		B6F5327D3B19916952E55352 /* IconPreview05.png in Resources */ = {isa = PBXBuildFile; fileRef = D5880E5D802AA0369C96229F /* IconPreview05.png */; };
 		B713E4EBF2003200772C3011 /* AppDependencies.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB2DB1011E862A3869DD5C1F /* AppDependencies.swift */; };
@@ -158,6 +160,8 @@
 		8F29AF0AF41B23A80F321C68 /* IconPreview01.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = IconPreview01.png; sourceTree = "<group>"; };
 		93719B1436C033FEE3BECA38 /* BookVisualTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookVisualTheme.swift; sourceTree = "<group>"; };
 		93A0E6E74DA23429AF415D90 /* TearPageRecordSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TearPageRecordSource.swift; sourceTree = "<group>"; };
+		AE3F6CB08DE1404088D0F9D6 /* AlmanacQueryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlmanacQueryService.swift; sourceTree = "<group>"; };
+		917C1EF512BE4347920542D2 /* TextAssistantAlmanacTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextAssistantAlmanacTests.swift; sourceTree = "<group>"; };
 		941283553D8E9C34F11E22BC /* AnniversaryRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnniversaryRepository.swift; sourceTree = "<group>"; };
 		94E153B3A040820D7507ABE4 /* MembershipStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MembershipStoreTests.swift; sourceTree = "<group>"; };
 		9548C84A2008B0E2C39B8AB8 /* FeaturedAnniversary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeaturedAnniversary.swift; sourceTree = "<group>"; };
@@ -348,6 +352,7 @@
 				94E153B3A040820D7507ABE4 /* MembershipStoreTests.swift */,
 				0C6C98F9E24445B4E1E61026 /* RedeemCodeServiceTests.swift */,
 				B6F59FE3DC8F12AF0EE063F7 /* TearFlowServiceTests.swift */,
+				917C1EF512BE4347920542D2 /* TextAssistantAlmanacTests.swift */,
 				1BF10C85B6FD0EDF4D99DC8A /* TextAssistantExecutorTests.swift */,
 				D79A4A81386B82A428A5B97F /* TextAssistantParserTests.swift */,
 				4B1C0F61B54FA86350DD981D /* ThemeAppearanceServiceTests.swift */,
@@ -438,6 +443,7 @@
 		EF05C0EA815D689148DC6628 /* TextAssistant */ = {
 			isa = PBXGroup;
 			children = (
+				AE3F6CB08DE1404088D0F9D6 /* AlmanacQueryService.swift */,
 				941283553D8E9C34F11E22BC /* AnniversaryRepository.swift */,
 				FE6DC299A4309AB1BC8B1B4A /* CommandTextNormalizer.swift */,
 				9DF99786C542028AB01AD7B7 /* TextAssistantDateParser.swift */,
@@ -570,6 +576,7 @@
 				79222F03A5F518E5A8CD026A /* AlmanacSummaryCard.swift in Sources */,
 				F48C12CA97A47EBC32AE15E4 /* Anniversary.swift in Sources */,
 				108C990965750E102C565566 /* AnniversaryCenterView.swift in Sources */,
+				72298625F4B746ECBCBD517B /* AlmanacQueryService.swift in Sources */,
 				B024B043FE216A1B6EDAD34B /* AnniversaryRepository.swift in Sources */,
 				E9185F4912E52ECE5AC4192A /* AppBadge.swift in Sources */,
 				D9789C835186F725B60B480A /* AppChrome.swift in Sources */,
@@ -647,6 +654,7 @@
 				1EAF450A37CDB4ADBFB658E2 /* MembershipStoreTests.swift in Sources */,
 				BDE43FB5648CB3CBBE68B7FE /* RedeemCodeServiceTests.swift in Sources */,
 				7C92684AD2AA889F3D288B1D /* TearFlowServiceTests.swift in Sources */,
+				07E62DD860FE444E824E2AA7 /* TextAssistantAlmanacTests.swift in Sources */,
 				C01763264C7F1D91429941C7 /* TextAssistantExecutorTests.swift in Sources */,
 				72BC4C0702EB9ABD71F1BBDF /* TextAssistantParserTests.swift in Sources */,
 				C82849C08DF410E072DAE5CD /* ThemeAppearanceServiceTests.swift in Sources */,

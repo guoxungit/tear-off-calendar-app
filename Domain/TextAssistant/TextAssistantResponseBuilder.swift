@@ -292,7 +292,8 @@ struct TextAssistantResponseBuilder {
         let lines = days.map { "\(AppDateFormatting.yearMonthDay.string(from: $0.date))（\($0.info.name)调休）" }
         return .message(title: "本周调休", message: lines.joined(separator: "\n"))
     }
-}
+
+    // MARK: - 黄历查询
 
     func auspiciousDaysResult(
         year: Int,
@@ -339,3 +340,4 @@ struct TextAssistantResponseBuilder {
         let dateText = AppDateFormatting.yearMonthDay.string(from: date)
         return .message(title: "暂未收录", message: "暂未收录 \(dateText) 的黄历数据")
     }
+}
