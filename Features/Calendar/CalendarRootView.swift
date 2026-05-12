@@ -24,6 +24,17 @@ struct CalendarRootView: View {
         case none
     }
 
+    /// 月视图底部的“节假日 / 调休 / 周末休”三类标签专属色。
+    /// 值来自 UI 稿规范，单独抽出方便后续视觉迭代。
+    private enum CalendarTagPalette {
+        static let holidayText = Color(appHex: "#FF4D4F") ?? Color(red: 1.0, green: 0.302, blue: 0.310)
+        static let holidayBackground = Color(appHex: "#FFEAEA") ?? Color(red: 1.0, green: 0.918, blue: 0.918)
+        static let workdayText = Color(appHex: "#4C6FFF") ?? Color(red: 0.298, green: 0.435, blue: 1.0)
+        static let workdayBackground = Color(appHex: "#EEF2FF") ?? Color(red: 0.933, green: 0.949, blue: 1.0)
+        static let weekendText = Color(appHex: "#8E8E93") ?? Color(red: 0.557, green: 0.557, blue: 0.576)
+        static let weekendBackground = Color(appHex: "#F1F1F1") ?? Color(red: 0.945, green: 0.945, blue: 0.945)
+    }
+
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var dependencies: AppDependencies
     @EnvironmentObject private var router: AppRouter
@@ -491,11 +502,12 @@ struct CalendarRootView: View {
 
     private func holidayLabel(_ holiday: DayHolidayInfo, isSelected: Bool, status: DayStatus) -> some View {
         Text(holiday.shortName)
-            .font(.system(size: 9, weight: .semibold))
+            .font(.system(size: 10, weight: .medium))
             .foregroundStyle(holidayTextColor(for: holiday, isSelected: isSelected, status: status))
             .lineLimit(1)
             .minimumScaleFactor(0.78)
             .padding(.horizontal, 6)
+            .frame(minWidth: 20)
             .frame(height: 16)
             .background(holidayBackground(for: holiday, isSelected: isSelected, status: status))
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -509,10 +521,11 @@ struct CalendarRootView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.9)
             .padding(.horizontal, 6)
+            .frame(minWidth: 20)
             .frame(height: 16)
             .background(workdayBackground(isSelected: isSelected, status: status))
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .opacity(0.78)
+            .opacity(status == .today && isSelected == false ? 1 : 0.78)
             .frame(maxWidth: .infinity)
     }
 
@@ -523,6 +536,7 @@ struct CalendarRootView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.9)
             .padding(.horizontal, 6)
+            .frame(minWidth: 20)
             .frame(height: 16)
             .background(weekendRestBackground(isSelected: isSelected, status: status))
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -540,27 +554,21 @@ struct CalendarRootView: View {
     }
 
     private func holidayTextColor(for holiday: DayHolidayInfo, isSelected: Bool, status: DayStatus) -> Color {
-        if isSelected {
-            return holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary
+        // 今日圆点是深主色底，节日名字用白字保证对比度；其它状态统一用稿子里的红 / 蓝。
+        if status == .today, isSelected == false {
+            return Color.white
         }
 
-        if status == .today {
-            return holiday.isOffDay ? Color.white : AppTheme.Colors.primaryPressed
-        }
-
-        return holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary
+        return holiday.isOffDay ? CalendarTagPalette.holidayText : CalendarTagPalette.workdayText
     }
 
     @ViewBuilder
     private func holidayBackground(for holiday: DayHolidayInfo, isSelected: Bool, status: DayStatus) -> some View {
-        if isSelected {
-            (holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary)
-                .opacity(0.10)
-        } else if status == .today, holiday.isOffDay {
+        if status == .today, isSelected == false {
+            // 今日圆点上叠一层半透明白，保持原先的层次。
             Color.white.opacity(0.2)
         } else {
-            (holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary)
-                .opacity(0.07)
+            holiday.isOffDay ? CalendarTagPalette.holidayBackground : CalendarTagPalette.workdayBackground
         }
     }
 
@@ -569,17 +577,15 @@ struct CalendarRootView: View {
             return Color.white
         }
 
-        return AppTheme.Colors.primary
+        return CalendarTagPalette.workdayText
     }
 
     @ViewBuilder
     private func workdayBackground(isSelected: Bool, status: DayStatus) -> some View {
-        if isSelected {
-            AppTheme.Colors.primary.opacity(0.12)
-        } else if status == .today {
+        if status == .today, isSelected == false {
             Color.white.opacity(0.18)
         } else {
-            AppTheme.Colors.primary.opacity(0.08)
+            CalendarTagPalette.workdayBackground
         }
     }
 
@@ -588,7 +594,7 @@ struct CalendarRootView: View {
             return Color.white
         }
 
-        return Color(appHex: "#8E8E93") ?? AppTheme.Colors.textTertiary
+        return CalendarTagPalette.weekendText
     }
 
     @ViewBuilder
@@ -596,7 +602,7 @@ struct CalendarRootView: View {
         if status == .today, isSelected == false {
             Color.white.opacity(0.18)
         } else {
-            Color(appHex: "#F1F1F1") ?? AppTheme.Colors.surfaceMuted
+            CalendarTagPalette.weekendBackground
         }
     }
 
