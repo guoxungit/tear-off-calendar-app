@@ -138,8 +138,8 @@ struct TextAssistantIntentParser {
                 rawText: rawText,
                 normalizedText: normalizedText,
                 kind: .searchAnniversary,
-                keyword: keyword,
-                requiresConfirmation: false
+                requiresConfirmation: false,
+                keyword: keyword
             )
         }
 
