@@ -15,10 +15,16 @@ struct TextAssistantSheet: View {
     @State private var result: TextAssistantExecutionResult?
     @State private var pendingAction: TextAssistantPendingAction?
     @State private var errorMessage: String?
+    @State private var suggestions: [String] = []
+    @State private var recentCommands: [String] = []
+    @State private var suggestionRefreshToken = 0
 
     private let parser = TextAssistantIntentParser()
     private let executor = TextAssistantExecutor()
     private let contentMaxWidth: CGFloat = 370
+    private let suggestionsRecentKey = "TextAssistant.recentCommands"
+    private let maxRecentCount = 3
+    private let suggestionCount = 5
 
     var body: some View {
         NavigationStack {
@@ -57,6 +63,10 @@ struct TextAssistantSheet: View {
         .presentationBackground(AppTheme.Colors.background)
         .onAppear {
             isInputFocused = canUseTextAssistant
+            if suggestions.isEmpty {
+                suggestions = pickSuggestions()
+            }
+            recentCommands = loadRecentCommands()
         }
     }
 
@@ -413,28 +423,70 @@ struct TextAssistantSheet: View {
     }
 
     private var sampleCommands: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("更多示例")
-                .font(AppTheme.Typography.sectionTitle)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 8) {
+                Text("你可以这样问")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(AppTheme.Colors.textSecondary)
+
+                Spacer()
+
+                Button {
+                    refreshSuggestions()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                            .font(.system(size: 12, weight: .medium))
+                        Text("换一批")
+                            .font(.system(size: 13, weight: .regular))
+                    }
+                    .foregroundStyle(AppTheme.Colors.textTertiary)
+                    .padding(.horizontal, 10)
+                    .frame(height: 28)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+
+            FlowLayout(spacing: 8, rowSpacing: 8) {
+                ForEach(suggestions, id: \.self) { sample in
+                    SuggestionChip(text: sample) {
+                        sendCommand(sample)
+                    }
+                }
+            }
+            .id(suggestionRefreshToken)
+            .transition(.opacity)
+            .animation(.easeInOut(duration: 0.22), value: suggestionRefreshToken)
+
+            if recentCommands.isEmpty == false {
+                recentSection
+                    .padding(.top, 4)
+            }
+        }
+    }
+
+    private var recentSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("最近使用")
+                .font(.system(size: 12, weight: .regular))
                 .foregroundStyle(AppTheme.Colors.textTertiary)
 
-            FlowLayout(spacing: 10, rowSpacing: 10) {
-                ForEach(sampleTexts, id: \.self) { sample in
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(recentCommands, id: \.self) { command in
                     Button {
-                        sendCommand(sample)
+                        sendCommand(command)
                     } label: {
-                        Text(sample)
-                            .font(AppTheme.Typography.label)
-                            .foregroundStyle(AppTheme.Colors.textSecondary)
-                            .padding(.horizontal, 14)
-                            .frame(height: 32)
-                            .background(.white.opacity(0.76), in: Capsule())
-                            .overlay(
-                                Capsule()
-                                    .stroke(.white.opacity(0.9), lineWidth: 1)
-                            )
-                            .shadow(color: .black.opacity(0.03), radius: 8, y: 4)
-                            .contentShape(Capsule())
+                        HStack(spacing: 6) {
+                            Image(systemName: "clock")
+                                .font(.system(size: 11, weight: .regular))
+                                .foregroundStyle(AppTheme.Colors.textTertiary.opacity(0.7))
+                            Text(command)
+                                .font(.system(size: 13, weight: .regular))
+                                .foregroundStyle(AppTheme.Colors.textTertiary)
+                                .lineLimit(1)
+                        }
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -496,6 +548,8 @@ struct TextAssistantSheet: View {
             } else {
                 pendingAction = nil
             }
+
+            recordRecentCommand(text)
         } catch {
             parsedCommand = nil
             result = nil
@@ -523,30 +577,126 @@ struct TextAssistantSheet: View {
         isInputFocused = true
     }
 
-    private let sampleTexts = [
+    // MARK: - 推荐池（按优先级分层）
+
+    /// 高优先级：高频能力（添加纪念日 / 查询节假日 / 黄历吉日 / 日期计算）
+    private let highPrioritySuggestions: [String] = [
+        "帮我添加7月18日搬家纪念日",
         "添加端午节纪念日",
-        "帮我添加 7月18日 搬家纪念日",
-        "查询全部纪念日",
-        "删除全部纪念日",
-        "删除 9月12日 生日",
-        "8月8日是什么日子",
-        "最近有什么纪念日",
-        "2026年11月11日是星期几",
-        "端午节放几天",
-        "把结婚纪念日改为7月1日",
-        "把结婚纪念日改名为周年纪念",
-        "置顶宝宝生日",
-        "搜索包含生日的纪念日",
-        "距离国庆节还有几天",
-        "今年还剩多少天",
-        "6月27日加30天是哪天",
-        "下一个节假日是什么时候",
-        "今年一共放几天假",
-        "这周有没有调休",
         "本月适合结婚的日子",
         "下个月适合搬家的吉日",
+        "端午节放几天",
+        "距离国庆节还有几天",
+        "今年还剩多少天",
+        "6月27日加30天是哪天"
+    ]
+
+    /// 中优先级：修改/删除/查询
+    private let mediumPrioritySuggestions: [String] = [
+        "把结婚纪念日改为7月1日",
+        "把结婚纪念日改名为周年纪念",
+        "删除 9月12日 生日",
+        "最近有什么纪念日",
+        "查询全部纪念日",
+        "2026年11月11日是星期几",
+        "8月8日是什么日子",
         "5月12日适合做什么"
     ]
+
+    /// 低优先级：搜索/置顶/调休
+    private let lowPrioritySuggestions: [String] = [
+        "搜索包含生日的纪念日",
+        "置顶宝宝生日",
+        "这周有没有调休",
+        "下一个节假日是什么时候",
+        "今年一共放几天假"
+    ]
+
+    /// 按 3 : 2 : 1 比例从三档池子里抽样
+    private func pickSuggestions() -> [String] {
+        var picks: [String] = []
+
+        let highTake = 3
+        let mediumTake = 2
+        let lowTake = max(0, suggestionCount - highTake - mediumTake)
+
+        picks.append(contentsOf: highPrioritySuggestions.shuffled().prefix(highTake))
+        picks.append(contentsOf: mediumPrioritySuggestions.shuffled().prefix(mediumTake))
+        if lowTake > 0 {
+            picks.append(contentsOf: lowPrioritySuggestions.shuffled().prefix(lowTake))
+        }
+
+        var seen = Set<String>()
+        return picks.filter { seen.insert($0).inserted }
+    }
+
+    private func refreshSuggestions() {
+        var next = pickSuggestions()
+        var attempts = 0
+        // 最多重试 5 次，确保与当前展示内容不完全相同
+        while attempts < 5 && Set(next) == Set(suggestions) {
+            next = pickSuggestions()
+            attempts += 1
+        }
+        withAnimation(.easeInOut(duration: 0.22)) {
+            suggestions = next
+            suggestionRefreshToken += 1
+        }
+    }
+
+    // MARK: - 最近使用
+
+    private func loadRecentCommands() -> [String] {
+        let defaults = UserDefaults.standard
+        let stored = defaults.stringArray(forKey: suggestionsRecentKey) ?? []
+        return Array(stored.prefix(maxRecentCount))
+    }
+
+    private func recordRecentCommand(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.isEmpty == false else { return }
+
+        var updated = loadRecentCommands()
+        updated.removeAll { $0 == trimmed }
+        updated.insert(trimmed, at: 0)
+        updated = Array(updated.prefix(maxRecentCount))
+
+        UserDefaults.standard.set(updated, forKey: suggestionsRecentKey)
+        recentCommands = updated
+    }
+}
+
+private struct SuggestionChip: View {
+    let text: String
+    let action: () -> Void
+
+    @State private var isPressed: Bool = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(text)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(AppTheme.Colors.textSecondary)
+                .lineLimit(1)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .background(Color.white, in: Capsule())
+                .overlay(
+                    Capsule()
+                        .stroke(Color(white: 0.953), lineWidth: 1)
+                )
+                .shadow(color: .black.opacity(0.025), radius: 6, y: 2)
+                .scaleEffect(isPressed ? 0.96 : 1)
+                .animation(.easeOut(duration: 0.15), value: isPressed)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in isPressed = true }
+                .onEnded { _ in isPressed = false }
+        )
+    }
 }
 
 private struct FlowLayout: Layout {
