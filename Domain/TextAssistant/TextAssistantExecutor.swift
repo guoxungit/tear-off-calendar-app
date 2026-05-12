@@ -7,6 +7,7 @@ struct TextAssistantExecutor {
     var holidayDataProvider = HolidayDataProvider()
     var repository = AnniversaryRepository()
     var responseBuilder = TextAssistantResponseBuilder()
+    var almanacQueryService = AlmanacQueryService()
 
     func execute(
         _ command: ParsedTextAssistantCommand,
@@ -229,6 +230,40 @@ struct TextAssistantExecutor {
             let ref = command.date ?? referenceDate
             let makeupDays = holidayDataProvider.makeupWorkDays(inWeekOf: ref, calendar: calendar)
             return responseBuilder.weekMakeupWorkResult(days: makeupDays, referenceDate: ref)
+
+        // MARK: - 黄历查询
+
+        case .queryAuspiciousDays:
+            guard let monthStart = command.date else {
+                throw TextAssistantExecutionError.missingDate
+            }
+            guard let eventRawValue = command.keyword,
+                  let eventKind = AlmanacEventKind(rawValue: eventRawValue) else {
+                throw TextAssistantExecutionError.missingKeyword
+            }
+            let year = calendar.component(.year, from: monthStart)
+            let month = calendar.component(.month, from: monthStart)
+            let days = almanacQueryService.auspiciousDays(inYear: year, month: month, for: eventKind)
+            return responseBuilder.auspiciousDaysResult(
+                year: year,
+                month: month,
+                eventKind: eventKind,
+                days: days,
+                hasData: almanacQueryService.hasData(forYear: year)
+            )
+
+        case .queryDayAlmanac:
+            guard let date = command.date else {
+                throw TextAssistantExecutionError.missingDate
+            }
+            let year = calendar.component(.year, from: date)
+            guard almanacQueryService.hasData(forYear: year) else {
+                return responseBuilder.dayAlmanacNotFound(date: date)
+            }
+            if let result = almanacQueryService.dayAlmanac(for: date) {
+                return responseBuilder.dayAlmanacResult(result: result, hasData: true)
+            }
+            return responseBuilder.dayAlmanacNotFound(date: date)
         }
     }
 

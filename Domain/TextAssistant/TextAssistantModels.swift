@@ -26,6 +26,9 @@ enum TextAssistantIntentKind: String, CaseIterable, Equatable {
     case queryNextHoliday
     case queryYearHolidayTotal
     case queryWeekMakeupWork
+    // 黄历查询
+    case queryAuspiciousDays     // 本月适合结婚的日子
+    case queryDayAlmanac         // 5月12日适合做什么
 
     var displayName: String {
         switch self {
@@ -71,6 +74,10 @@ enum TextAssistantIntentKind: String, CaseIterable, Equatable {
             return "全年假期天数"
         case .queryWeekMakeupWork:
             return "本周调休"
+        case .queryAuspiciousDays:
+            return "黄历吉日"
+        case .queryDayAlmanac:
+            return "当日宜忌"
         }
     }
 }

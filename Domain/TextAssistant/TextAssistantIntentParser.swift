@@ -20,6 +20,31 @@ struct TextAssistantIntentParser {
             referenceDate: referenceDate
         )
 
+        // ── 黄历查询 ────────────────────────────────────────────────
+        // 单日宜忌：「5月12日适合做什么」「5月12日宜什么」
+        if isDayAlmanacQuery(normalizedText), let dateResult {
+            return ParsedTextAssistantCommand(
+                rawText: rawText,
+                normalizedText: normalizedText,
+                kind: .queryDayAlmanac,
+                date: dateResult.date,
+                matchedDateText: dateResult.matchedText,
+                requiresConfirmation: false
+            )
+        }
+
+        // 月份吉日：「本月适合结婚的日子」「下个月适合搬家的吉日」
+        if let almanacResult = parseAuspiciousDaysQuery(normalizedText, referenceDate: referenceDate) {
+            return ParsedTextAssistantCommand(
+                rawText: rawText,
+                normalizedText: normalizedText,
+                kind: .queryAuspiciousDays,
+                date: almanacResult.monthStart,
+                requiresConfirmation: false,
+                keyword: almanacResult.eventKind.rawValue
+            )
+        }
+
         // ── 节假日扩展 ──────────────────────────────────────────────
         if isNextHolidayQuery(normalizedText) {
             return ParsedTextAssistantCommand(
@@ -684,5 +709,71 @@ struct TextAssistantIntentParser {
     private let holidayNames = [
         "元旦", "春节", "清明节", "清明", "劳动节", "五一", "端午节", "端午",
         "中秋节", "中秋", "国庆节", "国庆"
+    ]
+
+    // MARK: - 黄历查询
+
+    private struct AuspiciousDaysParseResult {
+        let monthStart: Date
+        let eventKind: AlmanacEventKind
+    }
+
+    /// 识别「本月/下个月/X月 适合 Y 的日子」
+    private func parseAuspiciousDaysQuery(
+        _ text: String,
+        referenceDate: Date
+    ) -> AuspiciousDaysParseResult? {
+        // 必须包含吉日相关词
+        guard containsAny(text, keywords: almanacQueryKeywords) else { return nil }
+        // 必须能识别出事件类型
+        guard let eventKind = AlmanacEventKind.detect(in: text) else { return nil }
+
+        let monthStart = resolveQueryMonth(from: text, referenceDate: referenceDate)
+        return AuspiciousDaysParseResult(monthStart: monthStart, eventKind: eventKind)
+    }
+
+    /// 识别「X月X日适合做什么」「X月X日宜什么」
+    private func isDayAlmanacQuery(_ text: String) -> Bool {
+        containsAny(text, keywords: ["适合做什么", "宜什么", "宜忌", "今天宜", "今天适合", "这天适合", "这天宜"])
+    }
+
+    /// 解析查询月份，返回该月第一天
+    private func resolveQueryMonth(from text: String, referenceDate: Date) -> Date {
+        let today = calendar.startOfDay(for: referenceDate)
+        var components = calendar.dateComponents([.year, .month], from: today)
+
+        // 「下个月」「下月」
+        if text.contains("下个月") || text.contains("下月") {
+            components.month = (components.month ?? 1) + 1
+            if (components.month ?? 1) > 12 {
+                components.month = 1
+                components.year = (components.year ?? 2026) + 1
+            }
+            components.day = 1
+            return calendar.date(from: components) ?? today
+        }
+
+        // 「明年X月」
+        if text.contains("明年") {
+            components.year = (components.year ?? 2026) + 1
+        }
+
+        // 「X月」（中文数字或阿拉伯数字）
+        if let regex = try? NSRegularExpression(pattern: "(\\d{1,2})月"),
+           let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+           let range = Range(match.range(at: 1), in: text),
+           let month = Int(text[range]) {
+            components.month = month
+            components.day = 1
+            return calendar.date(from: components) ?? today
+        }
+
+        // 「本月」「这个月」→ 当前月
+        components.day = 1
+        return calendar.date(from: components) ?? today
+    }
+
+    private let almanacQueryKeywords = [
+        "适合", "吉日", "黄历", "宜", "好日子", "哪天好", "哪几天"
     ]
 }

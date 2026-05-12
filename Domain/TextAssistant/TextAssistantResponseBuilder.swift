@@ -293,3 +293,49 @@ struct TextAssistantResponseBuilder {
         return .message(title: "本周调休", message: lines.joined(separator: "\n"))
     }
 }
+
+    func auspiciousDaysResult(
+        year: Int,
+        month: Int,
+        eventKind: AlmanacEventKind,
+        days: [AlmanacDayResult],
+        hasData: Bool
+    ) -> TextAssistantExecutionResult {
+        guard hasData else {
+            return .message(title: "暂未收录", message: "暂未收录 \(year) 年黄历数据")
+        }
+        let monthText = "\(year)年\(month)月"
+        guard days.isEmpty == false else {
+            return .message(
+                title: "黄历查询",
+                message: "\(monthText)暂无适合「\(eventKind.displayName)」的吉日"
+            )
+        }
+        let lines = days.map { day in
+            let dateText = AppDateFormatting.monthDay.string(from: day.date)
+            let weekday = AppDateFormatting.weekday.string(from: day.date)
+            return "\(dateText) \(weekday)"
+        }
+        return .message(
+            title: "\(monthText)适合\(eventKind.displayName)的吉日",
+            message: lines.joined(separator: "\n")
+        )
+    }
+
+    func dayAlmanacResult(result: AlmanacDayResult, hasData: Bool) -> TextAssistantExecutionResult {
+        guard hasData else {
+            return .message(title: "暂未收录", message: "暂未收录该日期的黄历数据")
+        }
+        let dateText = AppDateFormatting.yearMonthDay.string(from: result.date)
+        let goodText = result.goodItems.isEmpty ? "暂无" : result.goodItems.joined(separator: "、")
+        let avoidText = result.avoidItems.isEmpty ? "暂无" : result.avoidItems.joined(separator: "、")
+        return .message(
+            title: "\(dateText) 宜忌",
+            message: "宜：\(goodText)\n忌：\(avoidText)"
+        )
+    }
+
+    func dayAlmanacNotFound(date: Date) -> TextAssistantExecutionResult {
+        let dateText = AppDateFormatting.yearMonthDay.string(from: date)
+        return .message(title: "暂未收录", message: "暂未收录 \(dateText) 的黄历数据")
+    }
