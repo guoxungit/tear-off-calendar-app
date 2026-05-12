@@ -2,6 +2,7 @@ import Foundation
 
 struct TextAssistantDateParser {
     var calendar: Calendar = .appGregorian
+    var holidayDataProvider: HolidayDataProvider = HolidayDataProvider()
 
     func parseDate(in normalizedText: String, referenceDate: Date) -> TextAssistantDateParseResult? {
         let today = calendar.startOfDay(for: referenceDate)
@@ -132,27 +133,32 @@ struct TextAssistantDateParser {
     }
 
     private func parseNamedHoliday(in text: String, referenceDate: Date) -> TextAssistantDateParseResult? {
-        let fixedHoliday: (name: String, month: Int, day: Int)?
-
-        if text.contains("国庆") {
-            fixedHoliday = ("国庆", 10, 1)
-        } else if text.contains("五一") || text.contains("劳动节") {
-            fixedHoliday = ("劳动节", 5, 1)
-        } else if text.contains("元旦") {
-            fixedHoliday = ("元旦", 1, 1)
-        } else {
-            fixedHoliday = nil
-        }
-
-        guard let fixedHoliday else {
+        guard let match = namedHolidayMatch(in: text) else {
             return nil
         }
 
-        var components = calendar.dateComponents([.year], from: referenceDate)
+        let referenceYear = calendar.component(.year, from: referenceDate)
+        let targetYear = resolvedYear(
+            explicitYear: match.year,
+            relativeOffset: match.relativeYearOffset,
+            referenceYear: referenceYear
+        )
+
+        if let holiday = holidayDataProvider.firstOffDay(
+            matching: match.canonicalName,
+            inYear: targetYear,
+            calendar: calendar
+        ) {
+            return TextAssistantDateParseResult(date: holiday.date, matchedText: holiday.info.name)
+        }
+
+        let fallback = match.fallback
+        var components = DateComponents()
         components.calendar = calendar
         components.timeZone = calendar.timeZone
-        components.month = fixedHoliday.month
-        components.day = fixedHoliday.day
+        components.year = targetYear
+        components.month = fallback.month
+        components.day = fallback.day
         components.hour = 12
 
         guard var date = components.date else {
@@ -160,12 +166,79 @@ struct TextAssistantDateParser {
         }
         date = calendar.startOfDay(for: date)
 
-        if date < referenceDate,
+        if match.year == nil, match.relativeYearOffset == nil, date < referenceDate,
            let nextYear = calendar.date(byAdding: .year, value: 1, to: date) {
             date = calendar.startOfDay(for: nextYear)
         }
 
-        return TextAssistantDateParseResult(date: date, matchedText: fixedHoliday.name)
+        return TextAssistantDateParseResult(date: date, matchedText: fallback.matchedText)
+    }
+
+    private func namedHolidayMatch(in text: String) -> NamedHolidayMatch? {
+        let holidays: [(keywords: [String], canonical: String, matchedText: String, month: Int, day: Int)] = [
+            (["国庆"], "国庆", "国庆节", 10, 1),
+            (["五一", "劳动节"], "劳动", "劳动节", 5, 1),
+            (["元旦"], "元旦", "元旦", 1, 1),
+            (["春节"], "春节", "春节", 2, 10),
+            (["清明"], "清明", "清明节", 4, 5),
+            (["端午"], "端午", "端午节", 6, 10),
+            (["中秋"], "中秋", "中秋节", 9, 20)
+        ]
+
+        for holiday in holidays {
+            if holiday.keywords.contains(where: { text.contains($0) }) {
+                return NamedHolidayMatch(
+                    canonicalName: holiday.canonical,
+                    fallback: (holiday.month, holiday.day, holiday.matchedText),
+                    year: parseExplicitYear(in: text),
+                    relativeYearOffset: parseRelativeYearOffset(in: text)
+                )
+            }
+        }
+
+        return nil
+    }
+
+    private func parseExplicitYear(in text: String) -> Int? {
+        guard let match = firstMatch(pattern: "(\\d{4})年", in: text),
+              match.groups.isEmpty == false,
+              let year = Int(match.groups[0]) else {
+            return nil
+        }
+        return year
+    }
+
+    private func parseRelativeYearOffset(in text: String) -> Int? {
+        if text.contains("前年") {
+            return -2
+        }
+        if text.contains("去年") {
+            return -1
+        }
+        if text.contains("今年") {
+            return 0
+        }
+        if text.contains("明年") {
+            return 1
+        }
+        if text.contains("后年") {
+            return 2
+        }
+        return nil
+    }
+
+    private func resolvedYear(
+        explicitYear: Int?,
+        relativeOffset: Int?,
+        referenceYear: Int
+    ) -> Int {
+        if let explicitYear {
+            return explicitYear
+        }
+        if let relativeOffset {
+            return referenceYear + relativeOffset
+        }
+        return referenceYear
     }
 
     private func mondayBasedOffset(for token: String) -> Int? {
@@ -209,4 +282,11 @@ struct TextAssistantDateParser {
 
         return (nsText.substring(with: match.range), groups)
     }
+}
+
+private struct NamedHolidayMatch {
+    let canonicalName: String
+    let fallback: (month: Int, day: Int, matchedText: String)
+    let year: Int?
+    let relativeYearOffset: Int?
 }

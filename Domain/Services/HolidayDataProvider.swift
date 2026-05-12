@@ -93,6 +93,31 @@ struct HolidayDataProvider {
         )
     }
 
+    func firstOffDay(
+        matching holidayName: String,
+        inYear year: Int,
+        calendar: Calendar = .appGregorian
+    ) -> UpcomingHoliday? {
+        let normalizedHolidayName = normalizeHolidayName(holidayName)
+
+        return Self.entries.compactMap { dayKey, entry -> UpcomingHoliday? in
+            guard entry.isOffDay,
+                  dayKey.hasPrefix("\(year)-"),
+                  normalizeHolidayName(entry.name).contains(normalizedHolidayName),
+                  let date = CalendarDay.date(forDayKey: dayKey, calendar: calendar) else {
+                return nil
+            }
+            return UpcomingHoliday(
+                date: date,
+                dayKey: dayKey,
+                info: DayHolidayInfo(name: entry.name, isOffDay: entry.isOffDay)
+            )
+        }
+        .min { lhs, rhs in
+            lhs.date < rhs.date
+        }
+    }
+
     private struct HolidayEntry: Equatable {
         let name: String
         let isOffDay: Bool

@@ -122,9 +122,7 @@ struct AnniversaryCenterView: View {
 
                     Menu {
                         Button("编辑") {
-                            editorDraft = AnniversaryDraft(from: anniversary)
-                            editingAnniversary = anniversary
-                            isShowingEditor = true
+                            openEditor(for: anniversary)
                         }
 
                         Button("删除", role: .destructive) {
@@ -134,10 +132,27 @@ struct AnniversaryCenterView: View {
                         Image(systemName: "ellipsis.circle")
                             .font(.system(size: 18, weight: .medium))
                             .foregroundStyle(AppTheme.Colors.secondaryText)
+                            .frame(width: 32, height: 32)
+                            .contentShape(Rectangle())
                     }
+                    .menuStyle(.borderlessButton)
                 }
             }
         }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            openEditor(for: anniversary)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("\(anniversary.title)，\(AppDateFormatting.yearMonthDay.string(from: anniversary.targetDate))"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(Text("双击进入编辑页面"))
+    }
+
+    private func openEditor(for anniversary: Anniversary) {
+        editorDraft = AnniversaryDraft(from: anniversary)
+        editingAnniversary = anniversary
+        isShowingEditor = true
     }
 
     private var anniversaryEditorSheet: some View {

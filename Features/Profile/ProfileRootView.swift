@@ -274,14 +274,15 @@ struct ProfileRootView: View {
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(AppTheme.Colors.textPrimary)
 
-                Spacer()
+                Spacer(minLength: 0)
 
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(AppTheme.Colors.textTertiary)
             }
             .padding(.horizontal, 20)
-            .frame(height: 64)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
