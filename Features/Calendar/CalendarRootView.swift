@@ -17,6 +17,13 @@ struct CalendarRootView: View {
         case future
     }
 
+    private enum CalendarDayBadge: Equatable {
+        case holiday(DayHolidayInfo)
+        case workday
+        case weekend
+        case none
+    }
+
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var dependencies: AppDependencies
     @EnvironmentObject private var router: AppRouter
@@ -408,16 +415,42 @@ struct CalendarRootView: View {
         status: DayStatus,
         isSelected: Bool
     ) -> some View {
-        if let holiday = dayContent.holiday {
+        let badge = calendarDayBadge(for: dayContent)
+
+        switch badge {
+        case let .holiday(holiday):
             holidayLabel(holiday, isSelected: isSelected, status: status)
-        } else if let anniversary {
-            anniversaryLabel(anniversary.title, isSelected: isSelected, status: status)
-        } else if dayContent.lunarDayText.isEmpty == false {
-            lunarLabel(dayContent.lunarDayText, isSelected: isSelected, status: status)
-        } else {
-            Color.clear
-                .frame(height: 14)
+        case .workday:
+            workdayLabel(isSelected: isSelected, status: status)
+        case .weekend:
+            weekendRestLabel(isSelected: isSelected, status: status)
+        case .none:
+            if let anniversary {
+                anniversaryLabel(anniversary.title, isSelected: isSelected, status: status)
+            } else if dayContent.lunarDayText.isEmpty == false {
+                lunarLabel(dayContent.lunarDayText, isSelected: isSelected, status: status)
+            } else {
+                Color.clear
+                    .frame(height: 16)
+            }
         }
+    }
+
+    private func calendarDayBadge(for dayContent: DayContent) -> CalendarDayBadge {
+        if let holiday = dayContent.holiday {
+            return holiday.isOffDay ? .holiday(holiday) : .workday
+        }
+
+        if isWeekend(dayContent.date) {
+            return .weekend
+        }
+
+        return .none
+    }
+
+    private func isWeekend(_ date: Date) -> Bool {
+        let weekday = calendar.component(.weekday, from: date)
+        return weekday == 1 || weekday == 7
     }
 
     private func anniversaryDot(isSelected: Bool, status: DayStatus) -> some View {
@@ -436,19 +469,20 @@ struct CalendarRootView: View {
             .foregroundStyle(anniversaryTextColor(isSelected: isSelected, status: status))
             .lineLimit(1)
             .minimumScaleFactor(0.72)
-            .padding(.horizontal, 5)
-            .frame(height: 14)
+            .padding(.horizontal, 6)
+            .frame(height: 16)
             .background(anniversaryMarkerColor(isSelected: isSelected, status: status).opacity(isSelected ? 0.14 : 0.10))
-            .clipShape(Capsule())
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder
     private func completionIndicator(for status: DayStatus, dayContent: DayContent) -> some View {
         if status == .completed {
+            let hasBadge = calendarDayBadge(for: dayContent) != .none
             Capsule(style: .continuous)
-                .fill(AppTheme.Colors.primary.opacity(dayContent.holiday == nil ? 0.95 : 0.28))
-                .frame(width: dayContent.holiday == nil ? 14 : 10, height: 3)
+                .fill(AppTheme.Colors.primary.opacity(hasBadge ? 0.28 : 0.95))
+                .frame(width: hasBadge ? 10 : 14, height: 3)
         } else {
             Color.clear
                 .frame(height: 3)
@@ -461,10 +495,38 @@ struct CalendarRootView: View {
             .foregroundStyle(holidayTextColor(for: holiday, isSelected: isSelected, status: status))
             .lineLimit(1)
             .minimumScaleFactor(0.78)
-            .padding(.horizontal, 5)
-            .frame(height: 14)
+            .padding(.horizontal, 6)
+            .frame(height: 16)
             .background(holidayBackground(for: holiday, isSelected: isSelected, status: status))
-            .clipShape(Capsule())
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .frame(maxWidth: .infinity)
+    }
+
+    private func workdayLabel(isSelected: Bool, status: DayStatus) -> some View {
+        Text("班")
+            .font(.system(size: 10, weight: .medium))
+            .foregroundStyle(workdayTextColor(isSelected: isSelected, status: status))
+            .lineLimit(1)
+            .minimumScaleFactor(0.9)
+            .padding(.horizontal, 6)
+            .frame(height: 16)
+            .background(workdayBackground(isSelected: isSelected, status: status))
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .opacity(0.78)
+            .frame(maxWidth: .infinity)
+    }
+
+    private func weekendRestLabel(isSelected: Bool, status: DayStatus) -> some View {
+        Text("休")
+            .font(.system(size: 10, weight: .medium))
+            .foregroundStyle(weekendRestTextColor(isSelected: isSelected, status: status))
+            .lineLimit(1)
+            .minimumScaleFactor(0.9)
+            .padding(.horizontal, 6)
+            .frame(height: 16)
+            .background(weekendRestBackground(isSelected: isSelected, status: status))
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .opacity(status == .today && isSelected == false ? 1 : 0.78)
             .frame(maxWidth: .infinity)
     }
 
@@ -499,6 +561,42 @@ struct CalendarRootView: View {
         } else {
             (holiday.isOffDay ? AppTheme.Colors.danger : AppTheme.Colors.primary)
                 .opacity(0.07)
+        }
+    }
+
+    private func workdayTextColor(isSelected: Bool, status: DayStatus) -> Color {
+        if status == .today, isSelected == false {
+            return Color.white
+        }
+
+        return AppTheme.Colors.primary
+    }
+
+    @ViewBuilder
+    private func workdayBackground(isSelected: Bool, status: DayStatus) -> some View {
+        if isSelected {
+            AppTheme.Colors.primary.opacity(0.12)
+        } else if status == .today {
+            Color.white.opacity(0.18)
+        } else {
+            AppTheme.Colors.primary.opacity(0.08)
+        }
+    }
+
+    private func weekendRestTextColor(isSelected: Bool, status: DayStatus) -> Color {
+        if status == .today, isSelected == false {
+            return Color.white
+        }
+
+        return Color(appHex: "#8E8E93") ?? AppTheme.Colors.textTertiary
+    }
+
+    @ViewBuilder
+    private func weekendRestBackground(isSelected: Bool, status: DayStatus) -> some View {
+        if status == .today, isSelected == false {
+            Color.white.opacity(0.18)
+        } else {
+            Color(appHex: "#F1F1F1") ?? AppTheme.Colors.surfaceMuted
         }
     }
 
