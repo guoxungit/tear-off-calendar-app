@@ -652,7 +652,7 @@ struct TextAssistantIntentParser {
             title = title.replacingOccurrences(of: filler, with: "")
         }
 
-        title = title.trimmingCharacters(in: CharacterSet(charactersIn: "，。,.、：:；;「」『』""\"' "))
+        title = title.trimmingCharacters(in: CharacterSet(charactersIn: "，。,.、：:；;「」『』\u{201C}\u{201D}\"' "))
         return title.isEmpty ? nil : title
     }
 
