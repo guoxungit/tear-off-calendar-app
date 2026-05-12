@@ -118,6 +118,67 @@ struct HolidayDataProvider {
         }
     }
 
+    /// 查询指定日期之后（含当天）最近的法定节假日（第一天）
+    func nextHoliday(on currentDate: Date, calendar: Calendar = .appGregorian) -> UpcomingHoliday? {
+        let today = calendar.startOfDay(for: currentDate)
+
+        // 找出所有 offDay 条目，按节假日名称分组，取每组最早日期
+        var firstDayByHoliday: [String: UpcomingHoliday] = [:]
+        for (dayKey, entry) in Self.entries {
+            guard entry.isOffDay,
+                  let date = CalendarDay.date(forDayKey: dayKey, calendar: calendar),
+                  date >= today else {
+                continue
+            }
+            let holiday = UpcomingHoliday(
+                date: date,
+                dayKey: dayKey,
+                info: DayHolidayInfo(name: entry.name, isOffDay: entry.isOffDay)
+            )
+            if let existing = firstDayByHoliday[entry.name] {
+                if date < existing.date {
+                    firstDayByHoliday[entry.name] = holiday
+                }
+            } else {
+                firstDayByHoliday[entry.name] = holiday
+            }
+        }
+
+        return firstDayByHoliday.values.min { $0.date < $1.date }
+    }
+
+    /// 统计某年全年法定放假天数（isOffDay == true 的条目数）
+    func totalOffDays(inYear year: Int, calendar: Calendar = .appGregorian) -> Int {
+        Self.entries.filter { dayKey, entry in
+            entry.isOffDay && dayKey.hasPrefix("\(year)-")
+        }.count
+    }
+
+    /// 查询某周内是否有调休补班日（isOffDay == false 的节假日条目）
+    func makeupWorkDays(inWeekOf date: Date, calendar: Calendar = .appGregorian) -> [UpcomingHoliday] {
+        guard let weekInterval = calendar.dateInterval(of: .weekOfYear, for: date) else {
+            return []
+        }
+        let weekStart = calendar.startOfDay(for: weekInterval.start)
+        // weekInterval.end 是下周开始的 00:00，减 1 秒得到本周最后一天
+        let weekEnd = calendar.startOfDay(for: weekInterval.end.addingTimeInterval(-1))
+
+        return Self.entries.compactMap { dayKey, entry -> UpcomingHoliday? in
+            guard entry.isOffDay == false,
+                  let entryDate = CalendarDay.date(forDayKey: dayKey, calendar: calendar),
+                  entryDate >= weekStart,
+                  entryDate <= weekEnd else {
+                return nil
+            }
+            return UpcomingHoliday(
+                date: entryDate,
+                dayKey: dayKey,
+                info: DayHolidayInfo(name: entry.name, isOffDay: entry.isOffDay)
+            )
+        }
+        .sorted { $0.date < $1.date }
+    }
+
     private struct HolidayEntry: Equatable {
         let name: String
         let isOffDay: Bool

@@ -295,7 +295,8 @@ struct TextAssistantSheet: View {
     @ViewBuilder
     private func confirmationContent(for action: TextAssistantPendingAction) -> some View {
         switch action {
-        case .addAnniversary, .deleteAnniversary, .deleteAllAnniversaries:
+        case .addAnniversary, .deleteAnniversary, .deleteAllAnniversaries,
+             .editAnniversaryDate, .editAnniversaryTitle, .pinAnniversary, .unpinAnniversary:
             HStack(spacing: 10) {
                 Button {
                     pendingAction = nil
@@ -340,12 +341,50 @@ struct TextAssistantSheet: View {
                                     .font(AppTheme.Typography.caption)
                                     .foregroundStyle(AppTheme.Colors.textTertiary)
                             }
-
                             Spacer()
-
                             Text("删除")
                                 .font(AppTheme.Typography.label)
                                 .foregroundStyle(AppTheme.Colors.danger)
+                        }
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.white.opacity(0.62), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+        case let .chooseAnniversaryToEdit(matches, editKind):
+            VStack(spacing: 8) {
+                ForEach(matches) { match in
+                    Button {
+                        let specificAction: TextAssistantPendingAction
+                        switch editKind {
+                        case let .date(newDate):
+                            specificAction = .editAnniversaryDate(match: match, newDate: newDate)
+                        case let .title(newTitle):
+                            specificAction = .editAnniversaryTitle(match: match, newTitle: newTitle)
+                        case .pin:
+                            specificAction = .pinAnniversary(match: match)
+                        case .unpin:
+                            specificAction = .unpinAnniversary(match: match)
+                        }
+                        confirm(specificAction)
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(match.title)
+                                    .font(AppTheme.Typography.bodyMedium)
+                                    .foregroundStyle(AppTheme.Colors.textPrimary)
+                                Text(AppDateFormatting.yearMonthDay.string(from: match.targetDate))
+                                    .font(AppTheme.Typography.caption)
+                                    .foregroundStyle(AppTheme.Colors.textTertiary)
+                            }
+                            Spacer()
+                            Text("选择")
+                                .font(AppTheme.Typography.label)
+                                .foregroundStyle(AppTheme.Colors.primary)
                         }
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -443,7 +482,11 @@ struct TextAssistantSheet: View {
 
         do {
             let command = try parser.parse(text, referenceDate: dependencies.currentDate)
-            let executionResult = try executor.execute(command, modelContext: modelContext)
+            let executionResult = try executor.execute(
+                command,
+                modelContext: modelContext,
+                referenceDate: dependencies.currentDate
+            )
             parsedCommand = command
             result = executionResult
             errorMessage = nil
@@ -489,7 +532,17 @@ struct TextAssistantSheet: View {
         "8月8日是什么日子",
         "最近有什么纪念日",
         "2026年11月11日是星期几",
-        "端午节放几天"
+        "端午节放几天",
+        "把结婚纪念日改为7月1日",
+        "把结婚纪念日改名为周年纪念",
+        "置顶宝宝生日",
+        "搜索包含生日的纪念日",
+        "距离国庆节还有几天",
+        "今年还剩多少天",
+        "6月27日加30天是哪天",
+        "下一个节假日是什么时候",
+        "今年一共放几天假",
+        "这周有没有调休"
     ]
 }
 

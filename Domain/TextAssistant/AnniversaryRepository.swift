@@ -177,6 +177,82 @@ struct AnniversaryRepository {
         }
     }
 
+    // MARK: - 编辑
+
+    func updateAnniversaryDate(
+        id: UUID,
+        newDate: Date,
+        modelContext: ModelContext
+    ) throws -> TextAssistantAnniversaryMatch {
+        let descriptor = FetchDescriptor<Anniversary>()
+        guard let anniversary = try modelContext.fetch(descriptor).first(where: { $0.id == id }) else {
+            throw TextAssistantExecutionError.notFound
+        }
+        anniversary.targetDate = calendar.startOfDay(for: newDate)
+        do {
+            try modelContext.save()
+            return makeMatch(anniversary)
+        } catch {
+            modelContext.rollback()
+            throw TextAssistantExecutionError.saveFailed(error.localizedDescription)
+        }
+    }
+
+    func updateAnniversaryTitle(
+        id: UUID,
+        newTitle: String,
+        modelContext: ModelContext
+    ) throws -> TextAssistantAnniversaryMatch {
+        let descriptor = FetchDescriptor<Anniversary>()
+        guard let anniversary = try modelContext.fetch(descriptor).first(where: { $0.id == id }) else {
+            throw TextAssistantExecutionError.notFound
+        }
+        anniversary.title = newTitle
+        do {
+            try modelContext.save()
+            return makeMatch(anniversary)
+        } catch {
+            modelContext.rollback()
+            throw TextAssistantExecutionError.saveFailed(error.localizedDescription)
+        }
+    }
+
+    // MARK: - 置顶
+
+    func pinAnniversary(
+        id: UUID,
+        pinned: Bool,
+        modelContext: ModelContext
+    ) throws -> TextAssistantAnniversaryMatch {
+        let descriptor = FetchDescriptor<Anniversary>()
+        guard let anniversary = try modelContext.fetch(descriptor).first(where: { $0.id == id }) else {
+            throw TextAssistantExecutionError.notFound
+        }
+        anniversary.isPinned = pinned
+        do {
+            try modelContext.save()
+            return makeMatch(anniversary)
+        } catch {
+            modelContext.rollback()
+            throw TextAssistantExecutionError.saveFailed(error.localizedDescription)
+        }
+    }
+
+    // MARK: - 搜索
+
+    func searchAnniversaries(
+        keyword: String,
+        modelContext: ModelContext
+    ) throws -> [TextAssistantAnniversaryMatch] {
+        let normalized = normalizedTitle(keyword)
+        return try sortedAnniversaries(modelContext: modelContext)
+            .filter { anniversary in
+                let candidateTitle = normalizedTitle(anniversary.title)
+                return candidateTitle.contains(normalized) || normalized.contains(candidateTitle)
+            }
+            .map(makeMatch)
+    }
+
     private func normalizedTitle(_ title: String) -> String {
         title
             .trimmingCharacters(in: .whitespacesAndNewlines)

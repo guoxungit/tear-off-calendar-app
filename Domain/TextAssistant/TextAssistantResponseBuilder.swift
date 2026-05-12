@@ -3,6 +3,8 @@ import Foundation
 struct TextAssistantResponseBuilder {
     var calendar: Calendar = .appGregorian
 
+    // MARK: - 原有响应
+
     func weekdayMessage(for date: Date) -> TextAssistantExecutionResult {
         let weekday = AppDateFormatting.weekday.string(from: date)
         return .message(
@@ -80,7 +82,6 @@ struct TextAssistantResponseBuilder {
         guard matches.isEmpty == false else {
             return .message(title: "查询结果", message: "\(dateText) 暂时没有已添加的纪念日")
         }
-
         let titles = matches.map(\.title).joined(separator: "、")
         return .message(title: "查询结果", message: "\(dateText) 是：\(titles)")
     }
@@ -89,10 +90,7 @@ struct TextAssistantResponseBuilder {
         guard matches.isEmpty == false else {
             return .message(title: "最近纪念日", message: "暂时还没有已添加的纪念日")
         }
-
-        let lines = matches.map { match in
-            "\(AppDateFormatting.yearMonthDay.string(from: match.targetDate))：\(match.title)"
-        }
+        let lines = matches.map { "\(AppDateFormatting.yearMonthDay.string(from: $0.targetDate))：\($0.title)" }
         return .message(title: "最近纪念日", message: lines.joined(separator: "\n"))
     }
 
@@ -100,10 +98,7 @@ struct TextAssistantResponseBuilder {
         guard matches.isEmpty == false else {
             return .message(title: "全部纪念日", message: "暂时还没有已添加的纪念日")
         }
-
-        let lines = matches.map { match in
-            "\(AppDateFormatting.yearMonthDay.string(from: match.targetDate))：\(match.title)"
-        }
+        let lines = matches.map { "\(AppDateFormatting.yearMonthDay.string(from: $0.targetDate))：\($0.title)" }
         return .message(title: "全部纪念日", message: lines.joined(separator: "\n"))
     }
 
@@ -120,5 +115,181 @@ struct TextAssistantResponseBuilder {
 
     func deletedAll(count: Int) -> TextAssistantExecutionResult {
         .message(title: "已删除", message: "已删除全部 \(count) 个纪念日")
+    }
+
+    // MARK: - 纪念日增强
+
+    func editDateConfirmation(match: TextAssistantAnniversaryMatch, newDate: Date) -> TextAssistantExecutionResult {
+        .needsConfirmation(
+            title: "确认修改日期",
+            message: "要把「\(match.title)」的日期从 \(AppDateFormatting.yearMonthDay.string(from: match.targetDate)) 改为 \(AppDateFormatting.yearMonthDay.string(from: newDate)) 吗？",
+            action: .editAnniversaryDate(match: match, newDate: newDate)
+        )
+    }
+
+    func chooseEditTarget(
+        matches: [TextAssistantAnniversaryMatch],
+        editKind: AnniversaryEditKind
+    ) -> TextAssistantExecutionResult {
+        .needsConfirmation(
+            title: "选择要修改的纪念日",
+            message: "找到了 \(matches.count) 个匹配结果，请选择要修改的那个。",
+            action: .chooseAnniversaryToEdit(matches: matches, editKind: editKind)
+        )
+    }
+
+    func editTitleConfirmation(match: TextAssistantAnniversaryMatch, newTitle: String) -> TextAssistantExecutionResult {
+        .needsConfirmation(
+            title: "确认修改名称",
+            message: "要把「\(match.title)」改名为「\(newTitle)」吗？",
+            action: .editAnniversaryTitle(match: match, newTitle: newTitle)
+        )
+    }
+
+    func pinConfirmation(match: TextAssistantAnniversaryMatch) -> TextAssistantExecutionResult {
+        .needsConfirmation(
+            title: "确认置顶",
+            message: "要置顶「\(match.title)」吗？",
+            action: .pinAnniversary(match: match)
+        )
+    }
+
+    func unpinConfirmation(match: TextAssistantAnniversaryMatch) -> TextAssistantExecutionResult {
+        .needsConfirmation(
+            title: "确认取消置顶",
+            message: "要取消「\(match.title)」的置顶吗？",
+            action: .unpinAnniversary(match: match)
+        )
+    }
+
+    func editedDate(match: TextAssistantAnniversaryMatch) -> TextAssistantExecutionResult {
+        .message(
+            title: "已修改",
+            message: "「\(match.title)」的日期已更新为 \(AppDateFormatting.yearMonthDay.string(from: match.targetDate))"
+        )
+    }
+
+    func editedTitle(oldTitle: String, match: TextAssistantAnniversaryMatch) -> TextAssistantExecutionResult {
+        .message(title: "已修改", message: "「\(oldTitle)」已改名为「\(match.title)」")
+    }
+
+    func pinned(match: TextAssistantAnniversaryMatch) -> TextAssistantExecutionResult {
+        .message(title: "已置顶", message: "「\(match.title)」已置顶")
+    }
+
+    func unpinned(match: TextAssistantAnniversaryMatch) -> TextAssistantExecutionResult {
+        .message(title: "已取消置顶", message: "「\(match.title)」已取消置顶")
+    }
+
+    func searchResults(keyword: String, matches: [TextAssistantAnniversaryMatch]) -> TextAssistantExecutionResult {
+        guard matches.isEmpty == false else {
+            return .message(title: "搜索结果", message: "没有找到包含「\(keyword)」的纪念日")
+        }
+        let lines = matches.map { "\(AppDateFormatting.yearMonthDay.string(from: $0.targetDate))：\($0.title)" }
+        return .message(title: "搜索结果（\(matches.count) 条）", message: lines.joined(separator: "\n"))
+    }
+
+    // MARK: - 倒计时查询
+
+    func countdownToDate(targetDate: Date, referenceDate: Date, label: String?) -> TextAssistantExecutionResult {
+        let today = calendar.startOfDay(for: referenceDate)
+        let target = calendar.startOfDay(for: targetDate)
+        let days = calendar.dateComponents([.day], from: today, to: target).day ?? 0
+        let labelText = label.map { "「\($0)」" } ?? AppDateFormatting.yearMonthDay.string(from: targetDate)
+
+        if days < 0 {
+            return .message(title: "倒计时", message: "\(labelText) 已经过去了 \(abs(days)) 天")
+        } else if days == 0 {
+            return .message(title: "倒计时", message: "\(labelText) 就是今天")
+        } else {
+            return .message(title: "倒计时", message: "距离 \(labelText) 还有 \(days) 天")
+        }
+    }
+
+    func countdownFromDate(fromDate: Date, referenceDate: Date, label: String?) -> TextAssistantExecutionResult {
+        let from = calendar.startOfDay(for: fromDate)
+        let today = calendar.startOfDay(for: referenceDate)
+        let days = calendar.dateComponents([.day], from: from, to: today).day ?? 0
+        let labelText = label.map { "「\($0)」" } ?? AppDateFormatting.yearMonthDay.string(from: fromDate)
+
+        if days < 0 {
+            return .message(title: "已过天数", message: "\(labelText) 还没到，距今还有 \(abs(days)) 天")
+        } else if days == 0 {
+            return .message(title: "已过天数", message: "\(labelText) 就是今天")
+        } else {
+            return .message(title: "已过天数", message: "距离 \(labelText) 已经过去了 \(days) 天")
+        }
+    }
+
+    // MARK: - 日期计算
+
+    func dateOffsetResult(baseDate: Date, offsetDays: Int) -> TextAssistantExecutionResult {
+        guard let resultDate = calendar.date(byAdding: .day, value: offsetDays, to: baseDate) else {
+            return .message(title: "计算失败", message: "日期计算出错，请重试")
+        }
+        let baseDateText = AppDateFormatting.yearMonthDay.string(from: baseDate)
+        let resultDateText = AppDateFormatting.yearMonthDay.string(from: resultDate)
+        let sign = offsetDays >= 0 ? "加" : "减"
+        return .message(
+            title: "日期计算",
+            message: "\(baseDateText) \(sign) \(abs(offsetDays)) 天 = \(resultDateText)"
+        )
+    }
+
+    func dateDiffResult(fromDate: Date, toDate: Date) -> TextAssistantExecutionResult {
+        let days = calendar.dateComponents([.day], from: fromDate, to: toDate).day ?? 0
+        let fromText = AppDateFormatting.yearMonthDay.string(from: fromDate)
+        let toText = AppDateFormatting.yearMonthDay.string(from: toDate)
+        return .message(
+            title: "日期差",
+            message: "从 \(fromText) 到 \(toText) 共 \(days) 天"
+        )
+    }
+
+    func yearRemainingResult(referenceDate: Date) -> TextAssistantExecutionResult {
+        let year = calendar.component(.year, from: referenceDate)
+        var endComponents = DateComponents()
+        endComponents.year = year
+        endComponents.month = 12
+        endComponents.day = 31
+        guard let yearEnd = calendar.date(from: endComponents) else {
+            return .message(title: "计算失败", message: "日期计算出错，请重试")
+        }
+        let today = calendar.startOfDay(for: referenceDate)
+        let end = calendar.startOfDay(for: yearEnd)
+        let days = (calendar.dateComponents([.day], from: today, to: end).day ?? 0) + 1
+        return .message(title: "年度倒计时", message: "\(year) 年还剩 \(days) 天")
+    }
+
+    // MARK: - 节假日扩展
+
+    func nextHolidayResult(_ holiday: UpcomingHoliday, referenceDate: Date) -> TextAssistantExecutionResult {
+        let dateText = AppDateFormatting.yearMonthDay.string(from: holiday.date)
+        let today = calendar.startOfDay(for: referenceDate)
+        let target = calendar.startOfDay(for: holiday.date)
+        let days = calendar.dateComponents([.day], from: today, to: target).day ?? 0
+        if days == 0 {
+            return .message(title: "下一个节假日", message: "\(holiday.info.name) 就是今天（\(dateText)）")
+        }
+        return .message(title: "下一个节假日", message: "\(holiday.info.name)，\(dateText)，还有 \(days) 天")
+    }
+
+    func nextHolidayNotFound() -> TextAssistantExecutionResult {
+        .message(title: "下一个节假日", message: "暂未收录更多节假日数据")
+    }
+
+    func yearHolidayTotalResult(year: Int, totalDays: Int, hasData: Bool) -> TextAssistantExecutionResult {
+        guard hasData else {
+            return .message(title: "暂未收录", message: "暂未收录 \(year) 年节假日数据")
+        }
+        return .message(title: "全年假期", message: "\(year) 年法定节假日共 \(totalDays) 天")
+    }
+
+    func weekMakeupWorkResult(days: [UpcomingHoliday], referenceDate: Date) -> TextAssistantExecutionResult {
+        guard days.isEmpty == false else {
+            return .message(title: "本周调休", message: "本周没有调休补班日")
+        }
+        let lines = days.map { "\(AppDateFormatting.yearMonthDay.string(from: $0.date))（\($0.info.name)调休）" }
+        return .message(title: "本周调休", message: lines.joined(separator: "\n"))
     }
 }
