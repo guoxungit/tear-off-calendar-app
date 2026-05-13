@@ -727,46 +727,76 @@ struct TodayRootView: View {
         UIScreen.main.bounds.height < 700
     }
 
+    /// iPhone 17 Pro (852pt) 等中等屏幕，介于 SE 和 Pro Max 之间
+    private var isMediumHeightDevice: Bool {
+        let height = UIScreen.main.bounds.height
+        return height >= 700 && height < 896
+    }
+
     private var completedCardHeight: CGFloat {
-        isCompactHeightDevice ? 372 : 452
+        if isCompactHeightDevice { return 352 }
+        if isMediumHeightDevice { return 400 }
+        return 452
     }
 
     private var completedBotanicalHeight: CGFloat {
-        isCompactHeightDevice ? 182 : 228
+        if isCompactHeightDevice { return 172 }
+        if isMediumHeightDevice { return 195 }
+        return 228
     }
 
     private var completedBotanicalSize: CGSize {
-        isCompactHeightDevice
-            ? CGSize(width: 270, height: 178)
-            : CGSize(width: 330, height: 220)
+        if isCompactHeightDevice {
+            return CGSize(width: 250, height: 165)
+        }
+        if isMediumHeightDevice {
+            return CGSize(width: 285, height: 190)
+        }
+        return CGSize(width: 330, height: 220)
     }
 
     private var completedPrimaryButtonHeight: CGFloat {
-        isCompactHeightDevice ? 52 : 58
+        if isCompactHeightDevice { return 50 }
+        if isMediumHeightDevice { return 52 }
+        return 58
     }
 
     private var completedTopInset: CGFloat {
-        isCompactHeightDevice ? 14 : 22
+        if isCompactHeightDevice { return 10 }
+        if isMediumHeightDevice { return 14 }
+        return 22
     }
 
     private var completedBottomInset: CGFloat {
-        isCompactHeightDevice ? 18 : 24
+        if isCompactHeightDevice { return 14 }
+        if isMediumHeightDevice { return 18 }
+        return 24
     }
 
     private var completedHorizontalInset: CGFloat {
-        isCompactHeightDevice ? 22 : 28
+        if isCompactHeightDevice { return 20 }
+        if isMediumHeightDevice { return 24 }
+        return 28
     }
 
     private var completedSparkleTopLeadingOffset: CGSize {
-        isCompactHeightDevice
-            ? CGSize(width: -120, height: -52)
-            : CGSize(width: -150, height: -62)
+        if isCompactHeightDevice {
+            return CGSize(width: -110, height: -48)
+        }
+        if isMediumHeightDevice {
+            return CGSize(width: -130, height: -55)
+        }
+        return CGSize(width: -150, height: -62)
     }
 
     private var completedSparkleBottomTrailingOffset: CGSize {
-        isCompactHeightDevice
-            ? CGSize(width: 106, height: 8)
-            : CGSize(width: 132, height: 12)
+        if isCompactHeightDevice {
+            return CGSize(width: 96, height: 6)
+        }
+        if isMediumHeightDevice {
+            return CGSize(width: 115, height: 10)
+        }
+        return CGSize(width: 132, height: 12)
     }
 
     private var completedStateCard: some View {
@@ -784,7 +814,7 @@ struct TodayRootView: View {
                     )
                 )
 
-            VStack(spacing: isCompactHeightDevice ? 10 : 14) {
+            VStack(spacing: isCompactHeightDevice ? 8 : (isMediumHeightDevice ? 10 : 14)) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 40, style: .continuous)
                         .fill(
@@ -911,7 +941,7 @@ struct TodayRootView: View {
             .padding(.vertical, 14)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 82)
+        .frame(height: isCompactHeightDevice ? 72 : (isMediumHeightDevice ? 76 : 82))
     }
 
     private var completedRewardContent: some View {
