@@ -4,6 +4,16 @@ import SwiftData
 struct AppModelContainerResult {
     let container: ModelContainer
     let warningMessage: String?
+    let storageMode: AppModelContainerStorageMode
+
+    var allowsUserWrites: Bool {
+        storageMode == .persistent
+    }
+}
+
+enum AppModelContainerStorageMode: Equatable {
+    case persistent
+    case volatileReadOnly
 }
 
 enum AppModelContainerFactory {
@@ -16,7 +26,13 @@ enum AppModelContainerFactory {
 
     static func make(
         fileManager: FileManager = .default,
-        applicationSupportDirectory: URL? = nil
+        applicationSupportDirectory: URL? = nil,
+        persistentContainerProvider: () throws -> ModelContainer = {
+            try AppModelContainerFactory.makeContainer(isStoredInMemoryOnly: false)
+        },
+        fallbackContainerProvider: () throws -> ModelContainer = {
+            try AppModelContainerFactory.makeContainer(isStoredInMemoryOnly: true)
+        }
     ) -> AppModelContainerResult {
         do {
             try ensureApplicationSupportDirectoryExists(
@@ -24,18 +40,21 @@ enum AppModelContainerFactory {
                 applicationSupportDirectory: applicationSupportDirectory
             )
 
-            let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-            let container = try ModelContainer(for: schema, configurations: [configuration])
-            return AppModelContainerResult(container: container, warningMessage: nil)
+            let container = try persistentContainerProvider()
+            return AppModelContainerResult(
+                container: container,
+                warningMessage: nil,
+                storageMode: .persistent
+            )
         } catch {
             let persistentError = error
 
             do {
-                let fallbackConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
-                let fallbackContainer = try ModelContainer(for: schema, configurations: [fallbackConfiguration])
+                let fallbackContainer = try fallbackContainerProvider()
                 return AppModelContainerResult(
                     container: fallbackContainer,
-                    warningMessage: "本次启动已临时使用内存数据，重启后可能需要重新初始化。原因：\(persistentError.localizedDescription)"
+                    warningMessage: "数据存储暂时不可用。为避免数据丢失，本次启动已进入只读保护模式。原因：\(persistentError.localizedDescription)",
+                    storageMode: .volatileReadOnly
                 )
             } catch {
                 fatalError("Failed to create persistent or in-memory model container: \(persistentError); fallback error: \(error)")
@@ -49,6 +68,11 @@ enum AppModelContainerFactory {
     ) throws {
         let directory = try applicationSupportDirectory ?? defaultApplicationSupportDirectory(fileManager: fileManager)
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+    }
+
+    static func makeContainer(isStoredInMemoryOnly: Bool) throws -> ModelContainer {
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: isStoredInMemoryOnly)
+        return try ModelContainer(for: schema, configurations: [configuration])
     }
 
     private static func defaultApplicationSupportDirectory(fileManager: FileManager) throws -> URL {

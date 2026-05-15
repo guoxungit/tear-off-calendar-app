@@ -4,6 +4,7 @@ import UIKit
 
 struct AppRootView: View {
     let persistenceWarning: String?
+    let allowsPersistentWrites: Bool
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
@@ -16,30 +17,30 @@ struct AppRootView: View {
     @State private var hasBootstrapped = false
     @State private var bootstrapError: String?
 
-    init(persistenceWarning: String? = nil) {
+    init(
+        persistenceWarning: String? = nil,
+        allowsPersistentWrites: Bool = true
+    ) {
         self.persistenceWarning = persistenceWarning
+        self.allowsPersistentWrites = allowsPersistentWrites
     }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Group {
-                switch router.selectedTab {
-                case .today:
-                    TodayRootView()
-                case .calendar:
-                    CalendarRootView()
-                case .profile:
-                    ProfileRootView()
-                }
+        Group {
+            if allowsPersistentWrites {
+                mainAppShell
+            } else {
+                persistenceUnavailableView
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            AppBottomTabBar(selectedTab: $router.selectedTab)
-                .ignoresSafeArea(edges: .bottom)
         }
         .tint(AppTheme.Colors.primary)
         .background(AppTheme.Colors.background.ignoresSafeArea())
         .task {
+            guard allowsPersistentWrites else {
+                dependencies.refreshCurrentDate()
+                return
+            }
+
             dependencies.refreshCurrentDate()
             await bootstrapIfNeeded()
             await dependencies.membershipStore.refreshEntitlement(
@@ -85,7 +86,55 @@ struct AppRootView: View {
         }
     }
 
+    private var mainAppShell: some View {
+        ZStack(alignment: .bottom) {
+            Group {
+                switch router.selectedTab {
+                case .today:
+                    TodayRootView()
+                case .calendar:
+                    CalendarRootView()
+                case .profile:
+                    ProfileRootView()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            AppBottomTabBar(selectedTab: $router.selectedTab)
+                .ignoresSafeArea(edges: .bottom)
+        }
+    }
+
+    private var persistenceUnavailableView: some View {
+        AppScaffold {
+            AppPageHeader(
+                title: "数据存储异常",
+                subtitle: "当前无法打开本地持久化数据。"
+            )
+
+            AppSurfaceCard(background: AppTheme.Colors.card) {
+                VStack(alignment: .leading, spacing: 14) {
+                    AppBadge("只读保护", tone: .warning, icon: "lock.fill")
+
+                    Text("为避免数据丢失，暂时停止写入操作。")
+                        .font(AppTheme.Typography.cardTitle)
+                        .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                    Text(persistenceWarning ?? "请完全退出应用后重新打开；如果仍然出现，请检查设备剩余空间或系统存储权限。")
+                        .font(AppTheme.Typography.bodyMedium)
+                        .foregroundStyle(AppTheme.Colors.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
     private func refreshAfterTimeBoundaryChange() {
+        guard allowsPersistentWrites else {
+            dependencies.refreshCurrentDate()
+            return
+        }
+
         dependencies.refreshCurrentDate()
 
         Task { @MainActor in

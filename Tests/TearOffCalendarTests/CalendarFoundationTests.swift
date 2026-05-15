@@ -50,6 +50,21 @@ final class CalendarFoundationTests: XCTestCase {
         try? FileManager.default.removeItem(at: root)
     }
 
+    func testModelContainerFactoryMarksFallbackAsReadOnly() throws {
+        let result = AppModelContainerFactory.make(
+            persistentContainerProvider: {
+                throw CocoaError(.fileWriteNoPermission)
+            },
+            fallbackContainerProvider: {
+                try AppModelContainerFactory.makeContainer(isStoredInMemoryOnly: true)
+            }
+        )
+
+        XCTAssertEqual(result.storageMode, .volatileReadOnly)
+        XCTAssertFalse(result.allowsUserWrites)
+        XCTAssertTrue(result.warningMessage?.contains("只读保护模式") == true)
+    }
+
     func testBootstrapSeedsDefaultBooksAndState() throws {
         let container = try makeInMemoryContainer()
         let context = container.mainContext

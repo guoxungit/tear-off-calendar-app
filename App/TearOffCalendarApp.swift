@@ -10,7 +10,10 @@ struct TearOffCalendarApp: App {
 
     var body: some Scene {
         WindowGroup {
-            AppRootView(persistenceWarning: modelContainerResult.warningMessage)
+            AppRootView(
+                persistenceWarning: modelContainerResult.warningMessage,
+                allowsPersistentWrites: modelContainerResult.allowsUserWrites
+            )
                 .environmentObject(dependencies)
                 .environmentObject(router)
                 .environmentObject(dependencies.membershipStore)
