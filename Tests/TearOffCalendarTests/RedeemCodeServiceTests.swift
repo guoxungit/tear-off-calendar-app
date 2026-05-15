@@ -40,6 +40,14 @@ final class RedeemCodeServiceTests: XCTestCase {
         }
     }
 
+    func testRedeemRejectsWhenNoCodesAreConfigured() async {
+        let defaults = UserDefaults(suiteName: #function)!
+        defaults.removePersistentDomain(forName: #function)
+        let service = RedeemCodeService(defaults: defaults, calendar: .appGregorian, validCodes: [:])
+
+        await assertRedeemError(service: service, code: "WELCOME-365", expected: .invalid)
+    }
+
     func testRedeemErrorCodesMapToKnownFailures() async {
         let defaults = UserDefaults(suiteName: #function)!
         defaults.removePersistentDomain(forName: #function)

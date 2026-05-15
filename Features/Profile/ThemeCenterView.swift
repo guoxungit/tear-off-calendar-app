@@ -22,6 +22,10 @@ struct ThemeCenterView: View {
         )
     }
 
+    private var hasFullAccess: Bool {
+        dependencies.membershipAccessService.hasFullAccess(snapshot: membershipSnapshot)
+    }
+
     var body: some View {
         NavigationStack {
             AppScaffold {
@@ -29,7 +33,7 @@ struct ThemeCenterView: View {
                     "外观主题",
                     subtitle: "每一本都不只是换颜色，也是在换今天这页的纸感、角标和气氛。"
                 ) {
-                    AppBadge(membershipSnapshot.entitlement.isActive ? "全部可用" : "部分未打开", tone: membershipSnapshot.entitlement.isActive ? .success : .warning)
+                    AppBadge(hasFullAccess ? "全部可用" : "部分未打开", tone: hasFullAccess ? .success : .warning)
                 }
 
                 if let actionMessage {

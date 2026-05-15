@@ -38,7 +38,7 @@ struct MembershipAccessService {
     }
 
     func hasFullAccess(snapshot: MembershipAccessSnapshot) -> Bool {
-        snapshot.entitlement.isActive
+        snapshot.entitlement.isActive(on: snapshot.currentDate, calendar: calendar)
     }
 
     func canUseTodayTear(snapshot: MembershipAccessSnapshot) -> Bool {

@@ -26,6 +26,10 @@ struct ProfileRootView: View {
         )
     }
 
+    private var hasFullAccess: Bool {
+        dependencies.membershipAccessService.hasFullAccess(snapshot: membershipSnapshot)
+    }
+
     private var streakCount: Int {
         let dayKeys = Set(tearRecords.map(\.dayKey))
         var cursor = state?.lastTearOffDate.map { calendar.startOfDay(for: $0) } ?? currentDate
@@ -104,7 +108,7 @@ struct ProfileRootView: View {
 
                     Text(membershipActionTitle)
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(membershipSnapshot.entitlement.isActive ? .white : AppTheme.Colors.textPrimary)
+                        .foregroundStyle(hasFullAccess ? .white : AppTheme.Colors.textPrimary)
                         .padding(.horizontal, 15)
                         .frame(height: 36)
                         .background(membershipActionBackground, in: Capsule())
@@ -144,7 +148,7 @@ struct ProfileRootView: View {
     }
 
     private var membershipActionBackground: some ShapeStyle {
-        if membershipSnapshot.entitlement.isActive {
+        if hasFullAccess {
             return AnyShapeStyle(
                 LinearGradient(
                     colors: [
@@ -161,7 +165,7 @@ struct ProfileRootView: View {
     }
 
     private var membershipAvatar: some View {
-        MembershipStatusAvatar(isActive: membershipSnapshot.entitlement.isActive)
+        MembershipStatusAvatar(isActive: hasFullAccess)
     }
 
     private func profileMetric(title: String, value: String, suffix: String) -> some View {
@@ -185,7 +189,7 @@ struct ProfileRootView: View {
 
     @ViewBuilder
     private var membershipStat: some View {
-        if membershipSnapshot.entitlement.isActive {
+        if hasFullAccess {
             VStack(spacing: 8) {
                 HStack(spacing: 5) {
                     Image(systemName: "checkmark.seal.fill")
@@ -304,11 +308,11 @@ struct ProfileRootView: View {
     }
 
     private var membershipTitle: String {
-        membershipSnapshot.entitlement.isActive ? "可撕日历会员" : "免费版"
+        hasFullAccess ? "可撕日历会员" : "免费版"
     }
 
     private var membershipSubtitle: String {
-        if membershipSnapshot.entitlement.isActive {
+        if hasFullAccess {
             if let expireAt = membershipSnapshot.entitlement.expireAt {
                 return "有效期至 \(AppDateFormatting.yearMonthDay.string(from: expireAt))"
             }
@@ -320,11 +324,11 @@ struct ProfileRootView: View {
     }
 
     private var membershipActionTitle: String {
-        membershipSnapshot.entitlement.isActive ? "会员" : "升级会员"
+        hasFullAccess ? "会员" : "升级会员"
     }
 
     private var membershipMetricValue: String {
-        membershipSnapshot.entitlement.isActive ? "已开通" : "免费"
+        hasFullAccess ? "已开通" : "免费"
     }
 
     private var membershipMetricSuffix: String {

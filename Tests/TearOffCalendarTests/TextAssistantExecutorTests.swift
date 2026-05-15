@@ -124,6 +124,43 @@ final class TextAssistantExecutorTests: XCTestCase {
         )
     }
 
+    func testConfirmThrowsWhenProtectedActionIsUnauthorized() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let action = TextAssistantPendingAction.addAnniversary(
+            title: "结婚纪念日",
+            date: fixedDate(year: 2026, month: 6, day: 27)
+        )
+
+        XCTAssertThrowsError(
+            try executor.confirm(action, modelContext: context, canPerformProtectedAction: false)
+        ) { error in
+            XCTAssertEqual(error as? TextAssistantExecutionError, .unauthorized)
+        }
+
+        let anniversaries = try context.fetch(FetchDescriptor<Anniversary>())
+        XCTAssertTrue(anniversaries.isEmpty)
+    }
+
+    func testChoosingDeleteTargetReturnsConfirmationBeforeDeleting() throws {
+        let match = TextAssistantAnniversaryMatch(
+            id: UUID(),
+            title: "结婚纪念日",
+            targetDate: fixedDate(year: 2026, month: 6, day: 27)
+        )
+
+        let result = try executor.confirmationResult(for: .deleteAnniversary(match: match))
+
+        XCTAssertEqual(
+            result,
+            .needsConfirmation(
+                title: "确认删除",
+                message: "要删除「结婚纪念日」吗？日期是 2026年6月27日。",
+                action: .deleteAnniversary(match: match)
+            )
+        )
+    }
+
     func testDeleteAnniversaryRequiresConfirmationAndConfirmDeletesModel() throws {
         let container = try makeInMemoryContainer()
         let context = container.mainContext

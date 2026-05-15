@@ -36,6 +36,25 @@ final class MembershipAccessServiceTests: XCTestCase {
         XCTAssertTrue(service.canUseCatchUpTear(snapshot: snapshot))
     }
 
+    func testExpiredMemberDoesNotHaveFullAccess() {
+        let service = MembershipAccessService(calendar: .appGregorian)
+        let snapshot = service.makeSnapshot(
+            entitlement: MembershipEntitlement(
+                hasAccess: true,
+                source: .subscriptionYearly,
+                startAt: fixedDate(year: 2026, month: 4, day: 1),
+                expireAt: fixedDate(year: 2026, month: 4, day: 24),
+                lastVerifiedAt: fixedDate(year: 2026, month: 4, day: 24)
+            ),
+            currentDate: fixedDate(year: 2026, month: 4, day: 25)
+        )
+
+        XCTAssertFalse(service.hasFullAccess(snapshot: snapshot))
+        XCTAssertFalse(service.canUseCatchUpTear(snapshot: snapshot))
+        XCTAssertFalse(service.canUseAnniversary(snapshot: snapshot))
+        XCTAssertTrue(service.shouldShowPaywall(for: .anniversary, snapshot: snapshot))
+    }
+
     func testFreeUserCanUseBasicFeaturesWithoutIntroductoryOffer() {
         let service = MembershipAccessService(calendar: .appGregorian)
         let snapshot = service.makeSnapshot(

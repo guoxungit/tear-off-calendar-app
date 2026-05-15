@@ -48,15 +48,23 @@ final class RedeemCodeService {
     init(
         defaults: UserDefaults = .standard,
         calendar: Calendar = .appGregorian,
-        validCodes: [String: Int] = [
-            "WELCOME-365": 365,
-            "SPRING-GIFT": 180,
-            "MONTH-30": 30,
-        ]
+        validCodes: [String: Int] = RedeemCodeService.defaultValidCodes
     ) {
         self.defaults = defaults
         self.calendar = calendar
         self.validCodes = validCodes.mapValues { MockCode(durationDays: $0) }
+    }
+
+    private static var defaultValidCodes: [String: Int] {
+        #if DEBUG
+        [
+            "WELCOME-365": 365,
+            "SPRING-GIFT": 180,
+            "MONTH-30": 30,
+        ]
+        #else
+        [:]
+        #endif
     }
 
     func redeem(code: String, now: Date) async throws -> RedeemCodeRedemption {

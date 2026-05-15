@@ -6,6 +6,7 @@ struct AnniversaryCenterView: View {
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var dependencies: AppDependencies
     @EnvironmentObject private var preferencesStore: AppPreferencesStore
+    @EnvironmentObject private var router: AppRouter
 
     @Query(sort: \Anniversary.targetDate) private var anniversaries: [Anniversary]
 
@@ -14,11 +15,23 @@ struct AnniversaryCenterView: View {
     @State private var isShowingEditor = false
     @State private var isShowingTextAssistant = false
     @State private var actionErrorMessage: String?
+    @State private var pendingDeleteAnniversary: Anniversary?
 
     private let calendar = Calendar.appGregorian
 
     private var currentDate: Date {
         calendar.startOfDay(for: dependencies.currentDate)
+    }
+
+    private var membershipSnapshot: MembershipAccessSnapshot {
+        preferencesStore.currentMembershipSnapshot(
+            now: currentDate,
+            accessService: dependencies.membershipAccessService
+        )
+    }
+
+    private var canUseAnniversary: Bool {
+        dependencies.membershipAccessService.canUseAnniversary(snapshot: membershipSnapshot)
     }
 
     var body: some View {
@@ -37,7 +50,9 @@ struct AnniversaryCenterView: View {
                     errorBanner(actionErrorMessage)
                 }
 
-                if anniversaries.isEmpty {
+                if canUseAnniversary == false {
+                    lockedState
+                } else if anniversaries.isEmpty {
                     emptyState
                 } else {
                     VStack(spacing: 10) {
@@ -49,23 +64,25 @@ struct AnniversaryCenterView: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItemGroup(placement: .topBarLeading) {
-                    Button {
-                        isShowingTextAssistant = true
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "face.smiling")
-                            Text("助手")
+                if canUseAnniversary {
+                    ToolbarItemGroup(placement: .topBarLeading) {
+                        Button {
+                            isShowingTextAssistant = true
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "face.smiling")
+                                Text("助手")
+                            }
                         }
-                    }
-                    .font(.subheadline.weight(.semibold))
+                        .font(.subheadline.weight(.semibold))
 
-                    Button("新增") {
-                        editorDraft = AnniversaryDraft(targetDate: dependencies.dateProvider.now())
-                        editingAnniversary = nil
-                        isShowingEditor = true
+                        Button("新增") {
+                            editorDraft = AnniversaryDraft(targetDate: dependencies.dateProvider.now())
+                            editingAnniversary = nil
+                            isShowingEditor = true
+                        }
+                        .font(.subheadline.weight(.semibold))
                     }
-                    .font(.subheadline.weight(.semibold))
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
@@ -81,6 +98,30 @@ struct AnniversaryCenterView: View {
             .sheet(isPresented: $isShowingTextAssistant) {
                 TextAssistantSheet()
             }
+            .alert(
+                "删除纪念日？",
+                isPresented: Binding(
+                    get: { pendingDeleteAnniversary != nil },
+                    set: { isPresented in
+                        if isPresented == false {
+                            pendingDeleteAnniversary = nil
+                        }
+                    }
+                )
+            ) {
+                Button("取消", role: .cancel) {
+                    pendingDeleteAnniversary = nil
+                }
+
+                Button("删除", role: .destructive) {
+                    if let pendingDeleteAnniversary {
+                        deleteAnniversary(pendingDeleteAnniversary)
+                    }
+                    pendingDeleteAnniversary = nil
+                }
+            } message: {
+                Text("删除后不会再出现在今日页和日历中。")
+            }
         }
     }
 
@@ -89,6 +130,34 @@ struct AnniversaryCenterView: View {
             Text("把重要日期先收进来，今天页会自动显示最近的倒数日。")
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.Colors.secondaryText)
+        }
+    }
+
+    private var lockedState: some View {
+        AppSurfaceCard {
+            VStack(alignment: .leading, spacing: 14) {
+                AppBadge("会员功能", tone: .warning, icon: "lock.fill")
+
+                Text("开通会员后管理纪念日")
+                    .font(AppTheme.Typography.cardTitle)
+                    .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                Text("纪念日会出现在今日页和日历里，也可以交给小日历助手本地处理。")
+                    .font(AppTheme.Typography.bodyMedium)
+                    .foregroundStyle(AppTheme.Colors.textSecondary)
+
+                Button {
+                    router.showMembershipPaywall(source: "anniversary_center_locked")
+                } label: {
+                    Text("开通会员")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 46)
+                        .background(AppTheme.Colors.primary, in: RoundedRectangle(cornerRadius: AppTheme.Metrics.buttonRadius, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 
@@ -126,7 +195,7 @@ struct AnniversaryCenterView: View {
                         }
 
                         Button("删除", role: .destructive) {
-                            deleteAnniversary(anniversary)
+                            pendingDeleteAnniversary = anniversary
                         }
                     } label: {
                         Image(systemName: "ellipsis.circle")
@@ -150,6 +219,12 @@ struct AnniversaryCenterView: View {
     }
 
     private func openEditor(for anniversary: Anniversary) {
+        guard canUseAnniversary else {
+            actionErrorMessage = "纪念日管理需要会员权限。"
+            router.showMembershipPaywall(source: "anniversary_center_edit_locked")
+            return
+        }
+
         editorDraft = AnniversaryDraft(from: anniversary)
         editingAnniversary = anniversary
         isShowingEditor = true
@@ -197,6 +272,12 @@ struct AnniversaryCenterView: View {
     }
 
     private func deleteAnniversary(_ anniversary: Anniversary) {
+        guard canUseAnniversary else {
+            actionErrorMessage = "纪念日管理需要会员权限。"
+            router.showMembershipPaywall(source: "anniversary_center_delete_locked")
+            return
+        }
+
         modelContext.delete(anniversary)
 
         do {
@@ -209,6 +290,13 @@ struct AnniversaryCenterView: View {
     }
 
     private func saveDraft() {
+        guard canUseAnniversary else {
+            actionErrorMessage = "纪念日管理需要会员权限。"
+            router.showMembershipPaywall(source: "anniversary_center_save_locked")
+            isShowingEditor = false
+            return
+        }
+
         let trimmedTitle = editorDraft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let note = editorDraft.note.isEmpty ? nil : editorDraft.note
         let addedEventTitle: String?

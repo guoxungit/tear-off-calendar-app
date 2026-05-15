@@ -16,6 +16,20 @@ struct MembershipEntitlement: Codable, Equatable {
     )
 
     var isActive: Bool {
-        hasAccess
+        isActive(on: Date(), calendar: .appGregorian)
+    }
+
+    func isActive(on date: Date, calendar: Calendar = .appGregorian) -> Bool {
+        guard hasAccess else {
+            return false
+        }
+
+        guard let expireAt else {
+            return true
+        }
+
+        let currentDay = calendar.startOfDay(for: date)
+        let expiryDay = calendar.startOfDay(for: expireAt)
+        return expiryDay >= currentDay
     }
 }

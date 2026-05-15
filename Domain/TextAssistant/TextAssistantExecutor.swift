@@ -269,8 +269,13 @@ struct TextAssistantExecutor {
 
     func confirm(
         _ action: TextAssistantPendingAction,
-        modelContext: ModelContext
+        modelContext: ModelContext,
+        canPerformProtectedAction: Bool = true
     ) throws -> TextAssistantExecutionResult {
+        guard canPerformProtectedAction else {
+            throw TextAssistantExecutionError.unauthorized
+        }
+
         switch action {
         case let .addAnniversary(title, date):
             let match = try repository.addAnniversary(
@@ -333,6 +338,25 @@ struct TextAssistantExecutor {
             case .date, .title, .pin, .unpin:
                 throw TextAssistantExecutionError.notFound
             }
+        }
+    }
+
+    func confirmationResult(for action: TextAssistantPendingAction) throws -> TextAssistantExecutionResult {
+        switch action {
+        case .addAnniversary, .deleteAllAnniversaries:
+            return .needsConfirmation(title: "确认操作", message: "请确认是否继续。", action: action)
+        case let .deleteAnniversary(match):
+            return responseBuilder.deleteConfirmation(match: match)
+        case let .editAnniversaryDate(match, newDate):
+            return responseBuilder.editDateConfirmation(match: match, newDate: newDate)
+        case let .editAnniversaryTitle(match, newTitle):
+            return responseBuilder.editTitleConfirmation(match: match, newTitle: newTitle)
+        case let .pinAnniversary(match):
+            return responseBuilder.pinConfirmation(match: match)
+        case let .unpinAnniversary(match):
+            return responseBuilder.unpinConfirmation(match: match)
+        case .chooseAnniversaryToDelete, .chooseAnniversaryToEdit:
+            throw TextAssistantExecutionError.notFound
         }
     }
 }

@@ -204,6 +204,7 @@ enum TextAssistantExecutionError: LocalizedError, Equatable {
     case missingSecondDate
     case notFound
     case saveFailed(String)
+    case unauthorized
 
     var errorDescription: String? {
         switch self {
@@ -225,6 +226,8 @@ enum TextAssistantExecutionError: LocalizedError, Equatable {
             return "没有找到匹配的纪念日"
         case let .saveFailed(message):
             return "操作没有保存成功：\(message)"
+        case .unauthorized:
+            return "会员状态已失效，请重新开通后再操作"
         }
     }
 }

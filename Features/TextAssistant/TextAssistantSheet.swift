@@ -340,7 +340,7 @@ struct TextAssistantSheet: View {
             VStack(spacing: 8) {
                 ForEach(matches) { match in
                     Button {
-                        confirm(.deleteAnniversary(match: match))
+                        prepareConfirmation(.deleteAnniversary(match: match))
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
@@ -380,7 +380,7 @@ struct TextAssistantSheet: View {
                         case .unpin:
                             specificAction = .unpinAnniversary(match: match)
                         }
-                        confirm(specificAction)
+                        prepareConfirmation(specificAction)
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
@@ -560,8 +560,22 @@ struct TextAssistantSheet: View {
 
     private func confirm(_ action: TextAssistantPendingAction) {
         do {
-            result = try executor.confirm(action, modelContext: modelContext)
+            result = try executor.confirm(
+                action,
+                modelContext: modelContext,
+                canPerformProtectedAction: canUseTextAssistant
+            )
             pendingAction = nil
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func prepareConfirmation(_ action: TextAssistantPendingAction) {
+        do {
+            result = try executor.confirmationResult(for: action)
+            pendingAction = action
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription

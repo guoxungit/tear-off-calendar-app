@@ -53,6 +53,38 @@ final class ThemeAppearanceServiceTests: XCTestCase {
         XCTAssertEqual(state.selectedBookSlug, premiumBook.slug)
     }
 
+    func testExpiredMemberCannotSelectPremiumTheme() {
+        let service = ThemeAppearanceService()
+        let premiumBook = DefaultBookSeed.defaults[1].makeModel()
+        let state = UserCalendarState(
+            selectedBookSlug: DefaultBookSeed.freeBookSlug,
+            trackingStartDate: fixedDate(year: 2026, month: 4, day: 25),
+            calendar: .appGregorian
+        )
+        let snapshot = MembershipAccessSnapshot(
+            entitlement: MembershipEntitlement(
+                hasAccess: true,
+                source: .subscriptionYearly,
+                startAt: fixedDate(year: 2026, month: 4, day: 1),
+                expireAt: fixedDate(year: 2026, month: 4, day: 24),
+                lastVerifiedAt: fixedDate(year: 2026, month: 4, day: 24)
+            ),
+            currentDate: fixedDate(year: 2026, month: 4, day: 25)
+        )
+
+        XCTAssertThrowsError(
+            try service.selectBook(
+                premiumBook,
+                state: state,
+                membershipSnapshot: snapshot,
+                now: fixedDate(year: 2026, month: 4, day: 25)
+            )
+        ) { error in
+            XCTAssertEqual(error as? ThemeAppearanceError, .themeRequiresMembership)
+        }
+        XCTAssertEqual(state.selectedBookSlug, DefaultBookSeed.freeBookSlug)
+    }
+
     private func fixedDate(year: Int, month: Int, day: Int) -> Date {
         var components = DateComponents()
         components.calendar = .appGregorian

@@ -26,13 +26,13 @@ final class MembershipMigrationService {
             defaults.set(true, forKey: Keys.didRunLegacyPurchaseCompensation)
         }
 
-        if preferencesStore.membershipEntitlement.isActive {
+        if preferencesStore.membershipEntitlement.isActive(on: now) {
             return false
         }
 
         let books = try modelContext.fetch(FetchDescriptor<CalendarBook>())
         let hadLegacyPurchase = books.contains {
-            $0.slug != DefaultBookSeed.freeBookSlug && ($0.isPurchased || $0.isUnlocked)
+            $0.slug != DefaultBookSeed.freeBookSlug && $0.isPurchased
         }
 
         guard hadLegacyPurchase else {

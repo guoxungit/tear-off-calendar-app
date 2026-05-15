@@ -1,6 +1,6 @@
 import Foundation
 
-enum ThemeAppearanceError: LocalizedError {
+enum ThemeAppearanceError: LocalizedError, Equatable {
     case themeRequiresMembership
 
     var errorDescription: String? {
@@ -32,7 +32,7 @@ struct ThemeAppearanceService {
             return true
         }
 
-        return membershipSnapshot.entitlement.isActive
+        return membershipSnapshot.entitlement.isActive(on: membershipSnapshot.currentDate)
     }
 
     func usageStatusTitle(for book: CalendarBook, membershipSnapshot: MembershipAccessSnapshot) -> String {

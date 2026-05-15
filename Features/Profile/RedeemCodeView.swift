@@ -72,21 +72,9 @@ struct RedeemCodeView: View {
                     }
                 }
 
-                AppSurfaceCard(background: AppTheme.Colors.surfaceSoft, padding: 18, shadowOpacity: 0) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("本地测试码")
-                            .font(AppTheme.Typography.sectionTitle)
-                            .foregroundStyle(AppTheme.Colors.textTertiary)
-
-                        Text("成功：`WELCOME-365`、`SPRING-GIFT`、`MONTH-30`")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(AppTheme.Colors.textSecondary)
-
-                        Text("错误：`USED-CODE`、`EXPIRED-CODE`、`NETWORK-ERROR`")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(AppTheme.Colors.textSecondary)
-                    }
-                }
+                #if DEBUG
+                debugCodesCard
+                #endif
             }
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
@@ -133,7 +121,7 @@ struct RedeemCodeView: View {
                 now: dependencies.dateProvider.now()
             )
             preferencesStore.updateMembershipEntitlement(result.entitlement)
-            preferencesStore.recordEvent(name: "redeem_code_success", detail: result.normalizedCode)
+            preferencesStore.recordEvent(name: "redeem_code_success", detail: "redeemed")
             successMessage = "兑换完成，完整日历会陪你到 \(AppDateFormatting.yearMonthDay.string(from: result.entitlement.expireAt ?? dependencies.dateProvider.now()))。"
         } catch let error as RedeemCodeError {
             preferencesStore.recordEvent(name: "redeem_code_fail", detail: error.localizedDescription)
@@ -143,4 +131,24 @@ struct RedeemCodeView: View {
             errorMessage = RedeemCodeError.unknown.errorDescription
         }
     }
+
+    #if DEBUG
+    private var debugCodesCard: some View {
+        AppSurfaceCard(background: AppTheme.Colors.surfaceSoft, padding: 18, shadowOpacity: 0) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("本地测试码")
+                    .font(AppTheme.Typography.sectionTitle)
+                    .foregroundStyle(AppTheme.Colors.textTertiary)
+
+                Text("成功：`WELCOME-365`、`SPRING-GIFT`、`MONTH-30`")
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(AppTheme.Colors.textSecondary)
+
+                Text("错误：`USED-CODE`、`EXPIRED-CODE`、`NETWORK-ERROR`")
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(AppTheme.Colors.textSecondary)
+            }
+        }
+    }
+    #endif
 }

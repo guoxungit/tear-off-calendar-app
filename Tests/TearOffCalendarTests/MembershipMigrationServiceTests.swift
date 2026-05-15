@@ -28,7 +28,32 @@ final class MembershipMigrationServiceTests: XCTestCase {
 
         XCTAssertTrue(migrated)
         XCTAssertEqual(preferencesStore.membershipEntitlement.source, .legacyCompensation)
-        XCTAssertTrue(preferencesStore.membershipEntitlement.isActive)
+        XCTAssertTrue(preferencesStore.membershipEntitlement.isActive(on: now))
+    }
+
+    func testUnlockedOnlyLegacyThemeDoesNotGrantCompensationMembership() throws {
+        let defaults = UserDefaults(suiteName: #function)!
+        defaults.removePersistentDomain(forName: #function)
+        let service = MembershipMigrationService(defaults: defaults)
+        let preferencesStore = AppPreferencesStore(defaults: defaults)
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let now = fixedDate(year: 2026, month: 4, day: 25)
+
+        let unlockedTheme = DefaultBookSeed.defaults[1].makeModel()
+        unlockedTheme.isPurchased = false
+        unlockedTheme.isUnlocked = true
+        context.insert(unlockedTheme)
+        try context.save()
+
+        let migrated = try service.migrateIfNeeded(
+            modelContext: context,
+            preferencesStore: preferencesStore,
+            now: now
+        )
+
+        XCTAssertFalse(migrated)
+        XCTAssertFalse(preferencesStore.membershipEntitlement.hasAccess)
     }
 
     private func makeInMemoryContainer() throws -> ModelContainer {
