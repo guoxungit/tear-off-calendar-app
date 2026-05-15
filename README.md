@@ -1,35 +1,63 @@
 # 可撕日历 APP
 
-可撕日历是一款面向喜欢仪式感和审美的年轻用户的 iOS 日历产品。核心体验不是“查日期”，而是“每天亲手撕掉今天”，让用户从数字产品里获得纸质日历本的情绪体验。
+可撕日历是一款 iOS 日历应用，核心体验不是单纯查日期，而是每天亲手撕掉今天的日历页，用接近纸质日历本的方式记录日子、纪念日和生活节奏。
 
-## 产品目标
+当前版本以 SwiftUI + SwiftData 实现，主线已经从“单本日历付费”调整为“会员解锁完整功能 + 兑换码解锁”。
 
-- 建立每日打开和撕页习惯
-- 验证用户是否愿意为日历本主题付费
-- 用轻量中国日历信息增强内容价值，而不做成工具堆叠
+## 当前状态
 
-## MVP 范围
+- 今日页：支持每日撕页、撕页动效、完成态反馈、漏撕后的补撕权限控制。
+- 日历页：支持月视图、年视图、今日跳转、月份跳转、已撕状态、节假日/调休/周末休标签。
+- 我的页：支持会员状态、兑换码入口、主题中心、纪念日中心、提醒设置、App 图标切换和设置页。
+- 会员体系：使用 StoreKit 2 自动续费订阅配置，包含月会员、年会员和兑换码解锁路径。
+- 本地文字助手：支持添加、查询、删除、修改、置顶纪念日，也支持日期计算、倒计时、节假日和黄历查询。
+- 内容数据：内置 2024...2026 中国节假日、黄历数据和每日一句，离线即可渲染。
+- 安全加固：已处理会员过期权限、兑换码测试码、文本助手确认动作、纪念日删除确认和持久化失败降级保护。
 
-- 今日撕页首页与首次撕页引导
-- 漏撕后的连续补撕
-- 公历、星期、农历、节气、传统节日和简版黄历
-- 每日一句与 1 个主倒数日/纪念日
-- 月视图、年视图和已撕归档
-- 日历本选择页，包含免费本、付费主题本和活动兑换本
+## 核心产品规则
 
-## 核心规则
+- 基础用户可使用每日撕页的核心体验。
+- 会员用户可使用完整功能，包括补撕、纪念日、主题、App 图标、本地文字助手等高级能力。
+- 兑换码成功后按会员态解锁完整功能。
+- 只能撕到今天，不能预撕未来日期。
+- 过往页面可查看，不可重复撕。
+- 会员权限按当前日期判断，过期后不再保留高级权限。
 
-- 只能撕到今天，不能预撕未来
-- 漏撕后允许连续补撕
-- 过往页面可查看，不可重复撕
-- 奖励按累计完成页数计算，不按连续签到计算
-- 活动本只能兑换，付费本可购买，两者完全分轨
+## 本地文字助手
 
-## 文档
+文字助手是当前版本的重要新增能力，入口在 App 内以弹窗形式打开，并受会员权限保护。
 
-- [MVP PRD](docs/prd/tear-off-calendar-mvp-prd.md)
-- [MVP 实施计划](docs/plan/tear-off-calendar-mvp-implementation-plan.md)
-- [技术基线](docs/architecture/mvp-technical-baseline.md)
+已支持的指令类型包括：
+
+- 纪念日：添加、查询、搜索、删除、清空、改日期、改名称、置顶、取消置顶。
+- 日期查询：查星期、节假日、下一个节假日、本周调休、全年假期天数。
+- 日期计算：距离某天还有几天、某天过去多少天、两个日期相差几天、某天前后 N 天、今年还剩几天。
+- 黄历查询：查询某日宜忌、查询本月/下月适合结婚/搬家/开业/出行的日子。
+
+所有写入类动作都需要本地确认；会员状态在确认时会再次校验，避免权限变化后继续执行受保护操作。
+
+## 技术栈
+
+- iOS 17+
+- Swift 6
+- SwiftUI
+- SwiftData
+- StoreKit 2
+- XcodeGen 项目配置：`project.yml`
+- 单元测试：`Tests/TearOffCalendarTests`
+
+## 项目结构
+
+```text
+App/                    App 入口、依赖容器、路由、偏好设置、StoreKit 配置
+Features/               今日、日历、我的、本地文字助手等页面
+Domain/                 模型、服务、会员权限、撕页流程、文字助手解析与执行
+Data/                   内置节假日、黄历、每日一句等生成数据
+Shared/                 通用 UI、主题、日期工具
+Tests/                  单元测试
+docs/                   PRD、计划、架构、测试、安全报告和视觉原型
+Scripts/                构建、测试、数据更新脚本
+```
 
 ## 开发命令
 
@@ -44,6 +72,33 @@ Scripts/test-ios.sh
 
 ```sh
 sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+```
+
+## 验证状态
+
+当前本地验证：
+
+- 全量单元测试：116 个通过，0 失败
+- 测试命令：`Scripts/test-ios.sh`
+
+最近一次 Release 构建记录：
+
+- Release 构建：通过
+- 记录文档：[安全优化执行报告](docs/security/security-hardening-execution-2026-05-15.md)
+
+常用验证命令：
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test \
+  -project TearOffCalendar.xcodeproj \
+  -scheme TearOffCalendar \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build \
+  -project TearOffCalendar.xcodeproj \
+  -scheme TearOffCalendar \
+  -configuration Release \
+  -destination 'generic/platform=iOS Simulator'
 ```
 
 ## 日历数据
@@ -66,3 +121,13 @@ Scripts/update_almanac.py 2024 2025 2026
 ```
 
 如果本机 Python 证书链未配置导致 TLS 校验失败，可临时加 `--insecure`，但只建议在可信网络下使用。
+
+## 关键文档
+
+- [MVP PRD](docs/prd/tear-off-calendar-mvp-prd.md)
+- [会员制改版说明](docs/prd/membership-revision-dev-spec.md)
+- [MVP 实施计划](docs/plan/tear-off-calendar-mvp-implementation-plan.md)
+- [会员改版实施清单](docs/plan/membership-revision-implementation-checklist.md)
+- [技术基线](docs/architecture/mvp-technical-baseline.md)
+- [安全扫描报告](docs/security/codebase-security-scan-2026-05-15.md)
+- [安全优化执行报告](docs/security/security-hardening-execution-2026-05-15.md)
